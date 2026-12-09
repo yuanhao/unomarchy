@@ -1,0 +1,10 @@
+node_modules/
+build/
+vendor/
+*.erofs
+*.erofs.tmp
+yoyo.bin
+shot*.png
+*.log
+.DS_Store
+.env*

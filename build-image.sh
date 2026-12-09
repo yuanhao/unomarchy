@@ -1,0 +1,68 @@
+#!/bin/bash
+# Spike: unkernel's Debian image plus a Hyprland desktop. Runs inside a debian:trixie arm64 container
+# (see the docker line in README.md). Output: /w/desktop.erofs
+set -euo pipefail
+apt-get update -qq >/dev/null && apt-get install -y -qq erofs-utils >/dev/null 2>&1
+rm -rf /tmp/fs && fsck.erofs --extract=/tmp/fs /w/debian-base.erofs >/dev/null
+R=/tmp/fs
+mount -t proc proc $R/proc; mount --bind /dev $R/dev; cp /etc/resolv.conf $R/etc/resolv.conf.spike
+mv $R/etc/resolv.conf $R/etc/resolv.conf.kw 2>/dev/null || true; cp /etc/resolv.conf $R/etc/resolv.conf
+cat > $R/etc/apt/sources.list.d/backports.sources <<EOS
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: trixie-backports
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: forky
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+EOS
+# Omarchy's Lua config needs Hyprland 0.57; trixie-backports has 0.55. Take the desktop from forky, the rest stays trixie.
+printf 'Package: *\nPin: release n=forky\nPin-Priority: 100\n' > $R/etc/apt/preferences.d/forky
+export DEBIAN_FRONTEND=noninteractive
+chroot $R apt-get update -qq
+chroot $R apt-get install -y -qq --no-install-recommends -t forky hyprland hyprland-guiutils quickshell
+chroot $R apt-get install -y -qq --no-install-recommends -t forky foot seatd grim wtype wlrctl jq \
+  libgl1-mesa-dri libegl-mesa0 libgles2 libgbm1 mesa-utils kmscube fonts-dejavu-core fonts-jetbrains-mono xkb-data
+chroot $R apt-get install -y -qq --no-install-recommends -t forky dbus python3 imagemagick \
+  qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-shapes qml6-module-qtquick-effects \
+  qml6-module-qtqml-models qml6-module-qtquick-window qml6-module-qtqml-workerscript qml6-module-qtquick-templates \
+  qt6-svg-plugins qt6-wayland qt6-image-formats-plugins libpipewire-0.3-0t64
+# Omarchy itself (MIT), at the path its own configs fall back to.
+mkdir -p $R/usr/share/omarchy
+tar -C /w/vendor/omarchy --exclude=.git --exclude=manual --exclude=docs --exclude=test --exclude=oligarchy-tests --exclude=plans -cf - . | tar -C $R/usr/share/omarchy -xf -
+du -sh $R/usr/share/omarchy
+chroot $R apt-get install -y -qq --no-install-recommends -t forky gawk udev fonts-noto-color-emoji inotify-tools fontconfig curl xz-utils ca-certificates
+# A web browser: Chromium, the one Omarchy ships. From trixie (not forky) so it matches the base
+# image's libraries. Omarchy's own launcher needs systemd and uwsm, which this guest lacks, so
+# `browser` is a small wrapper; the flags live where Debian's chromium script reads them.
+chroot $R apt-get install -y -qq --no-install-recommends chromium chromium-sandbox fonts-liberation
+cat > $R/etc/chromium.d/yoyo-desktop <<'EOC'
+export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --ozone-platform=wayland --no-first-run --no-default-browser-check --password-store=basic --disable-background-networking --disable-component-update --disable-sync"
+EOC
+printf '#!/bin/sh\n# Open a web page in a window: browser [url]\n[ -f "$HOME/.desktop-env" ] && . "$HOME/.desktop-env"\nexec setsid -f chromium "$@" >/tmp/chromium.log 2>&1\n' > $R/usr/local/bin/browser; chmod +x $R/usr/local/bin/browser
+chroot $R chromium --version || true
+# Fonts Omarchy expects: its own icon font, and JetBrainsMono Nerd Font (OFL) for the bar and the terminal.
+mkdir -p $R/usr/share/fonts/omarchy $R/usr/share/fonts/nerd
+cp /w/vendor/omarchy/default/fonts/omarchy/omarchy.ttf $R/usr/share/fonts/omarchy/
+cp /w/vendor/omarchy/default/fontconfig/conf.avail/50-omarchy.conf $R/etc/fonts/conf.d/
+chroot $R sh -c 'curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz | tar -xJ -C /usr/share/fonts/nerd --wildcards "JetBrainsMonoNerdFont-Regular.ttf" "JetBrainsMonoNerdFont-Bold.ttf" "JetBrainsMonoNerdFont-Italic.ttf"'
+chroot $R fc-cache -f; chroot $R fc-list | grep -ciE "nerd|omarchy"
+# yoyo himself (static aarch64 binary from scripts/build-yoyo.sh).
+install -m 755 /w/yoyo.bin $R/usr/local/bin/yoyo
+chroot $R apt-get clean; rm -rf $R/var/lib/apt/lists/*
+chroot $R dpkg -l hyprland quickshell foot | tail -3
+rm $R/etc/resolv.conf $R/etc/resolv.conf.spike; mv $R/etc/resolv.conf.kw $R/etc/resolv.conf 2>/dev/null
+umount $R/dev $R/proc
+du -sh $R
+# Written under a temporary name and moved into place: the server may be handing the old
+# image to an open tab, and a half-written file under that tab breaks its session.
+# OUT=other.erofs builds beside the image in use without replacing it.
+OUT="/w/${OUT:-desktop.erofs}"
+rm -f "$OUT.tmp"
+mkfs.erofs -zzstd -L kwroot -Efragments,dedupe -C65536 "$OUT.tmp" $R >/dev/null
+mv -f "$OUT.tmp" "$OUT"
+ls -la "$OUT"

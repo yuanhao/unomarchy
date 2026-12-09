@@ -1,0 +1,6 @@
+import { chromium } from "./node_modules/playwright/index.mjs";
+const b = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }); const p = await b.newPage({ viewport: { width: 1300, height: 800 } });
+p.on("pageerror", (e) => console.log("PAGEERR", e.message.slice(0, 200)));
+p.on("console", (m) => /cannot|error|fail/i.test(m.text()) && console.log("CON", m.text().slice(0, 200))); await p.goto("http://localhost:8790/"); await p.waitForFunction(() => !document.getElementById("go").disabled, null, { timeout: 120000 });
+await p.click("#go"); await p.waitForFunction(() => /desktop started/.test(document.getElementById("st").textContent), null, { timeout: 200000 });
+console.log(await p.textContent("#st")); await p.waitForTimeout(+(process.env.WAIT || 15000)); console.log(await p.evaluate(async () => { const d = new TextDecoder(); const r = await window.sh(". ~/.desktop-env; hyprctl -j layers | jq -c \"[.[].levels[][]?.namespace]\"; pgrep -la quickshell | cut -c1-30; grep -ciE \"error\" /tmp/qs.log; grep -iE \" ERROR\" /tmp/qs.log | tail -3 | cut -c1-200"); return typeof r.stdout === "string" ? r.stdout : d.decode(r.stdout); })); await p.screenshot({ path: "shot10.png" }); await b.close();
