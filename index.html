@@ -1,184 +1,79 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>unomarchy: try Omarchy in your browser (unofficial)</title>
-<style>body{margin:0;background:#111;color:#ccc;font:12px monospace}body.run{overflow:hidden}body.run:not(.cfg) #bar{display:none!important}body.run #bar,body.run #log{display:none;position:fixed;left:0;right:0;z-index:5;background:#111e}body.run #bar{top:0}body.run #log{bottom:0}body.run.cfg #bar{display:flex!important}body.run.cfg #log{display:block}body.run canvas{position:fixed;left:0;top:0;width:100vw;height:calc(100dvh - var(--keys,0px));max-width:none}body.run #keys{position:fixed;left:0;right:0;bottom:0;z-index:4}#gear{display:none;position:fixed;right:6px;top:6px;z-index:6;opacity:.3;padding:2px 7px;background:#222;color:#ccc;border:1px solid #444;border-radius:4px}#gear:hover{opacity:1}body.run #gear{display:block}canvas:fullscreen{width:100vw;height:100vh;max-width:none;object-fit:contain;cursor:none}canvas{display:block;background:#000;max-width:100%;height:auto;touch-action:none;outline:0}#keys{display:none;gap:6px;padding:6px 8px;flex-wrap:wrap;position:sticky;bottom:0;background:#111}#keys button{padding:8px 10px;background:#222;color:#ccc;border:1px solid #444;border-radius:4px;font:12px monospace}#keys button.on{background:#46f;color:#fff}#kb{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px}body.touch #keys{display:flex}@media(max-width:700px){#bar input,#bar select{flex:1 1 140px;min-width:0;width:auto!important}#bar button{flex:1 1 auto}#st{flex-basis:100%}pre{height:90px}}#bar input,#bar select{background:#000;color:#ccc;border:1px solid #444;padding:6px}#bar button{padding:6px 14px}#bar{flex-wrap:wrap}pre{margin:0;padding:8px;height:200px;overflow:auto;white-space:pre-wrap}</style>
-<div id="bar" style="padding:8px;display:flex;gap:8px;align-items:center">
-<select id="prov"><option value="openrouter">OpenRouter</option><option value="local">Local or own server (OpenAI API)</option></select>
-<input id="base" placeholder="http://192.168.1.50:8080/v1" style="width:230px" hidden>
-<input id="model" list="models" placeholder="model id" style="width:210px"><datalist id="models"></datalist>
-<input id="key" type="password" placeholder="OpenRouter key (stays in this tab)" style="width:220px">
-<input id="ctx" placeholder="context 32000" title="The model's context window, in tokens" style="width:100px" hidden>
-<label id="liteL" hidden title="Fewer tools and a shorter prompt, for small models"><input id="lite" type="checkbox" checked> light</label>
-<button id="check" hidden>check</button>
-<button id="go" disabled>start the desktop</button><button id="fs" title="The desktop fills the screen, at the screen's own size. Hold Esc to leave.">fullscreen</button><span id="st">booting linux…</span></div>
-<canvas id="c" width="1280" height="720" tabindex="0"></canvas>
-<div id="keys"><button data-k="kb">⌨ keyboard</button><button data-k="Escape">esc</button><button data-k="Tab">tab</button><button data-k="ctrl">ctrl</button><button data-k="super">super</button><button data-k="ArrowUp">↑</button><button data-k="ArrowDown">↓</button><button data-k="ArrowLeft">←</button><button data-k="ArrowRight">→</button><button data-k="Enter">⏎</button><button data-k="rclick">right click</button></div>
-<input id="kb" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="keyboard for the desktop"><pre id="log"></pre><button id="gear" title="Model, fullscreen and the boot log">⚙</button>
-<script>
-// Errors go to the page's own server log (and the box below), so a phone's failure can be read on the computer.
-window.report = (m) => { try { document.getElementById("log").textContent += "\n" + m; navigator.sendBeacon("/client-log", String(m).slice(0, 2000)); } catch {} };
-addEventListener("error", (e) => report(`error: ${e.message || e.target?.src || e.target?.href || "?"} ${e.filename || ""}:${e.lineno || ""}`), true);
-addEventListener("unhandledrejection", (e) => report(`rejection: ${e.reason?.stack || e.reason}`));
-report(`page: ${navigator.userAgent} · WebAssembly ${typeof WebAssembly} · JSPI ${typeof WebAssembly?.Suspending} · SAB ${typeof SharedArrayBuffer} · gpu ${!!navigator.gpu}`);
-</script>
-<script type="module">
-import { createKernel, domCodeToLinux } from "/vendor/unkernel/web.mjs";
-const q = new URLSearchParams(location.search), narrow = Math.min(innerWidth, innerHeight) < 700 && matchMedia("(pointer: coarse)").matches;
-// A phone gets a desktop in its own shape (portrait: 720x1280, on its side: 1280x720); ?w= and ?h= choose another.
-const W = +(q.get("w") || (narrow && innerHeight > innerWidth ? 720 : 1280)), H = +(q.get("h") || (narrow && innerHeight > innerWidth ? 1280 : 720));
-document.getElementById("c").width = W; document.getElementById("c").height = H;
-const log = (s) => { document.getElementById("log").textContent += s; };
-const dec = new TextDecoder();
-const t0 = performance.now();
-// Where the model is. OpenRouter is called from this page. A server of your own (another machine on
-// your network, Ollama, llama.cpp, LM Studio, vLLM: anything that speaks the OpenAI chat-completions
-// API) is reached through this page's own server (/llm-proxy in serve.mjs), so it needs no CORS
-// headers and the browser needs no local-network permission. The key stays in this tab.
-const $ = (id) => document.getElementById(id);
-const DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash";
-const saved = (() => { try { return JSON.parse(localStorage.getItem("spike-model") || "{}"); } catch { return {}; } })();
-const keyName = () => ($("prov").value === "local" ? "spike-key-local" : "spike-key");
-function showProvider() {
-  const local = $("prov").value === "local";
-  for (const id of ["base", "ctx", "liteL", "check"]) $(id).hidden = !local;
-  $("key").placeholder = local ? "API key, if your server needs one" : "OpenRouter key (stays in this tab)";
-  $("model").placeholder = local ? "model id (empty: the server's first)" : DEFAULT_MODEL;
-  $("model").value = (local ? saved.localModel : saved.model) || "";
-  $("key").value = sessionStorage.getItem(keyName()) || "";
-}
-function remember() {
-  const local = $("prov").value === "local";
-  Object.assign(saved, { provider: $("prov").value, base: $("base").value.trim(), ctx: $("ctx").value.trim(), lite: $("lite").checked }, local ? { localModel: $("model").value.trim() } : { model: $("model").value.trim() });
-  localStorage.setItem("spike-model", JSON.stringify(saved)); sessionStorage.setItem(keyName(), $("key").value.trim());
-}
-function modelFetch(method, path, body, signal) {
-  const key = sessionStorage.getItem(keyName()) || "", headers = { "content-type": "application/json" };
-  if (key) headers.authorization = `Bearer ${key}`;
-  if ($("prov").value === "local") return fetch("/llm-proxy" + path, { method, body, signal, headers: { ...headers, "x-llm-base": $("base").value.trim() } });
-  return fetch("https://openrouter.ai/api" + path, { method, body, signal, headers: { ...headers, "X-Title": "unomarchy" } });
-}
-// Ask the server which models it has: proves the address and key before the desktop starts.
-async function listModels() {
-  remember();
-  const r = await modelFetch("GET", "/v1/models"), text = await r.text();
-  if (!r.ok) throw new Error(`${r.status}: ${(() => { try { return JSON.parse(text).error?.message || text; } catch { return text; } })().slice(0, 160)}`);
-  const ids = (JSON.parse(text).data || []).map((m) => m.id).filter(Boolean);
-  $("models").replaceChildren(...ids.map((id) => Object.assign(document.createElement("option"), { value: id })));
-  return ids;
-}
-// yoyo's flags. A server of your own has no preset in yoyo, which would give it 4,096 output tokens,
-// reasoning included; it gets a quarter of its context instead (such servers clamp what they cannot give).
-function yoyoRun() {
-  const local = $("prov").value === "local", model = $("model").value.trim();
-  if (!local) return { provider: "openrouter", model: model || DEFAULT_MODEL,
-    flags: `--disallowed-tools web_search${!model || model === DEFAULT_MODEL ? " --max-tokens 131072 --context-window 1000000" : ""}` };
-  const ctx = Math.max(4096, Math.floor(Number($("ctx").value) || 32000)), out = Math.max(4096, Math.min(32768, Math.floor(ctx / 4)));
-  return { provider: "custom", model, flags: `${$("lite").checked ? "--lite" : "--disallowed-tools web_search"} --max-tokens ${out} --context-window ${ctx}` };
-}
-const shq = (v) => `'${String(v).replace(/'/g, `'\\''`)}'`;
-$("prov").value = saved.provider === "local" ? "local" : "openrouter"; $("base").value = saved.base || ""; $("ctx").value = saved.ctx || ""; $("lite").checked = saved.lite !== false;
-showProvider(); $("prov").onchange = showProvider;
-$("check").onclick = async () => { try { const ids = await listModels(); if (!$("model").value.trim() && ids[0]) $("model").value = ids[0]; $("st").textContent = `reached the server: ${ids.length} model${ids.length === 1 ? "" : "s"}${ids[0] ? ", e.g. " + ids[0] : ""}`; }
-  catch (e) { $("st").textContent = `the model server did not answer: ${e.message}`; } };
-try {
-  const vm = await createKernel({ distro: new URL("/" + (/^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : "desktop.erofs"), location.href).href, gl: true, gpu: true, worker: true,
-    // Worker mode (needed for more than one CPU) cannot take a page-side network. The model is a host
-    // command instead: the guest runs `llm-page METHOD PATH` with the request body on stdin (through
-    // llm-relay.py, an HTTP server on 127.0.0.1:11400 in the guest), and this page answers with the key
-    // that never leaves the tab.
-    commands: { "llm-page": async (c) => {
-      const [method, path] = c.args.slice(-2), parts = []; for await (const ch of c.stdin) parts.push(ch);
-      const r = await modelFetch(method, path, method === "GET" ? undefined : new Blob(parts), c.signal);
-      const w = c.stdout.getWriter(); await w.write(`${r.status} ${r.headers.get("content-type") || "application/json"}\n`);
-      if (r.body) for await (const ch of r.body) await w.write(ch);
-      return 0; } },
-    // The internet: the guest's TCP goes over a WebSocket (Wisp) to this page's own server, which
-    // opens the connections from this computer and refuses private and loopback addresses. ?net=0: none.
-    ...(q.get("net") === "0" ? {} : { net: { kind: "net", backend: { kind: "wisp", servers: `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/wisp/` } } }),
-    display: { width: W, height: H }, memoryMiB: +(q.get("mem") || (narrow ? 1024 : 2048)), cpus: +(q.get("cpus") || (narrow ? 2 : 4)),   // a phone tab is given less memory than 2 GiB
-    onDisplay: (m) => { window.displayMode = m; log(`[display ${JSON.stringify(m)}]\n`); } });
-  vm.onOutput((b) => log(dec.decode(b)));
-  window.vm = vm; window.bootMs = Math.round(performance.now() - t0); window.cpuInfo = (() => { try { const x = vm.stats(); return `${x.cpus} CPU${x.cpuLimit ? " (" + x.cpuLimit.reason + ")" : ""}`; } catch { return "?"; } })(); log(`[booted in ${window.bootMs} ms]\n`);
-  const cv = document.getElementById("c"), ctx = cv.getContext("2d"); window.frames = 0;
-  const tick = () => { let r = null; try { r = vm.gl?.gpu?.drawFrame(ctx); } catch (e) { window.drawErr = String(e); }
-    if (r === null || r === undefined) { const f = vm.frame?.(); if (f) { if (cv.width !== f.width) { cv.width = f.width; cv.height = f.height; } ctx.putImageData(new ImageData(new Uint8ClampedArray(f.data.buffer, f.data.byteOffset, f.data.byteLength), f.width, f.height), 0, 0); window.frames++; } }
-    else if (r) window.frames++;
-    requestAnimationFrame(tick); };
-  tick();
-  const key = (e, down) => { const k = domCodeToLinux(e.code); if (k && vm.evdev?.keyboardOpen) { vm.evdev.key(k, down); e.preventDefault(); } };
-  cv.addEventListener("keydown", (e) => key(e, true)); cv.addEventListener("keyup", (e) => key(e, false));
-  // The pointer: absolute (tablet) where the guest has it open, else relative motion.
-  const BTN = [272, 274, 273];
-  cv.addEventListener("mousemove", (e) => { const r = cv.getBoundingClientRect();
-    if (vm.evdev.tabletOpen) vm.evdev.moveTo((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); else vm.evdev.move(e.movementX, e.movementY); });
-  const btn = (e, down) => { cv.focus(); const c = BTN[e.button]; if (c) (vm.evdev.tabletOpen ? vm.evdev.tabletButton(c, down) : vm.evdev.button(c, down)); e.preventDefault(); };
-  cv.addEventListener("mousedown", (e) => btn(e, true)); cv.addEventListener("mouseup", (e) => btn(e, false));
-  cv.addEventListener("contextmenu", (e) => e.preventDefault());
-  cv.addEventListener("wheel", (e) => { (vm.evdev.tabletOpen ? vm.evdev.tabletWheel : vm.evdev.wheel).call(vm.evdev, e.deltaY < 0 ? 1 : -1); e.preventDefault(); }, { passive: false });
-  cv.addEventListener("blur", () => vm.evdev.releaseAll());
-  // Fullscreen: the guest's monitor takes the screen's own size (a hotplug with a new preferred mode,
-  // which Hyprland follows), so nothing is scaled; leaving fullscreen puts the first size back.
-  // While fullscreen the browser hands over Esc and the Super key too (hold Esc to leave).
-  const setSize = window.setSize = (w, h) => { w = Math.max(640, Math.floor(w / 2) * 2); h = Math.max(480, Math.floor(h / 2) * 2); if (cv.width === w && cv.height === h) return;
-    cv.width = w; cv.height = h; vm.updateDisplaySize({ width: w, height: h });
-    // Hyprland keeps its mode on the hotplug, so it is told the new one by name.
-    setTimeout(() => window.sh(`. ~/.desktop-env 2>/dev/null && hyprctl eval 'hl.monitor({ output = "", mode = "${w}x${h}", position = "auto", scale = 1 })'`).catch(() => {}), 300); };
-  // Once started the desktop fills the window and follows its size; the bar and the log are behind ⚙.
-  const fit = () => { if (document.fullscreenElement === cv) return setSize(innerWidth, innerHeight);
-    if (!document.body.classList.contains("run")) return setSize(W, H);
-    document.body.style.setProperty("--keys", document.body.classList.contains("touch") ? $("keys").offsetHeight + "px" : "0px"); const r = cv.getBoundingClientRect(); setSize(r.width, r.height); };
-  window.fit = fit; $("gear").onclick = () => document.body.classList.toggle("cfg");
-  let fitTimer = 0;
-  $("fs").onclick = async () => { try { await cv.requestFullscreen({ navigationUI: "hide" }); await navigator.keyboard?.lock?.(); } catch (e) { $("st").textContent = `no fullscreen here: ${e.message}`; } cv.focus(); };
-  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) navigator.keyboard?.unlock?.(); setTimeout(fit, 100); });
-  addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(fit, 250); });
-  // Touch: a finger is the pointer (tap = click, drag = drag), two fingers scroll, "right click" arms the next tap.
-  let rightNext = false, held = 0, scrollY = null;
-  const at = (t) => { const r = cv.getBoundingClientRect(); if (vm.evdev.tabletOpen) vm.evdev.moveTo((t.clientX - r.left) / r.width, (t.clientY - r.top) / r.height); };
-  const press = (c, down) => (vm.evdev.tabletOpen ? vm.evdev.tabletButton(c, down) : vm.evdev.button(c, down));
-  cv.addEventListener("touchstart", (e) => { e.preventDefault(); document.body.classList.add("touch");
-    if (e.touches.length === 2) { if (held) { press(held, false); held = 0; } scrollY = (e.touches[0].clientY + e.touches[1].clientY) / 2; return; }
-    at(e.touches[0]); held = rightNext ? 273 : 272; rightNext = false; document.querySelector('[data-k="rclick"]').classList.remove("on"); press(held, true); }, { passive: false });
-  cv.addEventListener("touchmove", (e) => { e.preventDefault();
-    if (e.touches.length === 2 && scrollY !== null) { const y = (e.touches[0].clientY + e.touches[1].clientY) / 2; while (Math.abs(y - scrollY) > 24) { const up = y > scrollY; (vm.evdev.tabletOpen ? vm.evdev.tabletWheel : vm.evdev.wheel).call(vm.evdev, up ? 1 : -1); scrollY += up ? 24 : -24; } return; }
-    if (held) at(e.touches[0]); }, { passive: false });
-  const lift = (e) => { e.preventDefault(); if (held) { press(held, false); held = 0; } if (!e.touches.length) scrollY = null; };
-  cv.addEventListener("touchend", lift, { passive: false }); cv.addEventListener("touchcancel", lift, { passive: false });
-  // A phone's keyboard gives text, not key codes: each character is typed as the key (and Shift) that makes it on a US layout.
-  const PLAIN = "`1234567890-=[]\\;',./", SHIFTED = "~!@#$%^&*()_+{}|:\"<>?", CODES = ["Backquote", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus", "Equal", "BracketLeft", "BracketRight", "Backslash", "Semicolon", "Quote", "Comma", "Period", "Slash"];
-  const SHIFT = domCodeToLinux("ShiftLeft"), mods = { ctrl: [domCodeToLinux("ControlLeft"), false], super: [domCodeToLinux("MetaLeft"), false] };
-  // Key events go out one at a time, a few milliseconds apart: sent in one burst, the guest drops some
-  // (a "/" or a Shift goes missing).
-  const outQ = []; let draining = false;
-  const send = (k, down) => { outQ.push([k, down]); if (!draining) { draining = true; (async () => { while (outQ.length) { const [c, d] = outQ.shift(); vm.evdev.key(c, d); await new Promise((r) => setTimeout(r, window.KEYGAP ?? 30)); } draining = false; })(); } };
-  const tap = (code, shift = false) => { const k = domCodeToLinux(code); if (!k || !vm.evdev?.keyboardOpen) return;
-    for (const m of Object.values(mods)) if (m[1]) send(m[0], true);
-    if (shift) send(SHIFT, true); send(k, true); send(k, false); if (shift) send(SHIFT, false);
-    for (const [n, m] of Object.entries(mods)) if (m[1]) { send(m[0], false); m[1] = false; document.querySelector(`[data-k="${n}"]`).classList.remove("on"); } };
-  const typeChar = (ch) => { let i;
-    if (ch === " ") tap("Space"); else if (ch === "\n") tap("Enter"); else if (ch === "\t") tap("Tab");
-    else if (/[a-z]/.test(ch)) tap("Key" + ch.toUpperCase()); else if (/[A-Z]/.test(ch)) tap("Key" + ch, true);
-    else if ((i = PLAIN.indexOf(ch)) >= 0) tap(CODES[i]); else if ((i = SHIFTED.indexOf(ch)) >= 0) tap(CODES[i], true); };
-  window.typeText = (text) => { for (const ch of text) typeChar(ch); };
-  const kb = $("kb");
-  kb.addEventListener("beforeinput", (e) => { e.preventDefault();
-    if (e.inputType === "deleteContentBackward") tap("Backspace"); else if (e.inputType === "insertLineBreak" || e.inputType === "insertParagraph") tap("Enter"); else if (e.data) window.typeText(e.data); });
-  kb.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === "Backspace" || e.key === "Tab" || e.key === "Escape" || e.key.startsWith("Arrow")) { tap(e.key); e.preventDefault(); } });
-  $("keys").addEventListener("click", (e) => { const k = e.target.dataset?.k; if (!k) return;
-    if (k === "kb") return kb.focus({ preventScroll: true });
-    if (k === "rclick") { rightNext = !rightNext; return e.target.classList.toggle("on", rightNext); }
-    if (mods[k]) { mods[k][1] = !mods[k][1]; return e.target.classList.toggle("on", mods[k][1]); }
-    tap(k); });
-  if (matchMedia("(pointer: coarse)").matches) document.body.classList.add("touch");
-  const st = $("st"), go = $("go");
-  st.textContent = `linux booted in ${window.bootMs} ms · ${window.cpuInfo}`; go.disabled = false;
-  go.onclick = async () => { go.disabled = true; remember(); const fill = q.get("fill") !== "0";
-    if ($("prov").value === "local") { try { const ids = await listModels(); if (!$("model").value.trim()) { $("model").value = ids[0] || ""; remember(); } if (!$("model").value.trim()) throw new Error("the server lists no model; type a model id"); }
-      catch (e) { st.textContent = `the model server did not answer: ${e.message}`; go.disabled = false; return; } }
-    if (fill) { document.body.classList.add("run", "cfg"); fit(); }   // before Hyprland starts, so it comes up at this size
-    const run = yoyoRun(); window.yoyoRun = run; st.textContent = `starting Hyprland, Omarchy's shell and yoyo on ${run.model}… (about 25 s)`;
-    const script = await (await fetch("/guest-start.sh")).text(), relay = await (await fetch("/llm-relay.py")).text(), t = performance.now();
-    await window.sh(`echo ${btoa(relay)} | base64 -d > /tmp/llm-relay.py`);
-    await window.sh(`echo ${btoa(unescape(encodeURIComponent(script)))} | base64 -d > /tmp/start.sh; YOYO_USAGE=${shq(q.get("usage") || "noop")} YOYO_NET=${q.get("net") === "0" ? 0 : 1} YOYO_PROVIDER=${shq(run.provider)} YOYO_MODEL=${shq(run.model)} YOYO_FLAGS=${shq(run.flags)} bash /tmp/start.sh`, 180000);
-    st.textContent = `desktop started in ${((performance.now() - t) / 1000).toFixed(0)} s · ${document.body.classList.contains("touch") ? "tap ⌨ keyboard to type" : "click the desktop to type"} · ${window.vm.gl?.status?.webgl || ""}`; cv.focus(); if (fill) setTimeout(() => document.body.classList.remove("cfg"), 2500); };
-  window.sh = async (cmd, timeout = 60000) => { const r = await vm.exec("sh", ["-c", cmd], { signal: AbortSignal.timeout(timeout) }); return r; };
-} catch (e) { window.bootErr = `${e?.message || e}\n${e?.stack || ""}`; log("BOOT FAILED " + window.bootErr); document.getElementById("st").textContent = `cannot start here: ${e?.message || e}${typeof WebAssembly?.Suspending !== "function" ? " · on an iPhone or iPad this needs iOS 27 or later" : ""}`; window.report("BOOT FAILED " + window.bootErr); }
-</script>
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>unomarchy: try Omarchy in your browser (unofficial)</title>
+<meta name="description" content="Omarchy, with Hyprland and its own shell, running in a browser tab. Nothing to install. Unofficial.">
+<style>
+  :root { --bg: #1a1b26; --fg: #a9b1d6; --dim: #565f89; --hi: #c0caf5; --accent: #7aa2f7; --line: #414868; --bad: #f7768e; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 13px/1.5 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; overflow: hidden; }
+  #screen { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; outline: none; background: var(--bg); cursor: none; touch-action: none; }
+  body:not(.ready) #screen { visibility: hidden; }
+
+  /* The loading screen: what is happening, and what to try once it is up. */
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 3; background: var(--bg); transition: opacity .4s; }
+  body.ready #loading { opacity: 0; pointer-events: none; }
+  #loading .box { width: min(560px, 100%); }
+  h1 { margin: 0 0 2px; font-size: 22px; font-weight: 600; color: var(--hi); letter-spacing: .02em; }
+  .sub { color: var(--dim); margin-bottom: 22px; }
+  #bar { height: 3px; background: var(--line); margin: 14px 0 8px; overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  #stage { color: var(--hi); min-height: 1.5em; } #detail { color: var(--dim); min-height: 1.5em; overflow-wrap: anywhere; }
+  table.keys { border-collapse: collapse; margin: 22px 0 0; width: 100%; }
+  table.keys td { padding: 3px 0; vertical-align: top; } table.keys td:first-child { white-space: nowrap; padding-right: 18px; color: var(--hi); }
+  kbd { font: inherit; border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; color: var(--hi); }
+  .note { color: var(--dim); margin-top: 22px; font-size: 12px; } a { color: var(--accent); }
+  #loading.failed #bar { display: none; } #loading.failed #stage { color: var(--bad); }
+  button { font: inherit; color: var(--fg); background: #24283b; border: 1px solid var(--line); padding: 6px 12px; cursor: pointer; border-radius: 3px; } button:hover { border-color: var(--accent); color: var(--hi); }
+  #retry { display: none; margin-top: 14px; } #loading.failed #retry { display: inline-block; }
+
+  /* The page's own controls: one small button, out of the desktop's way. */
+  #hud { position: fixed; right: 10px; bottom: 10px; z-index: 4; display: none; opacity: .35; transition: opacity .2s; } body.ready #hud { display: block; } #hud:hover, #hud.open { opacity: 1; }
+  #hudBtn { width: 30px; height: 30px; padding: 0; border-radius: 50%; }
+  #panel { display: none; position: absolute; right: 0; bottom: 38px; width: 300px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 12px; box-shadow: 0 12px 40px #000a; }
+  #hud.open #panel { display: block; }
+  #panel h2 { margin: 0 0 8px; font-size: 13px; color: var(--hi); } #panel .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0; } #panel p { margin: 6px 0; color: var(--dim); font-size: 12px; }
+  #panel select { font: inherit; color: var(--hi); background: #24283b; border: 1px solid var(--line); padding: 3px 6px; }
+  #toast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; padding: 6px 12px; display: none; max-width: 80vw; color: var(--hi); }
+</style>
+
+<canvas id="screen" tabindex="0" aria-label="The Omarchy desktop"></canvas>
+
+<div id="loading"><div class="box">
+  <h1>unomarchy</h1>
+  <div class="sub">Omarchy in a browser tab. Unofficial.</div>
+  <div id="stage">Starting…</div>
+  <div id="bar"><i></i></div>
+  <div id="detail"></div>
+  <button id="retry">Try again</button>
+  <table class="keys" id="tips">
+    <tr><td><kbd class="super">SUPER</kbd> <kbd>Return</kbd></td><td>a terminal</td></tr>
+    <tr><td><kbd class="super">SUPER</kbd> <kbd>Space</kbd></td><td>launch an app</td></tr>
+    <tr><td><kbd class="super">SUPER</kbd> <kbd class="alt">ALT</kbd> <kbd>Space</kbd></td><td>the Omarchy menu</td></tr>
+    <tr><td><kbd class="super">SUPER</kbd> <kbd>K</kbd></td><td>every key binding</td></tr>
+    <tr><td><kbd class="super">SUPER</kbd> <kbd>W</kbd></td><td>close a window</td></tr>
+    <tr><td><kbd class="super">SUPER</kbd> <kbd>1</kbd>…<kbd>9</kbd></td><td>workspaces</td></tr>
+  </table>
+  <div class="note" id="keynote"></div>
+  <div class="note">This is a real Linux machine running inside this tab. Nothing is installed on your computer. Not affiliated with Omarchy or 37signals. <a href="/about.html">What is inside, and licences</a></div>
+</div></div>
+
+<div id="hud">
+  <div id="panel">
+    <h2>unomarchy</h2>
+    <div class="row"><span>Fullscreen</span><button id="fs">Enter</button></div>
+    <p>In fullscreen the browser hands over almost every key. Hold Esc to leave.</p>
+    <div class="row"><span>SUPER key</span><select id="superKey"><option value="alt">Option / Alt</option><option value="meta">Cmd / Win</option></select></div>
+    <p id="superNote"></p>
+    <div class="row"><span>Keep this machine</span><button id="keep"></button></div>
+    <p id="keepNote"></p>
+    <div class="row"><span>Start fresh</span><button id="wipe">Wipe and restart</button></div>
+    <p id="info"></p>
+    <p><a href="/about.html" target="_blank" rel="noopener">What is inside, and licences</a></p>
+  </div>
+  <button id="hudBtn" title="unomarchy: fullscreen, keys, keep or wipe this machine" aria-label="unomarchy controls">⋯</button>
+</div>
+<div id="toast" role="status"></div>
+
+<script type="module" src="/app.mjs"></script>
+</html>

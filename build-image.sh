@@ -35,12 +35,12 @@ chroot $R apt-get install -y -qq --no-install-recommends -t forky dbus python3 i
 mkdir -p $R/usr/share/omarchy
 tar -C /w/vendor/omarchy --exclude=.git --exclude=manual --exclude=docs --exclude=test --exclude=oligarchy-tests --exclude=plans -cf - . | tar -C $R/usr/share/omarchy -xf -
 du -sh $R/usr/share/omarchy
-chroot $R apt-get install -y -qq --no-install-recommends -t forky gawk udev fonts-noto-color-emoji inotify-tools fontconfig curl xz-utils ca-certificates
+chroot $R apt-get install -y -qq --no-install-recommends -t forky gawk udev wl-clipboard fonts-noto-color-emoji inotify-tools fontconfig curl xz-utils ca-certificates
 # A web browser: Chromium, the one Omarchy ships. From trixie (not forky) so it matches the base
 # image's libraries. Omarchy's own launcher needs systemd and uwsm, which this guest lacks, so
 # `browser` is a small wrapper; the flags live where Debian's chromium script reads them.
 chroot $R apt-get install -y -qq --no-install-recommends chromium chromium-sandbox fonts-liberation
-cat > $R/etc/chromium.d/yoyo-desktop <<'EOC'
+cat > $R/etc/chromium.d/unomarchy <<'EOC'
 export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --ozone-platform=wayland --no-first-run --no-default-browser-check --password-store=basic --disable-background-networking --disable-component-update --disable-sync"
 EOC
 printf '#!/bin/sh\n# Open a web page in a window: browser [url]\n[ -f "$HOME/.desktop-env" ] && . "$HOME/.desktop-env"\nexec setsid -f chromium "$@" >/tmp/chromium.log 2>&1\n' > $R/usr/local/bin/browser; chmod +x $R/usr/local/bin/browser
@@ -53,6 +53,9 @@ chroot $R sh -c 'curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/lat
 chroot $R fc-cache -f; chroot $R fc-list | grep -ciE "nerd|omarchy"
 # yoyo himself (static aarch64 binary from scripts/build-yoyo.sh).
 install -m 755 /w/yoyo.bin $R/usr/local/bin/yoyo
+# In the launcher (SUPER+Space) like any terminal program; its own first-run setup asks for the model.
+mkdir -p $R/usr/local/share/applications
+printf '[Desktop Entry]\nType=Application\nName=yoyo\nComment=A coding agent that grows up in public\nExec=foot -D /home/user/work -e yoyo\nIcon=utilities-terminal\nCategories=Development;\n' > $R/usr/local/share/applications/yoyo.desktop
 chroot $R apt-get clean; rm -rf $R/var/lib/apt/lists/*
 chroot $R dpkg -l hyprland quickshell foot | tail -3
 rm $R/etc/resolv.conf $R/etc/resolv.conf.spike; mv $R/etc/resolv.conf.kw $R/etc/resolv.conf 2>/dev/null

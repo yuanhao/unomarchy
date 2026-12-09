@@ -1,0 +1,166 @@
+// unomarchy: the page. It boots a Linux machine in this tab (unkernel), starts Omarchy in it, draws the
+// machine's screen on a canvas and sends it the keyboard and pointer. Nothing here knows about AI
+// models or keys: agents are set up inside the desktop, over the machine's own network.
+import { createKernel, domCodeToLinux } from "/vendor/unkernel/web.mjs";
+
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const cv = $("screen"), ctx = cv.getContext("2d");
+const t0 = performance.now();
+const even = (n) => Math.max(480, Math.floor(n / 2) * 2);
+const b64of = (text) => { const u = new TextEncoder().encode(text); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+
+// ---- settings, kept in this browser ----
+const store = { get: (k, d) => { try { return localStorage.getItem("unomarchy." + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem("unomarchy." + k, v); } catch {} } };
+const keep = q.has("keep") ? q.get("keep") === "1" : store.get("keep", "0") === "1";   // the machine's disk survives a reload
+let superKey = store.get("super", "alt");                                               // which key is SUPER: "alt" or "meta"
+
+// ---- what the visitor is told ----
+const stage = (t, d = "") => { $("stage").textContent = t; $("detail").textContent = d; };
+const progress = (f) => { $("bar").firstElementChild.style.width = Math.round(Math.max(0, Math.min(1, f)) * 100) + "%"; };
+const toast = (t, ms = 3500) => { const el = $("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (el.style.display = "none"), ms); };
+function fail(title, detail) { window.bootErr = `${title}: ${detail}`; document.body.classList.remove("ready"); $("loading").classList.add("failed"); stage(title, detail); console.error(title, detail); }
+$("retry").onclick = () => location.reload();
+function showKeys() {
+  const s = superKey === "alt" ? (isMac ? "Option" : "Alt") : isMac ? "Cmd" : "Win", a = superKey === "alt" ? (isMac ? "Cmd" : "Win") : isMac ? "Option" : "Alt";
+  for (const el of document.querySelectorAll("kbd.super")) el.textContent = s;
+  for (const el of document.querySelectorAll("kbd.alt")) el.textContent = a;
+  $("keynote").textContent = `Omarchy's SUPER key is ${s} here, because the browser keeps some ${isMac ? "Cmd" : "Win"} shortcuts for itself. You can change that once the desktop is up.`;
+  $("superNote").textContent = superKey === "alt" ? `${s} is SUPER, ${a} is ALT. Works everywhere.` : `${s} is SUPER. The browser keeps ${isMac ? "Cmd+W, Cmd+Q, Cmd+T" : "the Win key"} unless the desktop is fullscreen.`;
+  $("superKey").value = superKey;
+}
+showKeys();
+
+// ---- can this browser run it at all? ----
+function unsupported() {
+  if (typeof WebAssembly !== "object") return "This browser has no WebAssembly.";
+  if (typeof SharedArrayBuffer !== "function" || !self.crossOriginIsolated) return "This page was served without the isolation headers the machine needs (or the browser is too old for them).";
+  if (typeof WebAssembly.Suspending !== "function") return "This browser lacks a WebAssembly feature the machine needs (JSPI). A current Chrome, Edge, Firefox or Safari has it; on an iPhone or iPad it needs iOS 27 or later.";
+  return null;
+}
+
+async function main() {
+  const why = unsupported(); if (why) return fail("This browser cannot run it", why);
+
+  // The relay for the machine's network. The server answers with the address to use, after its own
+  // checks (in public: a human check, done on the way in). ?net=0: a machine with no network.
+  let relay = null;
+  if (q.get("net") !== "0") {
+    try { const r = await fetch("/session", { method: "POST" }); if (r.ok) relay = (await r.json()).relay; else if (r.status === 401) return void location.replace("/check.html"); }
+    catch { /* no relay: the desktop still starts, without the internet */ }
+  }
+  const W = even(innerWidth), H = even(innerHeight); cv.width = W; cv.height = H;
+  const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "desktop.erofs");
+
+  stage("Starting Linux…", "the kernel and its processor, in WebAssembly");
+  let vm;
+  try {
+    vm = await createKernel({
+      distro: new URL("/" + image, location.href).href, gl: true, gpu: true, worker: true,
+      // The machine hands each copied text to the page (wl-paste --watch clip-page, in guest-start.sh).
+      commands: { "clip-page": async (c) => { const parts = []; let n = 0; for await (const ch of c.stdin) { n += ch.length; if (n < 1e6) parts.push(ch); } const text = await new Blob(parts).text(); if (text) window.copiedOut?.(text); return 0; } },
+      ...(keep ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
+      ...(relay ? { net: { kind: "net", backend: { kind: "wisp", servers: new URL(relay, location.href.replace(/^http/, "ws")).href } } } : {}),
+      display: { width: W, height: H }, memoryMiB: +(q.get("mem") || 2048), cpus: +(q.get("cpus") || Math.min(4, navigator.hardwareConcurrency || 2)),
+    });
+  } catch (e) { return fail("The machine did not start", String(e?.message || e)); }
+  window.vm = vm; window.bootMs = Math.round(performance.now() - t0);
+  const dec = new TextDecoder(), str = (x) => (typeof x === "string" ? x : dec.decode(x));
+  const sh = window.sh = async (cmd, timeout = 60000) => { const r = await vm.exec("sh", ["-c", cmd], { signal: AbortSignal.timeout(timeout) }); return str(r.stdout) + str(r.stderr); };
+  vm.exited?.then(() => { if (!window.leaving) fail("The machine stopped", "Reload the page to start it again."); });
+
+  // ---- the screen ----
+  window.frames = 0;
+  (function draw() {
+    let r = null; try { r = vm.gl?.gpu?.drawFrame(ctx); } catch (e) { window.drawErr = String(e); }
+    if (r === null || r === undefined) { const f = vm.frame?.(); if (f) { if (cv.width !== f.width) { cv.width = f.width; cv.height = f.height; } ctx.putImageData(new ImageData(new Uint8ClampedArray(f.data.buffer, f.data.byteOffset, f.data.byteLength), f.width, f.height), 0, 0); window.frames++; } }
+    else if (r) window.frames++;
+    requestAnimationFrame(draw);
+  })();
+
+  // ---- start Omarchy ----
+  stage("Starting Omarchy…", "Hyprland, then Omarchy's shell");
+  const EXPECT = +(window.UNOMARCHY_START_BYTES || 240e6);   // what a start reads from the image, measured; for the bar only
+  const watch = setInterval(() => { try { const b = Number(vm.stats().block.bytesRead); progress(b / EXPECT); $("detail").textContent = `${(b / 1048576).toFixed(0)} MB of the system read so far`; } catch {} }, 400);
+  try {
+    const script = await (await fetch("/guest-start.sh")).text();
+    await sh(`echo ${btoa(unescape(encodeURIComponent(script)))} | base64 -d > /tmp/start.sh; UNOMARCHY_NET=${relay ? 1 : 0} UNOMARCHY_KEEP=${keep ? 1 : 0} bash /tmp/start.sh`, 240000);
+    await waitFor(async () => (await sh(". ~/.desktop-env 2>/dev/null; hyprctl -j layers 2>/dev/null | grep -c omarchy-bar || true")).trim() !== "0", 120000);   // the bar is drawn
+  } catch (e) { clearInterval(watch); return fail("Omarchy did not start", String(e?.message || e)); }
+  clearInterval(watch); progress(1);
+  window.readyMs = Math.round(performance.now() - t0);
+  document.body.classList.add("ready"); cv.focus();
+  $("info").textContent = `Ready in ${(window.readyMs / 1000).toFixed(1)} s · ${vm.stats().cpus} processors · ${relay ? "internet on" : "no internet"} · ${keep ? "kept between visits" : "fresh each visit"}`;
+
+  // ---- keyboard ----
+  // SUPER: by default Option/Alt, with Cmd/Win as ALT (the two swap), because the browser and the system
+  // keep Cmd/Win shortcuts unless the desktop is fullscreen with the keyboard locked.
+  const SWAP = { AltLeft: "MetaLeft", AltRight: "MetaRight", MetaLeft: "AltLeft", MetaRight: "AltRight", OSLeft: "AltLeft", OSRight: "AltRight" };
+  const linuxKey = (code) => domCodeToLinux(superKey === "alt" && SWAP[code] ? SWAP[code] : code);
+  const down = new Set();
+  const key = (e, press) => {
+    if (document.activeElement !== cv) return;
+    const k = linuxKey(e.code); if (!k || !vm.evdev?.keyboardOpen) return;
+    e.preventDefault();
+    if (press && isPaste(e)) return void pasteThen(() => tapChord(e));   // the visitor's clipboard goes in first
+    press ? down.add(k) : down.delete(k); vm.evdev.key(k, press);
+  };
+  cv.addEventListener("keydown", (e) => key(e, true)); cv.addEventListener("keyup", (e) => key(e, false));
+  const releaseAll = () => { down.clear(); vm.evdev.releaseAll(); };
+  cv.addEventListener("blur", releaseAll); addEventListener("blur", releaseAll);
+
+  // ---- clipboard ----
+  // In: on a paste chord (SUPER+V, Ctrl+V, Ctrl+Shift+V) this computer's clipboard text becomes the
+  // machine's clipboard before the keys are sent on. Out: the machine reports each copy to the page.
+  const isPaste = (e) => e.code === "KeyV" && !e.repeat && ((superKey === "alt" ? e.altKey : e.metaKey) || e.ctrlKey);
+  let lastIn = "";
+  async function pasteThen(send) {
+    try { const text = await navigator.clipboard.readText();
+      if (text && text !== lastIn && text.length < 1e6) { lastIn = text; const b64 = b64of(text);
+        await sh("rm -f /tmp/.clip-in"); for (let i = 0; i < b64.length; i += 60000) await sh(`printf %s '${b64.slice(i, i + 60000)}' >> /tmp/.clip-in`);
+        await sh(". ~/.desktop-env; base64 -d /tmp/.clip-in | wl-copy; rm -f /tmp/.clip-in", 8000); } }
+    catch { toast("The browser did not allow reading the clipboard: the machine's own clipboard was pasted."); }
+    send();
+  }
+  const tapChord = (e) => { const mods = [[e.ctrlKey, "ControlLeft"], [e.shiftKey, "ShiftLeft"], [e.altKey, "AltLeft"], [e.metaKey, "MetaLeft"]].filter(([on]) => on).map(([, c]) => linuxKey(c)), k = linuxKey(e.code);
+    for (const m of mods) if (!down.has(m)) vm.evdev.key(m, true);
+    vm.evdev.key(k, true); setTimeout(() => { vm.evdev.key(k, false); for (const m of mods) if (!down.has(m)) vm.evdev.key(m, false); }, 40); };
+  window.copiedOut = async (text) => { if (text === lastIn) return; lastIn = text; try { await navigator.clipboard.writeText(text); } catch { window.pendingCopy = text; } };
+  cv.addEventListener("pointerdown", () => { if (window.pendingCopy) { navigator.clipboard.writeText(window.pendingCopy).catch(() => {}); window.pendingCopy = null; } });
+
+  // ---- pointer ----
+  const BTN = [272, 274, 273];
+  const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  cv.addEventListener("pointermove", (e) => { if (vm.evdev.tabletOpen) vm.evdev.moveTo(...pos(e)); else vm.evdev.move(e.movementX, e.movementY); });
+  const button = (e, press) => { cv.focus(); if (press) cv.setPointerCapture?.(e.pointerId); if (vm.evdev.tabletOpen) vm.evdev.moveTo(...pos(e)); const c = BTN[e.button]; if (c) (vm.evdev.tabletOpen ? vm.evdev.tabletButton(c, press) : vm.evdev.button(c, press)); e.preventDefault(); };
+  cv.addEventListener("pointerdown", (e) => button(e, true)); cv.addEventListener("pointerup", (e) => button(e, false));
+  cv.addEventListener("contextmenu", (e) => e.preventDefault());
+  let wheelAcc = 0;
+  cv.addEventListener("wheel", (e) => { e.preventDefault(); wheelAcc += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY; while (Math.abs(wheelAcc) >= 40) { const up = wheelAcc < 0; (vm.evdev.tabletOpen ? vm.evdev.tabletWheel : vm.evdev.wheel).call(vm.evdev, up ? 1 : -1); wheelAcc += up ? 40 : -40; } }, { passive: false });
+
+  // ---- size: the machine's monitor is the window, pixel for pixel ----
+  const setSize = (w, h) => { w = even(w); h = even(h); if (cv.width === w && cv.height === h) return; cv.width = w; cv.height = h; vm.updateDisplaySize({ width: w, height: h });
+    setTimeout(() => sh(`. ~/.desktop-env 2>/dev/null && hyprctl eval 'hl.monitor({ output = "", mode = "${w}x${h}", position = "auto", scale = 1 })'`).catch(() => {}), 300); };   // Hyprland keeps its mode on a hotplug, so it is told
+  let sizeTimer = 0; const fit = () => { clearTimeout(sizeTimer); sizeTimer = setTimeout(() => setSize(innerWidth, innerHeight), 250); };
+  addEventListener("resize", fit); window.fit = fit;
+
+  // ---- the page's own controls ----
+  $("hudBtn").onclick = () => $("hud").classList.toggle("open");
+  cv.addEventListener("pointerdown", () => $("hud").classList.remove("open"));
+  $("fs").onclick = async () => { $("hud").classList.remove("open");
+    if (document.fullscreenElement) return document.exitFullscreen();
+    try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); await navigator.keyboard?.lock?.(); } catch (e) { toast(`No fullscreen here: ${e.message}`); } cv.focus(); };
+  document.addEventListener("fullscreenchange", () => { $("fs").textContent = document.fullscreenElement ? "Leave" : "Enter"; if (!document.fullscreenElement) navigator.keyboard?.unlock?.(); fit(); cv.focus(); });
+  $("superKey").onchange = () => { superKey = $("superKey").value; store.set("super", superKey); releaseAll(); showKeys(); cv.focus(); };
+  $("keep").textContent = keep ? "On" : "Off";
+  $("keepNote").textContent = keep ? "Files, settings and any keys you typed inside are stored in this browser, and nowhere else. Turning this off reloads and starts fresh (the stored machine stays until you wipe it)." : "Each visit starts from a clean machine. Turn this on to keep your files and settings in this browser; it reloads the page.";
+  $("keep").onclick = () => { store.set("keep", keep ? "0" : "1"); window.leaving = true; location.reload(); };
+  $("wipe").onclick = async () => { if (!confirm("Delete the stored machine in this browser and start again from a clean one?")) return; window.leaving = true;
+    try { const root = await navigator.storage.getDirectory(); for await (const [name] of root.entries()) await root.removeEntry(name, { recursive: true }); } catch {}
+    location.reload(); };
+}
+
+async function waitFor(test, ms) { const end = performance.now() + ms; for (;;) { if (await test().catch(() => false)) return; if (performance.now() > end) throw new Error("timed out waiting for the desktop to draw"); await new Promise((r) => setTimeout(r, 700)); } }
+
+main().catch((e) => fail("Something went wrong", String(e?.stack || e)));

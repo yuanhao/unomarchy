@@ -1,19 +1,32 @@
-# Spike: run inside the guest. Sets up Omarchy's config for the user, starts Hyprland with it, then
-# Omarchy's shell and a terminal with yoyo in it.
+# Runs inside the machine, as the user, once per boot. Lays Omarchy's configuration into a fresh home,
+# starts Hyprland with it and then Omarchy's shell. Nothing about AI models is set here: agents are
+# configured by the visitor inside the desktop, as on an installed Omarchy.
 # Omarchy's agents panel refreshes AI-usage figures with a dozen Python collectors: about a minute of
 # work on the emulated CPUs after start. No such accounts exist here, so it is a no-op (?usage=orig keeps it).
-mkdir -p ~/.spike-bin
-case "${YOYO_USAGE:-noop}" in
-noop) printf '#!/bin/sh\nexit 0\n' > ~/.spike-bin/omarchy-agent-usage-update ;;
-once) cat > ~/.spike-bin/omarchy-agent-usage-update <<'EOU'
+mkdir -p ~/.unomarchy-bin
+case "${UNOMARCHY_USAGE:-noop}" in
+noop) printf '#!/bin/sh\nexit 0\n' > ~/.unomarchy-bin/omarchy-agent-usage-update ;;
+once) cat > ~/.unomarchy-bin/omarchy-agent-usage-update <<'EOU'
 #!/bin/sh
 m="$HOME/.cache/agent-usage-ran"; [ -e "$m" ] && exit 0; mkdir -p "$HOME/.cache"; : > "$m"
 exec /usr/share/omarchy/bin/omarchy-agent-usage-update "$@"
 EOU
 ;;
 esac
-chmod +x ~/.spike-bin/* 2>/dev/null
-export OMARCHY_PATH=/usr/share/omarchy PATH=$HOME/.spike-bin:/usr/share/omarchy/bin:$PATH XDG_RUNTIME_DIR=/run/user/1000 LIBSEAT_BACKEND=noop LANG=C.UTF-8
+# Omarchy starts programs through uwsm (a systemd session manager) and xdg-terminal-exec. Where the
+# base has neither, these two stand in: run the program, and open the terminal. A base that has them keeps its own.
+command -v uwsm-app >/dev/null || printf '#!/bin/sh\n# uwsm-app [-p PROP]... [--] command: options are for systemd, the command is run.\nwhile [ $# -gt 0 ]; do case "$1" in --) shift; break ;; -p|-u|-s|-t|-a) shift 2 ;; -*) shift ;; *) break ;; esac; done\nexec "$@"\n' > ~/.unomarchy-bin/uwsm-app
+command -v xdg-terminal-exec >/dev/null || cat > ~/.unomarchy-bin/xdg-terminal-exec <<'EOX'
+#!/bin/sh
+# xdg-terminal-exec [--app-id=ID] [--title=T] [--dir=D] [--] [command...]
+set --  "$@"; args=""
+while [ $# -gt 0 ]; do case "$1" in
+  --app-id=*) args="$args --app-id=${1#--app-id=}" ;; --title=*) args="$args --title=${1#--title=}" ;; --dir=*) args="$args --working-directory=${1#--dir=}" ;;
+  -e|--) shift; break ;; -*) ;; *) break ;; esac; shift; done
+[ $# -gt 0 ] && exec foot $args -e "$@"; exec foot $args
+EOX
+chmod +x ~/.unomarchy-bin/* 2>/dev/null
+export OMARCHY_PATH=/usr/share/omarchy PATH=$HOME/.unomarchy-bin:/usr/share/omarchy/bin:$PATH XDG_RUNTIME_DIR=/run/user/1000 LIBSEAT_BACKEND=noop LANG=C.UTF-8
 sudo mkdir -p $XDG_RUNTIME_DIR; sudo chown user $XDG_RUNTIME_DIR; chmod 700 $XDG_RUNTIME_DIR
 mkdir -p ~/.config ~/.cache/hyprland ~/.local/state/omarchy/current ~/work
 cp -rn $OMARCHY_PATH/config/* ~/.config/ 2>/dev/null
@@ -33,38 +46,19 @@ export WAYLAND_DISPLAY=wayland-1 HYPRLAND_INSTANCE_SIGNATURE=$(ls -t $XDG_RUNTIM
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus; (dbus-daemon --session --address=$DBUS_SESSION_BUS_ADDRESS --fork >/tmp/dbus.log 2>&1)
 env | grep -E '^(OMARCHY_PATH|PATH|XDG_RUNTIME_DIR|WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|DBUS_SESSION_BUS_ADDRESS|QT_QPA_PLATFORM|LANG)=' | sed 's/^/export /' > ~/.desktop-env
 (nohup quickshell -n -p $OMARCHY_PATH/shell >/tmp/qs.log 2>&1 &)
-cat > ~/work/YOYO.md <<'EOM'
+# Copy in the desktop reaches the visitor's clipboard: each new selection is handed to the page.
+(nohup wl-paste --type text --watch clip-page >/tmp/clip.log 2>&1 &)
+# yoyo reads this when started in ~/work: where it is and what it can drive.
+[ -e ~/work/YOYO.md ] || cat > ~/work/YOYO.md <<'EOM'
 # Where you are
 
-You are running in a terminal window on a Linux desktop: Hyprland with the Omarchy shell, inside a
-browser tab. The person talking to you can see the whole desktop. You control it from your shell:
+A terminal on Omarchy (Hyprland with Omarchy's shell), in a Linux machine running inside a browser tab.
+The person talking to you sees the whole desktop. It is about 20 times slower than a real computer.
 
-- Open a program as a window: `setsid -f foot -e bash -c '<command>' >/dev/null 2>&1` (foot is the terminal;
-  a graphical program is started the same way without `foot -e`).
-- List windows as JSON: `hyprctl -j clients`. The focused one: `hyprctl -j activewindow`.
-- Act on windows: `hyprctl dispatch '<lua>'`, e.g. `hl.dsp.focus({ window = "class:foot" })`,
-  `hl.dsp.window.close()`, `hl.dsp.window.fullscreen()`, `hl.dsp.focus({ workspace = "2" })`.
-- Screenshot: `grim /tmp/shot.png`. Type into the focused window: `wtype 'text'`.
-- Omarchy's own commands: `omarchy commands`, `omarchy theme list`, `omarchy theme set "<name>"`.
-
-When asked to build something visible, write it under ~/work and open it in a new window beside you.
+- Open a program as a window: `setsid -f foot -e bash -c '<command>' >/dev/null 2>&1`.
+- Windows as JSON: `hyprctl -j clients`. Act on them: `hyprctl dispatch '<lua>'`, e.g.
+  `hl.dsp.focus({ window = "class:foot" })`, `hl.dsp.window.close()`.
+- Screenshot: `grim /tmp/shot.png`. Omarchy's commands: `omarchy commands`.
+- A web page as a window: `browser <url>` (slow to start).
 EOM
-if [ "${YOYO_NET:-1}" = 1 ]; then cat >> ~/work/YOYO.md <<'EOM'
-
-You have the internet (TCP only, through the person's computer; their local network is not reachable):
-`curl` and `git clone` work, and `sudo apt-get install` too.
-- Show a page to the person: `browser <url-or-file>` opens Chromium as a window (slow to start: wait for it).
-- Read a page yourself, scripts run: `chromium --headless --dump-dom <url>`. A picture of it:
-  `chromium --headless --screenshot=/tmp/page.png --window-size=1200,800 <url>`.
-  Each headless start takes 10 to 15 seconds here, so run it under `timeout 60` and keep loops short.
-  Never pass `--virtual-time-budget=0`: it hangs forever (use 1 or more).
-- Drive the open browser: start it as `browser --remote-debugging-port=9222 <url>`, then the DevTools
-  protocol is at http://127.0.0.1:9222/json.
-EOM
-else echo "There is no network here except the model." >> ~/work/YOYO.md; fi
-# Which model, and its limits, come from the page (YOYO_PROVIDER, YOYO_MODEL, YOYO_FLAGS); the
-# defaults are the OpenRouter model the spike started with.
-: "${YOYO_FLAGS:=--disallowed-tools web_search --max-tokens 131072 --context-window 1000000}"
-# The model: a relay on 127.0.0.1:11400 that hands each request to the page (host command llm-page).
-(nohup python3 /tmp/llm-relay.py >/tmp/relay.log 2>&1 &)
-(cd ~/work && OPENROUTER_API_KEY=unkernel API_KEY=unkernel nohup foot -e yoyo --yes $YOYO_FLAGS --provider "${YOYO_PROVIDER:-openrouter}" --base-url http://127.0.0.1:11400/v1 --model "${YOYO_MODEL:-deepseek/deepseek-v4.1-flash}" --allow-dir / --no-update-check >/tmp/foot.log 2>&1 &)
+echo unomarchy-started
