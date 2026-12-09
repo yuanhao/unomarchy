@@ -53,6 +53,17 @@ async function main() {
   const W = even(innerWidth), H = even(innerHeight); cv.width = W; cv.height = H;
   const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "desktop.erofs");
 
+  // The service worker brings the system image in one stream and keeps it in this browser (sw.js).
+  // Without it everything still works, only slower from far away. ?sw=0 leaves it out.
+  if (q.get("sw") !== "0" && "serviceWorker" in navigator) {
+    try { stage("Getting ready…", "");
+      const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) await Promise.race([new Promise((r) => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true })), new Promise((r) => setTimeout(r, 4000))]);
+      (navigator.serviceWorker.controller || reg.active)?.postMessage({ type: "image", image });
+      navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.type === "stats") window.swStats = e.data.stats[image]; });
+      window.swOn = !!navigator.serviceWorker.controller;
+    } catch (e) { console.warn("no service worker:", e); }
+  } else if (q.get("sw") === "0") { try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch {} }
   stage("Starting Linux…", "the kernel and its processor, in WebAssembly");
   let vm;
   try {
@@ -82,7 +93,10 @@ async function main() {
   // ---- start Omarchy ----
   stage("Starting Omarchy…", "Hyprland, then Omarchy's shell");
   const EXPECT = +(window.UNOMARCHY_START_BYTES || 240e6);   // what a start reads from the image, measured; for the bar only
-  const watch = setInterval(() => { try { const b = Number(vm.stats().block.bytesRead); progress(b / EXPECT); $("detail").textContent = `${(b / 1048576).toFixed(0)} MB of the system read so far`; } catch {} }, 400);
+  const watch = setInterval(() => { try { navigator.serviceWorker?.controller?.postMessage({ type: "stats" }); const sw = window.swStats, b = Number(vm.stats().block.bytesRead);
+      if (sw?.chunks && sw.state === "arriving") { progress(sw.arrived / sw.chunks); $("detail").textContent = `downloading the system: ${(sw.arrived / 4).toFixed(0)} of ${(sw.chunks / 4).toFixed(0)} MB`; }
+      else if (sw?.state === "stored") { progress(Math.min(1, b / EXPECT)); $("detail").textContent = "the system is on this computer; starting it"; }
+      else { progress(b / EXPECT); $("detail").textContent = `${(b / 1048576).toFixed(0)} MB of the system read so far`; } } catch {} }, 400);
   try {
     const script = await (await fetch("/guest-start.sh")).text();
     await sh(`echo ${btoa(unescape(encodeURIComponent(script)))} | base64 -d > /tmp/start.sh; UNOMARCHY_NET=${relay ? 1 : 0} UNOMARCHY_KEEP=${keep ? 1 : 0} bash /tmp/start.sh`, 240000);

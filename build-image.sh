@@ -57,6 +57,8 @@ install -m 755 /w/yoyo.bin $R/usr/local/bin/yoyo
 mkdir -p $R/usr/local/share/applications
 printf '[Desktop Entry]\nType=Application\nName=yoyo\nComment=A coding agent that grows up in public\nExec=foot -D /home/user/work -e yoyo\nIcon=utilities-terminal\nCategories=Development;\n' > $R/usr/local/share/applications/yoyo.desktop
 chroot $R apt-get clean; rm -rf $R/var/lib/apt/lists/*
+# What is in the image, by package, version and source package: published beside it (see about.html).
+chroot $R dpkg-query -W -f '${Package}\t${Version}\t${source:Package}\n' > "/w/$(basename "${OUT:-desktop.erofs}" .erofs).packages.txt"
 chroot $R dpkg -l hyprland quickshell foot | tail -3
 rm $R/etc/resolv.conf $R/etc/resolv.conf.spike; mv $R/etc/resolv.conf.kw $R/etc/resolv.conf 2>/dev/null
 umount $R/dev $R/proc

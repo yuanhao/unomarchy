@@ -6,7 +6,7 @@
   "workers_dev": true,
   "observability": { "enabled": true },
   // The page. Everything goes through the Worker first, which adds the isolation headers.
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
   // The system images, uploaded by deploy.sh under names that carry their version.
   "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "unomarchy-images" }],
   // The web relay.

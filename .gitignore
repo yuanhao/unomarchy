@@ -11,3 +11,5 @@ shot*.png
 test/last-desktop.png
 deploy/public/
 .wrangler/
+*.pack
+*.packages.txt.tmp

@@ -7,13 +7,15 @@ import { upgrade as relay } from "./deploy/relay/relay.mjs";   // the same relay
 
 const HERE = new URL(".", import.meta.url).pathname, UK = join(HERE, "node_modules/unkernel/dist");
 const PORT = +process.env.PORT || 8790, HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]), ORIGINS = new Set([...HOSTS].map((h) => `http://${h}`));
-const TYPES = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".sh": "text/plain; charset=utf-8", ".erofs": "application/octet-stream", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".sh": "text/plain; charset=utf-8", ".erofs": "application/octet-stream", ".pack": "application/octet-stream", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" };
 // Only what the page needs is served: no dotfiles, no node_modules, no sources of the build.
-const PUBLIC = /^\/(index\.html|about\.html|check\.html|app\.mjs|guest-start\.sh|[\w.-]+\.erofs|vendor\/unkernel\/[\w./-]+)$/;
+const PUBLIC = /^\/(index\.html|about\.html|check\.html|app\.mjs|guest-start\.sh|packages\.txt|sw\.js|config\.js|[\w.-]+\.pack|[\w.-]+\.erofs|vendor\/unkernel\/[\w./-]+)$/;
 // The headers the machine needs: threads and shared memory want a cross-origin isolated page.
 const ISOLATE = { "cross-origin-opener-policy": "same-origin", "cross-origin-embedder-policy": "require-corp", "cross-origin-resource-policy": "same-origin" };
 // Bytes sent per file, at /stats: the image is read by range, so this is the real download of a run.
 const sent = {};
+// The image ranges asked for, in order (/stats?order=1): what tools/make-pack.mjs builds the boot pack from.
+const order = [];
 
 const server = createServer((req, res) => {
   if (!HOSTS.has(req.headers.host)) { res.writeHead(403).end("this server answers on localhost only"); return; }
@@ -21,6 +23,7 @@ const server = createServer((req, res) => {
   // The relay's address for this visit. The public Worker checks a human here; locally there is nothing to check.
   if (u.pathname === "/session" && req.method === "POST") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", ...ISOLATE }); return res.end(JSON.stringify(process.env.NO_RELAY ? {} : { relay: "/wisp/" })); }
   if (u.pathname === "/config.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE }); return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(process.env.IMAGE || "desktop.erofs")};`); }
+  if (u.pathname === "/stats" && u.searchParams.has("order")) { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(order)); }
   if (u.pathname === "/stats") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(sent)); }
   let p; try { p = normalize(decodeURIComponent(u.pathname)); } catch { res.writeHead(400).end("bad path"); return; }
   if (p === "/") p = "/index.html";
@@ -32,7 +35,7 @@ const server = createServer((req, res) => {
   const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
   if (m) { const a = +m[1], b = m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
     if (a > b) { res.writeHead(416, { "content-range": `bytes */${st.size}` }).end(); return; }
-    res.writeHead(206, { ...h, "content-range": `bytes ${a}-${b}/${st.size}`, "content-length": b - a + 1 }); if (req.method === "HEAD") return res.end(); count(b - a + 1); createReadStream(file, { start: a, end: b }).pipe(res); }
+    res.writeHead(206, { ...h, "content-range": `bytes ${a}-${b}/${st.size}`, "content-length": b - a + 1 }); if (req.method === "HEAD") return res.end(); count(b - a + 1); if (p.endsWith(".erofs")) order.push([a, b]); createReadStream(file, { start: a, end: b }).pipe(res); }
   else { res.writeHead(200, { ...h, "content-length": st.size }); if (req.method === "HEAD") return res.end(); count(st.size); createReadStream(file).pipe(res); }
 });
 // The desktop's internet: the machine's TCP travels over a WebSocket (Wisp) to this server, which
