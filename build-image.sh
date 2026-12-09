@@ -2,7 +2,7 @@
 # Spike: unkernel's Debian image plus a Hyprland desktop. Runs inside a debian:trixie arm64 container
 # (see the docker line in README.md). Output: /w/desktop.erofs
 set -euo pipefail
-apt-get update -qq >/dev/null && apt-get install -y -qq erofs-utils >/dev/null 2>&1
+apt-get update -qq >/dev/null && apt-get install -y -qq erofs-utils procps >/dev/null 2>&1
 rm -rf /tmp/fs && fsck.erofs --extract=/tmp/fs /w/debian-base.erofs >/dev/null
 R=/tmp/fs
 mount -t proc proc $R/proc; mount --bind /dev $R/dev; cp /etc/resolv.conf $R/etc/resolv.conf.spike
@@ -56,12 +56,19 @@ install -m 755 /w/yoyo.bin $R/usr/local/bin/yoyo
 # In the launcher (SUPER+Space) like any terminal program; its own first-run setup asks for the model.
 mkdir -p $R/usr/local/share/applications
 printf '[Desktop Entry]\nType=Application\nName=yoyo\nComment=A coding agent that grows up in public\nExec=foot -D /home/user/work -e yoyo\nIcon=utilities-terminal\nCategories=Development;\n' > $R/usr/local/share/applications/yoyo.desktop
+# The user's home, prepared once here instead of at every start (guest-start.sh, part 1).
+install -m 755 /w/guest-start.sh $R/usr/local/lib/unomarchy-start.sh 2>/dev/null || { mkdir -p $R/usr/local/lib && install -m 755 /w/guest-start.sh $R/usr/local/lib/unomarchy-start.sh; }
+chroot $R su user -c 'cd ~ && UNOMARCHY_PREPARE=1 bash /usr/local/lib/unomarchy-start.sh' 2>&1 | grep -v 'unable to resolve host' || true
+test -e $R/home/user/.local/state/unomarchy/home-ready && test -e $R/home/user/.local/state/omarchy/current/theme/colors.toml || { echo 'the home was not prepared'; cat $R/tmp/theme.log; exit 1; }
+rm -rf $R/tmp/theme.log $R/run/user
 chroot $R apt-get clean; rm -rf $R/var/lib/apt/lists/*
 # What is in the image, by package, version and source package: published beside it (see about.html).
 chroot $R dpkg-query -W -f '${Package}\t${Version}\t${source:Package}\n' > "/w/$(basename "${OUT:-desktop.erofs}" .erofs).packages.txt"
 chroot $R dpkg -l hyprland quickshell foot | tail -3
 rm $R/etc/resolv.conf $R/etc/resolv.conf.spike; mv $R/etc/resolv.conf.kw $R/etc/resolv.conf 2>/dev/null
-umount $R/dev $R/proc
+# The theme step may leave a helper running in the chroot; it must not hold the mounts.
+pkill -u 1000 2>/dev/null || true; sleep 1; pkill -9 -u 1000 2>/dev/null || true
+umount $R/dev $R/proc 2>/dev/null || umount -l $R/dev $R/proc
 du -sh $R
 # Written under a temporary name and moved into place: the server may be handing the old
 # image to an open tab, and a half-written file under that tab breaks its session.

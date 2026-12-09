@@ -13,3 +13,5 @@ deploy/public/
 .wrangler/
 *.pack
 *.packages.txt.tmp
+*.packages.txt
+desktop-*.erofs

@@ -1,82 +1,77 @@
 # unomarchy
 
-Try [Omarchy](https://omarchy.org) in a browser tab, and learn it there: Hyprland with Omarchy's own
-configuration, key bindings, themes, menus and shell, in a Linux that runs in WebAssembly
-([unkernel](https://github.com/pithings/unkernel)). Nothing is installed and nothing leaves the tab.
+**Try [Omarchy](https://omarchy.org) in a browser tab.** Open the page and you are in Omarchy: Hyprland with
+Omarchy's own shell, key bindings, themes, menus and scripts, running in a Linux machine inside the tab.
+Nothing to install, nothing to sign up for.
 
-**Unofficial.** This project is not affiliated with or endorsed by Omarchy, Basecamp or 37signals.
-Omarchy is their work; it is fetched from their repository at build time and is not copied here.
+It is for trying Omarchy and learning its keys before you install it.
 
-Status: an experiment that works on the author's machine. The numbers below are measurements, with
-their dates, not promises.
+> **Unofficial.** Not affiliated with, endorsed by or supported by Omarchy, its author or 37signals.
+> **Not Arch underneath.** Omarchy's desktop runs here on Debian, the system the browser machine ships;
+> `pacman` and Omarchy's package installers are not here. `about.html` says exactly what is inside.
 
-## What it is, exactly
+## How it works
 
-| Part | What runs |
-| --- | --- |
-| Window manager | Hyprland, unmodified, reading Omarchy's Lua configuration |
-| Shell (bar, menu, notifications) | Omarchy's Quickshell shell, unmodified |
-| Key bindings, themes, menus, scripts | Omarchy's files at a pinned commit |
-| Terminal, browser | foot, Chromium |
-| Underneath | **Debian**, not Arch: unkernel's Debian image, with Hyprland, Quickshell and foot from Debian's repositories |
-| Machine | unkernel: a Linux kernel and an aarch64 processor emulator compiled to WebAssembly |
+- [unkernel](https://github.com/pithings/unkernel) runs Linux compiled to WebAssembly in the tab, with a
+  processor, a GPU (WebGL) and a network card.
+- The system image (`build-image.sh`) is unkernel's Debian plus Hyprland, Quickshell, foot, Chromium and
+  Omarchy at a pinned commit (`fetch-omarchy.sh`), unmodified.
+- The page (`index.html`, `app.mjs`) boots it, draws its screen on a canvas and sends it your keyboard,
+  pointer and clipboard. It has no settings for AI: agents are set up inside the desktop, by you, and
+  talk to their providers over the machine's own network. [yoyo](https://github.com/yologdev/yoyo-evolve)
+  is installed as one of them (in the launcher, or `yoyo` in a terminal).
+- A service worker (`sw.js`) fetches what a start needs in one stream (the boot pack,
+  `tools/make-pack.mjs`) and keeps it in the browser, so a return visit downloads nothing.
+- The web from inside goes through a relay (`deploy/relay/`) that opens the machine's TCP connections.
+  It admits only this page's visitors after a human check, limits each one, and refuses mail ports and
+  private addresses.
 
-So `pacman` is not there, and Omarchy's installer has not run: its files are laid into a Debian
-system. An Arch base is being looked at.
+## Keys
 
-An AI coding agent, [yoyo](https://github.com/yologdev/yoyo-evolve), is in the image and can be
-started in a terminal. It talks to a model through the page: the key you type stays in the tab and is
-never written into the machine.
+Omarchy's SUPER key is **Option/Alt** here by default, because browsers keep Cmd/Win shortcuts for
+themselves. The `⋯` button (bottom right) switches SUPER to Cmd/Win, enters fullscreen (where the browser
+hands over almost every key), keeps or wipes the machine.
 
-## Measured (2026-12-08, headless Chromium on an Apple-silicon Mac)
+## Run it locally
 
-- Image file 569 MB; it is read by range, so a visit downloads what it touches: 242 MB to a ready
-  desktop, 165 MB more when Chromium is opened.
-- A ready desktop takes 20 to 60 seconds.
-- Work inside is far slower than on the computer itself (a Python loop about 20 times, a C build
-  about 55 times, measured on a lighter image of the same kind).
-
-Making the start faster and the download smaller is what this project is for.
-
-## Run it
-
-Three inputs are not in this repository (too large, or someone else's project):
+Needs Node 22+, Docker (to build the image) and a Chromium-based browser, Firefox or Safari with JSPI.
 
     npm install
-    bash fetch-omarchy.sh                                       # 1. Omarchy, at the pinned commit -> vendor/omarchy
-    cp ~/.cache/unkernel/<version>/debian.erofs debian-base.erofs   # 2. unkernel's Debian image (its fetchDistro("debian") downloads it)
-    scripts/build-yoyo.sh v0.7.1 && cp build/yoyo yoyo.bin      # 3. yoyo, a static aarch64 binary
-    docker run --rm --privileged -v $PWD:/w debian:trixie bash /w/build-image.sh   # -> desktop.erofs
-    node serve.mjs                                              # http://localhost:8790
+    bash fetch-omarchy.sh                                   # Omarchy at the pinned commit -> vendor/omarchy
+    bash scripts/build-yoyo.sh                              # yoyo.bin (a static aarch64 build), optional
+    node tools/fetch-base.mjs                               # unkernel's Debian base image -> debian-base.erofs
+    docker run --rm --privileged --platform linux/arm64 -v $PWD:/w debian:trixie bash /w/build-image.sh
+    node tools/make-pack.mjs                                # desktop.pack, from a recorded start
+    node serve.mjs                                          # http://localhost:8790
 
-The build needs an arm64 container engine (an Apple-silicon Mac, or an arm64 Linux machine).
+`serve.mjs` answers on localhost only and serves only the page's files.
 
-| Input | Pinned to |
-| --- | --- |
-| Omarchy | commit `48acf783dd4a13826cefbd115aec5f929a057131`, branch `quattro` (`fetch-omarchy.sh`) |
-| Debian base | unkernel `v0.3.0-261202-b033dc7`, sha256 `3287d779063081d036e1e616ef0b41c601736ad46ad778ad048644a26eaa7450` |
-| yoyo | yoyo-evolve tag `v0.7.1` |
-| Hyprland, Quickshell, foot, Chromium | whatever Debian serves on the build day: not pinned |
+## Test
 
-`build-image.sh` writes to a temporary name and moves it into place; `-e OUT=other.erofs` builds beside
-the current image and `?image=other.erofs` boots it.
+    node --test test/relay.test.mjs      # the relay's admission rules
+    node test/desktop.test.mjs           # the page end to end in a headless browser (about 4 minutes)
 
-`serve.mjs` listens on 127.0.0.1 only. It serves the page with the headers unkernel needs, forwards
-model requests to a server of your own (`/llm-proxy`, same-origin only) and relays the machine's network
-connections (`/wisp/`, same-origin only). Read it before putting it on a public address: a network relay
-on the open internet needs limits this one does not have.
+## Deploy (Cloudflare)
 
-## Files
+    npx wrangler login
+    bash deploy/deploy.sh
 
-- `index.html`: the page. Boots the machine, starts the desktop, draws its screen, sends keys and pointer.
-- `guest-start.sh`: runs inside the machine: Hyprland, Omarchy's shell, the first terminal.
-- `build-image.sh`: builds the image from the three inputs.
-- `llm-relay.py`: inside the machine, hands the agent's model requests to the page.
-- `probe.mjs`, `measure-fetch.mjs`, `bench*.mjs`, `test-*.mjs`: headless checks and measurements (Playwright).
+This uploads the image and its boot pack to R2 (bucket `unomarchy-images`), deploys the Worker with the
+page, and builds the relay as a container. It needs a Workers Paid plan (containers). Then set the human
+check, or the relay admits anyone (within its limits):
+
+    # create a Turnstile widget for your hostname in the Cloudflare dashboard, then
+    npx wrangler secret put TURNSTILE_SITEKEY -c deploy/wrangler.jsonc
+    npx wrangler secret put TURNSTILE_SECRET  -c deploy/wrangler.jsonc
+
+Limits are in `deploy/relay/relay.mjs` (`LIMITS`); override them with a `RELAY_LIMITS` variable holding
+JSON such as `{"MAX_MB_PER_HOUR":"500"}`.
+
+## Measurements
+
+See `docs/measurements.md`. They are dated and say how they were taken.
 
 ## Licences
 
-This repository: MIT. It builds on unkernel (GPL-2.0 for the kernel and emulator, MIT for its
-JavaScript SDK), Omarchy (MIT), Hyprland (BSD-3-Clause), Quickshell (LGPL-3.0), Debian's packages under
-their own licences, and yoyo (MIT). None of them is redistributed from this repository; an image you
-build contains them, and passing that image on carries their terms.
+unomarchy's own files are MIT (`LICENSE`). The image contains other people's work under their own
+licences; `about.html` lists them and says how to get the source of every package in it.

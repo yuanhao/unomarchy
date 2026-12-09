@@ -3,6 +3,12 @@
 # configured by the visitor inside the desktop, as on an installed Omarchy.
 # Omarchy's agents panel refreshes AI-usage figures with a dozen Python collectors: about a minute of
 # work on the emulated CPUs after start. No such accounts exist here, so it is a no-op (?usage=orig keeps it).
+export OMARCHY_PATH=/usr/share/omarchy PATH=$HOME/.unomarchy-bin:/usr/share/omarchy/bin:$PATH XDG_RUNTIME_DIR=/run/user/1000 LIBSEAT_BACKEND=noop LANG=C.UTF-8
+# Omarchy's scripts keep their locks in the runtime directory, so it comes first.
+sudo mkdir -p $XDG_RUNTIME_DIR; sudo chown user $XDG_RUNTIME_DIR; chmod 700 $XDG_RUNTIME_DIR
+# ---- Part 1: the home. Done once: build-image.sh runs it into the image (UNOMARCHY_PREPARE=1), since
+# Omarchy's theme setup alone takes about 17 s in the machine. A home that lacks it gets it here.
+if [ ! -e ~/.local/state/unomarchy/home-ready ]; then
 mkdir -p ~/.unomarchy-bin
 case "${UNOMARCHY_USAGE:-noop}" in
 noop) printf '#!/bin/sh\nexit 0\n' > ~/.unomarchy-bin/omarchy-agent-usage-update ;;
@@ -26,8 +32,6 @@ while [ $# -gt 0 ]; do case "$1" in
 [ $# -gt 0 ] && exec foot $args -e "$@"; exec foot $args
 EOX
 chmod +x ~/.unomarchy-bin/* 2>/dev/null
-export OMARCHY_PATH=/usr/share/omarchy PATH=$HOME/.unomarchy-bin:/usr/share/omarchy/bin:$PATH XDG_RUNTIME_DIR=/run/user/1000 LIBSEAT_BACKEND=noop LANG=C.UTF-8
-sudo mkdir -p $XDG_RUNTIME_DIR; sudo chown user $XDG_RUNTIME_DIR; chmod 700 $XDG_RUNTIME_DIR
 mkdir -p ~/.config ~/.cache/hyprland ~/.local/state/omarchy/current ~/work
 cp -rn $OMARCHY_PATH/config/* ~/.config/ 2>/dev/null
 # The canvas is 1280x720: one pixel per pixel, whatever Omarchy's auto scale would pick.
@@ -35,6 +39,10 @@ printf 'omarchy_monitor_panel_settings = false\nhl.monitor({ output = "", mode =
 # No first-run welcome (Wi-Fi, keybindings, theme tips): this is not an installed laptop.
 mkdir -p ~/.local/state/omarchy/done && touch ~/.local/state/omarchy/done/first-run-user
 (omarchy-theme-set "${1:-Tokyo Night}" >/tmp/theme.log 2>&1; echo theme-exit=$? >>/tmp/theme.log)
+mkdir -p ~/.local/state/unomarchy && touch ~/.local/state/unomarchy/home-ready
+fi
+[ -n "${UNOMARCHY_PREPARE:-}" ] && exit 0
+# ---- Part 2: every start.
 # libinput only takes devices udev has described; nothing else starts udev here.
 sudo /usr/lib/systemd/systemd-udevd --daemon >/tmp/udev.log 2>&1; sudo udevadm trigger --action=add; sudo udevadm settle --timeout=20
 # udev's rules move the render node to group "render" (mode 660); the user here is not in it.
