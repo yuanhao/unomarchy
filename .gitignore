@@ -8,3 +8,6 @@ shot*.png
 *.log
 .DS_Store
 .env*
+test/last-desktop.png
+deploy/public/
+.wrangler/

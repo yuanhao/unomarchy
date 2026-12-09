@@ -3,7 +3,7 @@
 import { createServer } from "node:http";
 import { createReadStream, statSync } from "node:fs";
 import { join, extname, normalize } from "node:path";
-import { server as wisp, logging } from "@mercuryworkshop/wisp-js/server";
+import { upgrade as relay } from "./deploy/relay/relay.mjs";   // the same relay the public deployment runs, limits included
 
 const HERE = new URL(".", import.meta.url).pathname, UK = join(HERE, "node_modules/unkernel/dist");
 const PORT = +process.env.PORT || 8790, HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]), ORIGINS = new Set([...HOSTS].map((h) => `http://${h}`));
@@ -14,13 +14,13 @@ const PUBLIC = /^\/(index\.html|about\.html|check\.html|app\.mjs|guest-start\.sh
 const ISOLATE = { "cross-origin-opener-policy": "same-origin", "cross-origin-embedder-policy": "require-corp", "cross-origin-resource-policy": "same-origin" };
 // Bytes sent per file, at /stats: the image is read by range, so this is the real download of a run.
 const sent = {};
-logging.set_level(logging.WARN);
 
 const server = createServer((req, res) => {
   if (!HOSTS.has(req.headers.host)) { res.writeHead(403).end("this server answers on localhost only"); return; }
   const u = new URL(req.url, "http://x");
   // The relay's address for this visit. The public Worker checks a human here; locally there is nothing to check.
   if (u.pathname === "/session" && req.method === "POST") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", ...ISOLATE }); return res.end(JSON.stringify(process.env.NO_RELAY ? {} : { relay: "/wisp/" })); }
+  if (u.pathname === "/config.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE }); return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(process.env.IMAGE || "desktop.erofs")};`); }
   if (u.pathname === "/stats") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(sent)); }
   let p; try { p = normalize(decodeURIComponent(u.pathname)); } catch { res.writeHead(400).end("bad path"); return; }
   if (p === "/") p = "/index.html";
@@ -37,10 +37,10 @@ const server = createServer((req, res) => {
 });
 // The desktop's internet: the machine's TCP travels over a WebSocket (Wisp) to this server, which
 // opens the connections from this computer. Only this page may use it (the Origin is checked), and
-// the Wisp server refuses private and loopback addresses, so nothing in the tab reaches your
-// router or services on this computer. It sees which hosts are contacted; https stays encrypted.
+// the relay refuses private and loopback addresses, so nothing in the tab reaches your router or
+// services on this computer. It sees which hosts are contacted; https stays encrypted.
 server.on("upgrade", (req, socket, head) => {
   if (!req.url.startsWith("/wisp/") || !HOSTS.has(req.headers.host) || !ORIGINS.has(req.headers.origin) || process.env.NO_RELAY) { socket.end("HTTP/1.1 403 Forbidden\r\n\r\n"); return; }
-  wisp.routeRequest(req, socket, head);
+  req.headers["x-client"] = "local"; relay(req, socket, head);
 });
 server.listen(PORT, "127.0.0.1", () => console.log(`unomarchy on http://localhost:${PORT}`));

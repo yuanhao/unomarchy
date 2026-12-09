@@ -1,0 +1,19 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "unomarchy",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-09",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  // The page. Everything goes through the Worker first, which adds the isolation headers.
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  // The system images, uploaded by deploy.sh under names that carry their version.
+  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "unomarchy-images" }],
+  // The web relay.
+  "containers": [{ "class_name": "Relay", "image": "./relay/Dockerfile", "max_instances": 4, "instance_type": "basic" }],
+  "durable_objects": { "bindings": [{ "name": "RELAY", "class_name": "Relay" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Relay"] }],
+  "vars": { "IMAGE": "desktop.erofs", "START_BYTES": "240000000", "RELAY_SHARDS": "2" }
+  // Secrets (wrangler secret put): PASS_SECRET (any long random text), and for the human check
+  // TURNSTILE_SITEKEY and TURNSTILE_SECRET. Without the Turnstile pair the relay is open to anyone.
+}
