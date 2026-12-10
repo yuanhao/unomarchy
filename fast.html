@@ -73,6 +73,21 @@
   #bt { position: absolute; inset: 0; display: none; z-index: 9; background: color-mix(in srgb, var(--background) 50%, transparent); align-items: center; justify-content: center; user-select: none; } #bt.open { display: flex; }
   #bt .card { width: 420px; background: var(--background); border: 2px solid var(--foreground); padding: 18px; } #bt .head { font-size: 1.33em; margin-bottom: 6px; } #bt .status { opacity: .65; min-height: 2.6em; }
   #bt .row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 10px; cursor: pointer; } #bt .row.sel { background: color-mix(in srgb, var(--foreground) 8%, transparent); color: var(--accent); } #bt .detail { opacity: .55; }
+  #bar .r { display: flex; align-items: center; gap: 10px; opacity: 1; } #st { opacity: .6; } #ind { display: flex; gap: 2px; } #clock { cursor: pointer; }
+  #ind button { font: inherit; font-size: 1.1em; color: var(--foreground); background: none; border: 0; width: 28px; height: 24px; cursor: pointer; padding: 0; } #ind button:hover { color: var(--accent); }
+  #ws button { width: 23px; opacity: .5; } #ws button.cur { color: var(--foreground); }
+  /* The searchable panel (emojis, clipboard, information): Omarchy's card arithmetic at 14 px, this page's drawing */
+  #list { position: absolute; inset: 0; display: none; z-index: 9; background: color-mix(in srgb, var(--background) 50%, transparent); justify-content: center; align-items: flex-start; padding-top: 130px; user-select: none; } #list.open { display: flex; }
+  #list .card { width: 350px; max-height: min(583px, calc(100vh - 160px)); display: flex; flex-direction: column; background: var(--background); border: 2px solid var(--foreground); padding: 21px; box-sizing: border-box; } #list.wide .card { width: 467px; }
+  #list .head { height: 40px; line-height: 40px; padding: 0 7px; font-size: 1.33em; white-space: pre; overflow: hidden; flex: none; } #list .ph { opacity: .45; } #list .txt::after { content: ""; display: inline-block; width: 2px; height: 1em; background: var(--accent); vertical-align: -2px; margin-left: 1px; }
+  #list .body { overflow-y: auto; scrollbar-width: none; min-height: 0; } #list .body.grid { display: grid; grid-template-columns: repeat(auto-fill, 51px); justify-content: center; }
+  #list .grid .it { height: 51px; line-height: 51px; text-align: center; font-size: 1.9em; cursor: pointer; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; } #list .rows .it { display: flex; gap: 10px; align-items: baseline; padding: 14px 10px; cursor: default; }
+  #list .it.sel { background: color-mix(in srgb, var(--foreground) 8%, transparent); color: var(--accent); cursor: pointer; } #list .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #list .detail { opacity: .55; white-space: nowrap; } #list .glyph { width: 1.4em; }
+  #list .note { opacity: .6; padding: 8px 7px 0; line-height: 1.4; flex: none; } #list .note:empty { display: none; }
+  /* The dock: comes up from the bottom edge */
+  #dock { position: absolute; left: 50%; bottom: 10px; transform: translate(-50%, 90px); display: flex; gap: 6px; padding: 8px 10px; background: var(--background); border: 2px solid var(--foreground); z-index: 8; opacity: 0; transition: transform .3s cubic-bezier(.23,1,.32,1), opacity .2s; pointer-events: none; }
+  #dock.open { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; } #dock button { position: relative; width: 52px; height: 52px; background: none; border: 0; padding: 4px; cursor: pointer; color: var(--foreground); font: 1.6em var(--ui); }
+  #dock button:hover { background: color-mix(in srgb, var(--foreground) 8%, transparent); } #dock img { width: 44px; height: 44px; object-fit: contain; } #dock button.run::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 6px; height: 3px; margin-left: -3px; background: var(--accent); }
   #notes { position: absolute; top: calc(var(--bar) + 10px); right: 12px; width: min(360px, 80vw); display: flex; flex-direction: column; gap: 8px; z-index: 8; }
   .note { background: var(--background); border: 2px solid var(--foreground); padding: 10px 14px; cursor: pointer; animation: notein .33s cubic-bezier(.23,1,.32,1); }
   .note.crit { border-color: var(--red, #f7768e); } .note b { display: block; font-weight: 500; } .note div { margin-top: 3px; opacity: .7; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -80,13 +95,15 @@
   #toast { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--background); border: 1px solid var(--foreground); padding: 7px 14px; z-index: 10; display: none; max-width: 80vw; }
   #boot { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2; opacity: .6; pointer-events: none; } body.ready #boot { display: none; }
 </style>
-<div id="bar"><div class="l"><span id="logo" title="Omarchy menu">&#xe900;</span><span id="ws"></span></div><div id="clock"></div><div class="r"><span id="st"></span></div></div>
+<div id="bar"><div class="l"><span id="logo" title="Omarchy menu">&#xe900;</span><span id="ws"></span></div><div id="clock"></div><div class="r"><span id="st"></span><span id="ind"></span></div></div>
 <div id="desktop"></div>
 <div id="boot">Starting Linux…</div>
 <div id="menu"></div>
 <div id="appgrid"></div>
 <div id="picker"></div>
 <div id="bt"></div>
+<div id="list"></div>
+<div id="dock"></div>
 <div id="notes"></div>
 <div id="toast"></div>
 <script src="/config.js"></script>

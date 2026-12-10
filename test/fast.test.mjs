@@ -73,6 +73,14 @@ try {
   await page.keyboard.press("Alt+w"); check("SUPER+W closes a window", await wait(() => window.tiler.windows().length === 1, null, 15000));
   await page.keyboard.press("Control+Alt+b"); await wait(() => window.bt.opened && /BlueZ|No devices|cannot share|no Bluetooth|did not start|Enter connects/.test(window.bt.state.status), null, 60000); const bts = await page.evaluate(() => window.bt.state.status); await page.keyboard.press("Escape");
   check("SUPER+CTRL+B opens the Bluetooth panel, which says what it can do here", /BlueZ is not installed|No devices yet|Enter connects|cannot share Bluetooth|no Bluetooth adapter/.test(bts), bts.slice(0, 90));
+  await page.keyboard.press("Control+Alt+e"); await wait(() => window.list.opened && window.list.state.shown.length > 10, null, 30000); await page.keyboard.type("rocket"); await sleep(200);
+  const em = await page.evaluate(() => window.list.state.shown[0]?.e); await page.keyboard.press("Enter"); await sleep(600);
+  check("SUPER+CTRL+E finds an emoji with Omarchy's own list and search", em === "\u{1f680}" && (await page.evaluate(() => window.clips[0])) === "\u{1f680}", em);
+  await page.keyboard.press("Control+Alt+v"); await sleep(300); check("SUPER+CTRL+V lists what was copied", (await page.evaluate(() => window.list.opened && window.list.state.shown[0]?.value)) === "\u{1f680}"); await page.keyboard.press("Escape");
+  await sh("gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.Notify app 0 '' 'From a program' 'over D-Bus' '[]' '{}' 5000"); await sleep(800);
+  check("a program's notification (D-Bus) is shown by the page", /From a program/.test(await page.evaluate(() => document.getElementById("notes").textContent)));
+  await page.mouse.move(700, 500); await page.mouse.move(720, 899); await sleep(500); const dk = await page.evaluate(() => [...document.querySelectorAll("#dock.open button")].map((b) => b.title + (b.className ? "*" : "")).join(", "));
+  check("the dock comes up at the bottom edge with Omarchy's pinned apps, the running one marked", /Browser/.test(dk) && /Terminal\*/.test(dk), dk); await page.mouse.move(700, 400); await sleep(500);
   const unknown = await page.evaluate(() => window.hyprUnknown || []); check("nothing asked hyprctl for something the page does not answer", unknown.length === 0, unknown.join("; ").slice(0, 200));
   check("no page errors", errors.length === 0, errors.join("; "));
 } catch (e) { check("the run finished", false, String(e).slice(0, 300)); }

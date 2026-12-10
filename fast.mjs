@@ -6,6 +6,7 @@ import { createMenu, loadModel } from "/fast-menu.mjs";
 import { createAppGrid } from "/fast-apps.mjs";
 import { createPicker } from "/fast-picker.mjs";
 import { createBluetooth } from "/fast-bt.mjs";
+import { createList, createDock } from "/fast-extra.mjs";
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), t0 = performance.now(), mark = window.mark = {};
 const store = { get: (k, d) => { try { return localStorage.getItem("unomarchy." + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem("unomarchy." + k, v); } catch {} } };
@@ -45,7 +46,7 @@ for i, e in seen.items():
     only = [x for x in e.get("OnlyShowIn", "").split(";") if x]; no = [x for x in e.get("NotShowIn", "").split(";") if x]
     if (only and "Hyprland" not in only) or "Hyprland" in no: continue
     if e.get("TryExec") and not shutil.which(e["TryExec"]): continue
-    out.append({"id": i, "name": e.get("Name", i), "genericName": e.get("GenericName", ""), "comment": e.get("Comment", ""), "keywords": [x for x in e.get("Keywords", "").split(";") if x], "icon": e.get("Icon", ""), "terminal": e.get("Terminal", "").lower() == "true", "exec": e.get("Exec", "")})
+    out.append({"id": i, "name": e.get("Name", i), "genericName": e.get("GenericName", ""), "comment": e.get("Comment", ""), "keywords": [x for x in e.get("Keywords", "").split(";") if x], "icon": e.get("Icon", ""), "terminal": e.get("Terminal", "").lower() == "true", "exec": e.get("Exec", ""), "wmClass": e.get("StartupWMClass", "")})
 print(json.dumps(out))
 `;
 // An icon name to a picture, by the rules of Omarchy's own index (AppLibrary.qml, iconIndexScanCommand): the
@@ -102,7 +103,7 @@ async function main() {
 
   // ---- what the machine asks of the page: Omarchy's shell (omarchy-shell) and Hyprland (hyprctl) ----
   const shellLog = window.shellLog = [], hyprLog = window.hyprLog = [];
-  let menu = null, grid = null, picker = null, bt = null, tiler = null, wl = null;
+  let menu = null, grid = null, picker = null, bt = null, list = null, dock = null, tiler = null, wl = null; let openPanel = () => false;
   const notInFast = (what) => { toast(`${what} is part of Omarchy's own shell, which this fast mode does not run.`); return 1; };
   function shellCall(args) {
     const [target, method, ...rest] = args; shellLog.push(args.join(" ").slice(0, 300)); if (shellLog.length > 400) shellLog.shift();
@@ -115,6 +116,7 @@ async function main() {
       if (method === "listPlugins") return "omarchy.menu\n";
       if ((method === "summon" || method === "toggle" || method === "show") && rest[0] === "omarchy.image-picker") { let pl = {}; try { pl = JSON.parse(rest[1] || "{}"); } catch {} if (menu.opened) menu.close(); if (grid.opened) grid.close(); picker.open(pl.source); return "ok\n"; }
       if ((method === "summon" || method === "toggle" || method === "show") && rest[0] === "omarchy.bluetooth") { if (menu.opened) menu.close(); if (grid.opened) grid.close(); method === "toggle" ? bt.toggle() : bt.open(); return "ok\n"; }
+      if ((method === "summon" || method === "toggle" || method === "show") && openPanel(rest[0], method)) return "ok\n";
       if (method === "summon" || method === "toggle" || method === "show") { if (rest[0] === "omarchy.menu") { method === "toggle" ? menu.toggle(rest[1] || "{}") : menu.open(rest[1] || "{}"); return "ok\n"; } return notInFast(rest[0] || "That panel"); }
       if (method === "hide") { if (rest[0] === "omarchy.menu") menu.close(); return "ok\n"; }
       if (method === "call" && rest[0] === "omarchy.menu") { if (rest[1] === "refresh") refreshSources(); return "ok\n"; }
@@ -122,6 +124,7 @@ async function main() {
     }
     if (target === "omarchy.dock") { if (method === "apps") { if (menu.opened) menu.close(); grid.toggle(); } return "ok\n"; }
     if (target === "omarchy.menu") { if (method === "refresh") refreshSources(); return "ok\n"; }
+    if (target === "notifications" && /^(dismissAll|dismissOne|act)$/.test(method)) { window.dismissNotes?.(method === "dismissAll"); return "ok\n"; }
     if (target === "background") return "ok\n";                 // wallpaper transitions: the page shows the new one when it is set
     if (target === "notifications" && method === "isDnd") return "false\n";
     return 1;
@@ -236,8 +239,10 @@ async function main() {
   vm.exited?.then(() => { if (!window.leaving) fail("The machine stopped", "Reload the page to start it again."); });
 
   // ---- windows ----
+  // Workspaces as Omarchy's bar draws them (Workspaces.qml): the one shown is a glyph, the others their number, the empty ones dimmed.
   const renderBar = () => { const cur = tiler.workspace(), occ = new Set(tiler.occupied()), show = new Set([1, 2, 3, 4, 5, cur, ...occ]);
-    $("ws").replaceChildren(...[...show].sort((a, b) => a - b).map((n) => { const b = document.createElement("button"); b.textContent = n; b.className = (n === cur ? "cur " : "") + (occ.has(n) ? "occ" : ""); b.onclick = () => tiler.go(n); return b; }));
+    $("ws").replaceChildren(...[...show].sort((a, b) => a - b).map((n) => { const b = document.createElement("button"); b.textContent = n === cur ? "\u{f14fb}" : n === 10 ? "0" : n; b.className = (n === cur ? "cur " : "") + (occ.has(n) ? "occ" : ""); b.onclick = () => tiler.go(n); return b; }));
+    dock?.refresh();
     document.body.classList.toggle("full", desk.classList.contains("fullscreen")); size();
     if (!mark.window && tiler.windows().length) mark.window = Math.round(performance.now() - t0); };
   tiler = window.tiler = createTiler({ container: desk, onChange: renderBar, superHeld: (e) => (metaSuper ? e.metaKey : e.altKey) });
@@ -264,11 +269,11 @@ async function main() {
   applyColors(file("colors")); window.applyColors = applyColors;
 
   // ---- apps: Omarchy's desktop entries, minus the ones its own scan hides ----
-  let apps = [], icons = {}, versions = {}; const appById = () => Object.fromEntries(apps.map((a) => [a.id, a]));
+  let apps = [], allApps = [], icons = {}, versions = {}; const appById = () => Object.fromEntries(apps.map((a) => [a.id, a]));
   async function loadApps() {
     const [list, hidden] = await Promise.all([out(`python3 -c ${sq(APPS_PY)}`, 120000), out(`bash ${OM}/shell/services/desktop-entries.sh Hyprland 2>/dev/null; sed 's/^/hidden\\t/' ${OM}/default/omarchy/launcher.hides 2>/dev/null`, 120000).catch(() => "")]);
     const hide = new Set(hidden.split("\n").map((l) => l.split("\t")).filter((f) => f[0] === "hidden").map((f) => f[f.length - 1].trim().replace(/\.desktop$/, "")));
-    apps = JSON.parse(list).filter((a) => !hide.has(a.id)).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())); mark.apps = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh();
+    allApps = JSON.parse(list); apps = allApps.filter((a) => !hide.has(a.id)).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())); mark.apps = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh();
     out(`${OM}/bin/omarchy-launch-versions 2>/dev/null`, 120000).then((t) => { versions = Object.fromEntries(t.split("\n").map((l) => l.split("\t")).filter((f) => f.length >= 2).map((f) => [f[0].replace(/\.desktop$/, ""), f[f.length - 1]])); window.versions = versions; }).catch(() => {});
     const names = [...new Set(apps.map((a) => a.icon).filter(Boolean))];
     try { icons = JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(names))}`, 120000)); mark.icons = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); } catch (e) { console.warn("icons", e); }
@@ -280,7 +285,7 @@ async function main() {
   const flat = (o, p = "", r = {}) => { for (const [k, v] of Object.entries(o || {})) { if (v && typeof v === "object") flat(v, p + k + ".", r); else r[p + k] = String(v); } return r; };
   const focused = () => tiler.windows().find((w) => w.focused)?.key;
   const terminal = () => out("cd ~; setsid -f foot >/dev/null 2>&1 </dev/null").catch(() => {});
-  function launchApp(id, label) { const a = appById()[id]; if (!a) return; const cmd = a.exec.replace(/\s%[a-zA-Z]/g, "").replace(/%%/g, "%"); (window.launched ||= []).push(id);
+  function launchApp(id, label) { const a = appById()[id] || allApps.find((x) => x.id === id); if (!a) return; const cmd = a.exec.replace(/\s%[a-zA-Z]/g, "").replace(/%%/g, "%"); (window.launched ||= []).push(id);
     detach(a.terminal ? `exec omarchy-launch-tui ${cmd}` : `exec ${cmd}`); void label; }
   // A command that only asks Omarchy's shell for something is answered here, without starting a shell in the machine for it.
   const run = (cmd) => { const m = /^omarchy-shell\s+(?:-q\s+)?([\w.-]+)\s+([\w.-]+)((?:\s+(?:[\w.:-]+|'[^']*'))*)\s*$/.exec(cmd);
@@ -289,6 +294,37 @@ async function main() {
   const strings = flat(parseJson(file("strings"))), tr = (k, d) => strings[k] || d;
   grid = window.grid = createAppGrid({ el: $("appgrid"), search: loadModel(file("search")), host: { textSize: textPx, apps: async () => apps, iconUrl: (n) => icons[n] || "", launch: (e) => launchApp(e.id, e.name), version: (id) => versions[id] || "", t: tr,
     restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, takeFocus: () => wl.input.blur() } });
+  // ---- the searchable panel: emojis, the clipboard history, and what this machine has of network, display, sound and power ----
+  const focusHost = { restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, takeFocus: () => wl.input.blur() };
+  list = window.list = createList({ el: $("list"), host: focusHost });
+  // What was copied, newest first: every text the page puts on this computer's clipboard (a copy inside the machine) or pastes in.
+  const clips = window.clips = []; const keepClip = (t) => { t = String(t || ""); if (!t.trim()) return; const i = clips.indexOf(t); if (i >= 0) clips.splice(i, 1); clips.unshift(t); if (clips.length > 100) clips.pop(); };
+  try { const w = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = (t) => { keepClip(t); return w(t); }; } catch {}
+  let emojis = null, emojiSearch = null;
+  const panels = {
+    "omarchy.emojis": async () => { if (!emojis) { const P = `${OM}/shell/plugins/emojis/`, r = await readFiles([P + "emojis.json", P + "EmojiSearch.js"]); emojiSearch = new Function(utf8(r[P + "EmojiSearch.js"]) + "\nreturn { parseEmojis, filterEmojis };")(); emojis = emojiSearch.parseEmojis(utf8(r[P + "emojis.json"])).map((e) => ({ label: e.e, e: e.e, k: e.k })); }
+      list.open({ title: "Emojis", placeholder: "Search emojis…", grid: true, items: emojis, filter: (items, qy) => emojiSearch.filterEmojis(items, qy, 400), empty: "No emoji matches.", onPick: (it) => setTimeout(() => { keepClip(it.e); pasteText(it.e); }, 60) }); },
+    "omarchy.clipboard": () => list.open({ title: "Clipboard", placeholder: "Search the clipboard…", items: clips.map((t) => ({ label: t.replace(/\s+/g, " ").slice(0, 80), detail: t.length > 80 ? `${t.length} characters` : "", value: t })), empty: "Nothing copied yet in this visit.", note: "Enter pastes. Shift+Enter only copies.",
+      onPick: (it, { shift }) => setTimeout(() => { keepClip(it.value); navigator.clipboard.writeText(it.value).catch(() => {}); if (!shift) pasteText(it.value); }, 60) }),
+    "omarchy.network": async () => { const o = await out("ip -br -4 addr 2>/dev/null | awk '$1!=\"lo\"{print $1\"\\t\"$2\"\\t\"$3}'; echo ---; ip route 2>/dev/null | awk '/default/{print $3}'; echo ---; cat /etc/resolv.conf 2>/dev/null | awk '/nameserver/{print $2}' | head -2");
+      const [ifs, gw, dns] = o.split("---").map((x) => x.trim().split("\n").filter(Boolean)); const items = ifs.map((l) => { const [n, st, ip] = l.split("\t"); return { glyph: "\u{f0200}", label: n, detail: `${ip || "no address"} · ${st.toLowerCase()}` }; });
+      if (gw[0]) items.push({ glyph: "\u{f0317}", label: "Gateway", detail: gw[0] }); if (dns[0]) items.push({ glyph: "\u{f0318}", label: "DNS", detail: dns.join(", ") });
+      list.open({ title: "Network", items, empty: relay ? "The machine has no network device." : "This visit has no network: it was opened without the relay.", note: relay ? "The machine reaches the web through this site's relay. There is no Wi-Fi to choose: the connection is the browser's." : "" }); },
+    "omarchy.monitor": () => list.open({ title: "Display", items: [{ glyph: "\u{f0379}", label: "This tab", detail: `${innerWidth}×${innerHeight} · scale ${devicePixelRatio}` }], note: "The display is the browser tab: resize the window to change it." }),
+    "omarchy.audio": () => list.open({ title: "Audio", items: [], empty: "This machine has no sound device yet." }),
+    "omarchy.power": () => list.open({ title: "Power", items: [], empty: "The machine runs in this tab: it has no battery or power profile of its own. Close the tab to turn it off." }),
+    "omarchy.clock": () => list.open({ title: new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), items: [{ glyph: "\u{f0954}", label: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }), detail: Intl.DateTimeFormat().resolvedOptions().timeZone }] }),
+  };
+  openPanel = (id, method) => { const f = panels[id]; if (!f) return false; const same = list.opened && list.state.o?.id === id; if (menu.opened) menu.close(); if (grid.opened) grid.close(); if (list.opened) list.close();
+    if (!(same && method === "toggle")) Promise.resolve(f()).then(() => { if (list.state.o) list.state.o.id = id; }).catch((e) => toast(String(e?.message || e))); return true; };
+  // ---- the bar's right side: the indicators this machine has something to say about (Omarchy's glyphs) ----
+  const ind = (glyph, title, id) => { const b = document.createElement("button"); b.textContent = glyph; b.title = title; b.onclick = () => shellCall(["shell", "toggle", id]); return b; };
+  $("ind").replaceChildren(ind("\u{f00af}", "Bluetooth", "omarchy.bluetooth"), ind("\u{f075f}", "Audio", "omarchy.audio"), ind(relay ? "\u{f0200}" : "\u{f092e}", "Network", "omarchy.network"), ind("\u{f0379}", "Display", "omarchy.monitor"));
+  $("clock").onclick = () => shellCall(["shell", "toggle", "omarchy.clock"]);
+  // ---- the dock ----
+  let pinned = []; try { pinned = JSON.parse(await out("cat ~/.config/omarchy/shell.json 2>/dev/null || cat /usr/share/omarchy/config/omarchy/shell.json")).dock?.pinned || []; } catch {}
+  dock = window.dock = createDock({ el: $("dock"), host: { pinned, apps: () => allApps, iconUrl: (n) => icons[n] || "", windows: () => tiler.windows(), focus: (k) => { const w = tiler.windows().find((x) => x.key === k); if (w) { tiler.go(w.ws); tiler.focusKey(k); } }, launch: (id, name) => launchApp(id, name) } });
+
   // ?bt=fake: a made-up device in place of the browser's chooser, for the test.
   const fakeBt = q.get("bt") === "fake" ? { id: "fake-hr", name: "Heart Sensor", rssi: -50, services: [{ uuid: 0x180d, characteristics: [{ uuid: 0x2a38, properties: ["read"], value: new Uint8Array([1]) }] }] } : null;
   bt = window.bt = createBluetooth({ el: $("bt"), host: { vm, unkernel: () => import("/vendor/unkernel/web.mjs"), sh: (cmd, ms) => out(cmd, ms), toast, fake: fakeBt, restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, takeFocus: () => wl.input.blur() } });
@@ -309,6 +345,7 @@ async function main() {
     const gone = () => { el.remove(); if (notes.get(n.id) === el) notes.delete(n.id); }; el.onclick = gone; if (n.urgency !== 2) setTimeout(gone, n.timeout > 0 ? n.timeout : 5000);
     notes.set(n.id, el); $("notes").prepend(el); (window.noteLog ||= []).push(n);
   }
+  window.dismissNotes = (all) => { for (const [id, el] of [...notes].reverse()) { el.remove(); notes.delete(id); if (!all) break; } };
 
   // ---- copy and paste, as Omarchy's clipboard.lua does it: the chord the focused app knows ----
   const isTerminal = () => /^(foot|kitty|alacritty|ghostty)|term/i.test(tiler.windows().find((w) => w.focused)?.appId || "");
@@ -317,7 +354,7 @@ async function main() {
     k("keydown", "Control", "ControlLeft", { c: 1 }); if (shift) k("keydown", "Shift", "ShiftLeft", { c: 1, s: 1 });
     k("keydown", shift ? key.toUpperCase() : key, code, { c: 1, s: shift }); k("keyup", shift ? key.toUpperCase() : key, code, { c: 1, s: shift });
     if (shift) k("keyup", "Shift", "ShiftLeft", { c: 1 }); k("keyup", "Control", "ControlLeft", {}); }
-  async function pasteText(text) { const el = document.activeElement; if (!text || !el || !desk.contains(el)) return; const dt = new DataTransfer(); dt.setData("text/plain", text);
+  async function pasteText(text) { window.clips && text && (window.clips.includes(text) || window.clips.unshift(text)); const el = document.activeElement; if (!text || !el || !desk.contains(el)) return; const dt = new DataTransfer(); dt.setData("text/plain", text);
     el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true })); await new Promise((r) => setTimeout(r, 120)); chord("KeyV", "v", isTerminal()); }
   async function universal(which) {
     if (which === "C") return chord("KeyC", "c", isTerminal());
@@ -325,8 +362,8 @@ async function main() {
   window.pasteText = pasteText;
   let ownPaste = false;
   addEventListener("paste", (e) => { if (ownPaste || !e.isTrusted) return; const text = e.clipboardData?.getData("text/plain") || "";
-    if (picker.opened) { e.preventDefault(); e.stopImmediatePropagation(); picker.key(e); return; }
-    if (bt.opened && !(e.altKey || e.metaKey)) { e.preventDefault(); e.stopImmediatePropagation(); bt.key(e); return; }
+    if (picker.opened || bt.opened) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // a paste means nothing to these two
+    if (list.opened) { e.preventDefault(); e.stopImmediatePropagation(); return list.paste(text); }
     if (menu.opened || grid.opened) { e.preventDefault(); e.stopImmediatePropagation(); return (menu.opened ? menu : grid).paste(text); } if (!desk.contains(document.activeElement)) return;
     e.preventDefault(); e.stopImmediatePropagation(); ownPaste = true; pasteText(text).finally(() => (ownPaste = false)); }, true);
 
@@ -364,13 +401,14 @@ async function main() {
   addEventListener("keydown", (e) => {
     if (picker.opened) { e.preventDefault(); e.stopImmediatePropagation(); picker.key(e); return; }
     if (bt.opened && !(e.altKey || e.metaKey)) { e.preventDefault(); e.stopImmediatePropagation(); bt.key(e); return; }
+    if (list.opened && !(e.altKey || e.metaKey)) { e.preventDefault(); e.stopImmediatePropagation(); list.key(e); return; }
     if (menu.opened || grid.opened) { e.preventDefault(); e.stopImmediatePropagation(); const t = menuToggles.find((b) => matches(b, e, metaSuper)); if (t) { if (!e.repeat) { if (grid.opened && !/dock\.apps/.test(t.rest)) grid.close(); t.run(); } } else (menu.opened ? menu : grid).key(e); return; }
     if (e.metaKey && !e.altKey && !e.ctrlKey && !metaSuper && (e.code === "KeyV" || e.code === "KeyC" || e.code === "KeyX" || e.code === "KeyA")) { e.stopImmediatePropagation();
       if (e.code !== "KeyV") { e.preventDefault(); if (!e.repeat) e.code === "KeyC" ? universal("C") : chord(e.code, e.code.slice(3).toLowerCase(), false); } return; }
     let best = null, score = 0; for (const b of bindings) { if (!b.run) continue; const s = matches(b, e, metaSuper); if (s > score) { best = b; score = s; } }
     if (best) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat || /Focus|Expand|Shrink|workspace/.test(best.desc)) best.run(); }
   }, true);
-  addEventListener("keyup", (e) => { if (grid.opened || picker.opened || bt.opened) e.stopImmediatePropagation(); if (menu.opened) { e.stopImmediatePropagation(); menu.keyup(e); } }, true);
+  addEventListener("keyup", (e) => { if (grid.opened || picker.opened || bt.opened || list.opened) e.stopImmediatePropagation(); if (menu.opened) { e.stopImmediatePropagation(); menu.keyup(e); } }, true);
 
   try { await started; } catch (e) { return fail("Omarchy did not start", String(e?.message || e)); }
   mark.ready = window.readyMs = Math.round(performance.now() - t0); document.body.classList.add("ready"); clearInterval(arriving);

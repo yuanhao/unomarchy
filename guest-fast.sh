@@ -59,6 +59,41 @@ for i in $(seq 60); do bluetoothctl show 2>/dev/null | grep -q '^Controller' && 
 echo no-adapter; exit 4
 BT
 chmod +x ~/.unomarchy-fast-bin/unomarchy-bluetooth-up
+# Notifications sent by programs (notify-send, the browser): a small org.freedesktop.Notifications service that
+# hands each one to the page, which draws it. Omarchy's own notifications reach the page through omarchy-shell.
+cat > ~/.unomarchy-fast-bin/unomarchy-notifyd <<'NOTE'
+#!/usr/bin/python3
+import json, subprocess
+from gi.repository import Gio, GLib
+XML = """<node><interface name="org.freedesktop.Notifications">
+<method name="Notify"><arg type="s" direction="in"/><arg type="u" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="as" direction="in"/><arg type="a{sv}" direction="in"/><arg type="i" direction="in"/><arg type="u" direction="out"/></method>
+<method name="CloseNotification"><arg type="u" direction="in"/></method>
+<method name="GetCapabilities"><arg type="as" direction="out"/></method>
+<method name="GetServerInformation"><arg type="s" direction="out"/><arg type="s" direction="out"/><arg type="s" direction="out"/><arg type="s" direction="out"/></method>
+<signal name="NotificationClosed"><arg type="u"/><arg type="u"/></signal><signal name="ActionInvoked"><arg type="u"/><arg type="s"/></signal>
+</interface></node>"""
+last = [0]
+def page(obj):
+    try: subprocess.run(["notify-page"], input=json.dumps(obj).encode(), timeout=10)
+    except Exception: pass
+def call(conn, sender, path, iface, method, args, inv):
+    if method == "Notify":
+        app, replaces, icon, summary, body, actions, hints, timeout = args.unpack()
+        if replaces: nid = replaces
+        else: last[0] += 1; nid = last[0]
+        u = hints.get("urgency", 1)
+        page({"id": "dbus-%d" % nid, "app": app, "summary": summary, "body": body, "urgency": int(u), "timeout": int(timeout)})
+        inv.return_value(GLib.Variant("(u)", (nid,)))
+    elif method == "CloseNotification":
+        page({"close": "dbus-%d" % args.unpack()[0]}); inv.return_value(None)
+    elif method == "GetCapabilities": inv.return_value(GLib.Variant("(as)", (["body"],)))
+    elif method == "GetServerInformation": inv.return_value(GLib.Variant("(ssss)", ("unomarchy", "unomarchy", "1", "1.2")))
+def acquired(conn, name): conn.register_object("/org/freedesktop/Notifications", Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], call, None, None)
+Gio.bus_own_name(Gio.BusType.SESSION, "org.freedesktop.Notifications", Gio.BusNameOwnerFlags.NONE, acquired, None, None)
+GLib.MainLoop().run()
+NOTE
+chmod +x ~/.unomarchy-fast-bin/unomarchy-notifyd
+(setsid -f ~/.unomarchy-fast-bin/unomarchy-notifyd >/tmp/notifyd.log 2>&1 </dev/null)
 # Chromium asks a keyring for its passwords and shows a prompt when there is none: it keeps them itself here.
 grep -qs password-store ~/.config/chromium-flags.conf || { mkdir -p ~/.config; echo "--password-store=basic" >> ~/.config/chromium-flags.conf; }
 # The Wayland relay (unkernel's wland): it links the apps' windows to the page.
