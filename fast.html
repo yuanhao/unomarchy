@@ -26,6 +26,7 @@
   #st { opacity: .6; margin-right: 10px; white-space: nowrap; } #tray, #ind { display: flex; height: 100%; }
   #tray .drawer { display: flex; height: 100%; overflow: hidden; max-width: 0; transition: max-width .18s ease-out; } #tray:hover .drawer { max-width: 400px; } #tray .chev { font-size: calc(9px * var(--s)); width: calc(18px * var(--s)); color: color-mix(in srgb, var(--foreground) 70%, transparent); }
   #desktop { position: absolute; left: 0; top: var(--bar); }
+  #bar.n1 #st, #bar.n2 #st, #bar.n3 #st, #bar.n2 #wid, #bar.n3 #wid, #bar.n3 #ws button:not(.cur):not(.occ) { display: none; }
   body.full #bar { display: none; } body.full #desktop { top: 0; }
   .tile { position: absolute; box-sizing: border-box; border: 2px solid color-mix(in srgb, var(--foreground) 35%, transparent); background: var(--background); overflow: hidden;
     transition: left .3s cubic-bezier(.23,1,.32,1), top .3s cubic-bezier(.23,1,.32,1), width .3s cubic-bezier(.23,1,.32,1), height .3s cubic-bezier(.23,1,.32,1), border-color .43s cubic-bezier(.23,1,.32,1); }

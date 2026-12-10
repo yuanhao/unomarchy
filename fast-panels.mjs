@@ -104,7 +104,7 @@ export function createPanels({ root, host }) {
   const el = root, tip = h("div", "tip"); document.body.append(tip);
   const S = { id: null, anchor: null, timers: [], onKey: null }; const P = `${host.OM}/shell/plugins/`;
   const libs = {}; const need = async (name, files, make) => (libs[name] ||= (async () => { const r = await host.readText(files.map((f) => P + f)); return make(...files.map((f) => r[P + f])); })());
-  const W = (units) => { el.style.width = Math.round(units * host.textPx() / 12) + "px"; }; const tr = host.tr, every = (ms, fn) => { const t = setInterval(() => { if (S.id) fn(); }, ms); S.timers.push(t); };
+  const W = (units) => { el.style.width = Math.min(Math.round(units * host.textPx() / 12), innerWidth - 2 * Math.round(4 * host.textPx() / 12)) + "px"; }; const tr = host.tr, every = (ms, fn) => { const t = setInterval(() => { if (S.id) fn(); }, ms); S.timers.push(t); };
   const place = () => { if (!S.anchor) return; const a = S.anchor.getBoundingClientRect(), w = el.offsetWidth, c = (a.left + a.right) / 2; const g = Math.round(4 * host.textPx() / 12); el.style.left = Math.round(Math.max(g, Math.min(innerWidth - g - w, c - w / 2))) + "px"; };
   const close = () => { if (!S.id) return; S.timers.forEach(clearInterval); S.timers = []; S.anchor?.classList.remove("on"); S.id = S.anchor = S.onKey = null; el.classList.remove("open"); el.replaceChildren(); host.restoreFocus?.(); };
   const open = async (id, anchor, o = {}) => { const same = S.id === id; close(); if (same && o.toggle) return; const build = BUILD[id]; if (!build) return false;
