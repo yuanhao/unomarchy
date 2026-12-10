@@ -1,0 +1,36 @@
+# Measurements
+
+Measured 2026-12-10 with headless Chromium (software GL) on an Apple-silicon Mac, unkernel
+0.3.0-261207. "Ready" is from opening the page to Omarchy's bar being drawn. A real browser with a GPU
+draws faster; a slower connection makes a first visit longer. One to three runs each, so read these as
+sizes, not as benchmarks.
+
+| | Arch image (default) | Debian image |
+| --- | --- | --- |
+| Image | 1152 MB | 544 MB |
+| Boot pack (what a first visit downloads) | 319 MB | 227 MB |
+| Ready, local server | 15 s | 11 s |
+| Ready, live site, first visit | 23.5 s | not measured with the prepared home |
+| Ready, live site, return visit | 13 s | not measured with the prepared home |
+| Downloaded on a return visit | about 2 MB | 0 (local) |
+| End-to-end test | 21 of 21 | 21 of 21 |
+
+## What changed the numbers
+
+- **Boot pack and service worker.** A start reads about 700 separate pieces of the image. Fetched one by
+  one from the live site that took 85 s (Debian image); as one stream kept in the browser, 35 s on a
+  first visit and nothing to download afterwards.
+- **Home prepared at build.** Omarchy's theme setup took 17 s of every start inside the machine and 1 s
+  in the build. Starts went from about 30 s to 11 s (Debian, local).
+- **What is left** in a start, in order: unkernel's boot (under 1 s), udev (1.4 s), Hyprland (3 s),
+  Omarchy's shell drawing its bar (the rest).
+
+## Targets not met
+
+`docs/requirements.md` set under 10 s for a return visit, under 20 s for a first visit and under 150 MB
+downloaded. Measured: 13 s, 23.5 s and 319 MB. The Debian image is closer (11 s locally, 227 MB).
+
+## Not possible with this unkernel
+
+Restoring a snapshot of a running desktop would make a start near instant. `vm.snapshot()` refuses
+while the GPU desktop runs ("virtio-gpu resources in flight").

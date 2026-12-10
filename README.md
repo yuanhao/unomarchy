@@ -55,6 +55,7 @@ The Debian image instead: `node tools/fetch-base.mjs`, the same `docker run` wit
 
     node --test test/relay.test.mjs      # the relay's admission rules
     node test/desktop.test.mjs           # the page end to end in a headless browser (about 4 minutes)
+    node test/return.test.mjs            # a return visit downloads nothing of the system
 
 ## Deploy (Cloudflare)
 
