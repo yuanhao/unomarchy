@@ -53,10 +53,27 @@ mkdir -p ~/.local/state/unomarchy && touch ~/.local/state/unomarchy/home-ready
 fi
 [ -n "${UNOMARCHY_PREPARE:-}" ] && exit 0
 # ---- Part 2: every start.
+# Omarchy starts some programs (the browser among them) with `systemd-run --user ... command`. There is
+# no systemd session here, so a stand-in runs the command directly, detached.
+cat > ~/.unomarchy-bin/systemd-run <<'EOX'
+#!/bin/sh
+while [ $# -gt 0 ]; do case "$1" in --) shift; break ;; -p|-u|-E|-M|-H|-G|-S|-d|-t) shift 2 ;; -*) shift ;; *) break ;; esac; done
+[ $# -gt 0 ] || exit 0
+exec setsid -f "$@" >/dev/null 2>&1
+EOX
+chmod +x ~/.unomarchy-bin/systemd-run
 # libinput only takes devices udev has described; nothing else starts udev here.
 sudo /usr/lib/systemd/systemd-udevd --daemon >/tmp/udev.log 2>&1; sudo udevadm trigger --action=add; sudo udevadm settle --timeout=20
 # udev's rules move the render node to group "render" (mode 660); the user here is not in it.
 sudo chmod 666 /dev/dri/renderD128
+# The page says how dense the visitor's screen is: 2 on a high-density one, where the monitor has twice
+# the pixels each way and the desktop is scaled to keep its size.
+sed -i "s/position = \"auto\", scale = [0-9.]* })/position = \"auto\", scale = ${UNOMARCHY_SCALE:-1} })/" ~/.config/hypr/monitors.lua
+# Text size: Omarchy's own knob for its shell, GTK programs and the terminal (its default is 12 px).
+omarchy-display-text-size "${UNOMARCHY_TEXT:-14}" >/tmp/text-size.log 2>&1 || true
+# The pointer the visitor sees is their own computer's, which moves at once; the machine's would trail
+# behind it, so it is not drawn.
+grep -q 'invisible = true' ~/.config/hypr/input.lua || printf '\nhl.config({ cursor = { invisible = true } })\n' >> ~/.config/hypr/input.lua
 (nohup Hyprland >/tmp/hypr.log 2>&1 &)
 # Omarchy starts the rest through systemd units; there is no systemd session here.
 for i in $(seq 60); do [ -S $XDG_RUNTIME_DIR/wayland-1 ] && break; sleep 0.5; done

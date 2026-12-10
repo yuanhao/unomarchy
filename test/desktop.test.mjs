@@ -55,6 +55,11 @@ try {
     // size follows the window
     await page.setViewportSize({ width: 1100, height: 700 });
     check("the desktop follows the window's size", !!(await until(async () => (await sh(". ~/.desktop-env; hyprctl -j monitors | jq -r '.[0] | \"\\(.width)x\\(.height)\"'")) === "1100x700", 15000)));
+    // Omarchy's own browser shortcut (it launches through systemd-run, which has a stand-in here).
+    await sh(". ~/.desktop-env; omarchy-launch-browser >/dev/null 2>&1 &"); const t0b = Date.now();
+    const br = await until(() => sh(". ~/.desktop-env; hyprctl -j clients | jq -r '.[] | select(.class | test(\"chrom\"; \"i\")) | .title' | head -1"), 120000);
+    check("Omarchy's browser shortcut opens the browser", !!br, `${((Date.now() - t0b) / 1000).toFixed(0)} s`); await sh("pkill -f chromium; true");
+    check("the text is 14 px and the pointer is this computer's", /14 px/.test(await sh(". ~/.desktop-env; omarchy-display-text-size | head -1")) && /true/.test(await sh(". ~/.desktop-env; hyprctl getoption cursor:invisible | head -1")) && (await page.evaluate(() => getComputedStyle(document.querySelector("#screen")).cursor)) === "default");
     check("yoyo is installed and in the launcher", /yoyo v/.test(await sh("yoyo --version 2>&1 | head -1")) && !!(await sh("ls /usr/local/share/applications/yoyo.desktop")));
     check("nothing about a model is set by the page", (await sh("env | grep -ci 'api_key\\|openrouter\\|anthropic'; true")) === "0");
     await page.screenshot({ path: ROOT + "test/last-desktop.png" }); await ctx.close();

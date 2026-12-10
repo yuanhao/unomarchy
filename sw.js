@@ -16,7 +16,22 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 // The page says which image is current; caches of older images are dropped.
 self.addEventListener("message", (e) => { const d = e.data || {};
   if (d.type === "image") e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith("unomarchy-image-") && k !== cacheName(d.image)) await caches.delete(k); pack(d.image); })());
+  if (d.type === "more") e.waitUntil(more(d.image).catch(() => {}));
   if (d.type === "stats") e.source?.postMessage({ type: "stats", stats: Object.fromEntries([...packs].map(([k, p]) => [k, { state: p.state, chunks: p.index?.size || 0, arrived: p.arrived, fromPack: p.fromPack, fromCache: p.fromCache, fromNetwork: p.fromNetwork, networkBytes: p.networkBytes }])) }); });
+
+// The second pack: what the browser inside reads when it first opens. The page asks for it once the
+// desktop is up; its chunks go where chunks fetched one by one are kept, so serve() finds them.
+async function more(image) {
+  const cache = await caches.open(cacheName(image)), done = `/__more/${image}/done`; if (await cache.match(done)) return;
+  const res = await fetch(`/${image.replace(/\.erofs$/, ".more.pack")}`); if (!res.ok || !res.body) return;
+  const reader = res.body.getReader(); let buf = new Uint8Array(0), idx = null, at = 0;
+  for (;;) { const { done: end, value } = await reader.read(); if (end) break;
+    const b = new Uint8Array(buf.length + value.length); b.set(buf); b.set(value, buf.length); buf = b;
+    if (!idx) { if (buf.length < 16) continue; if (new TextDecoder().decode(buf.subarray(0, 8)) !== PACK_MAGIC) return; const dv = new DataView(buf.buffer, buf.byteOffset), count = dv.getUint32(12, true);
+      if (dv.getUint32(8, true) !== CHUNK) return; if (buf.length < 16 + 4 * count) continue; idx = new Uint32Array(buf.slice(16, 16 + 4 * count).buffer); buf = buf.subarray(16 + 4 * count); }
+    while (idx && at < idx.length && buf.length >= CHUNK) { await cache.put(`/__chunk/${image}/${idx[at++]}`, new Response(buf.slice(0, CHUNK))); buf = buf.subarray(CHUNK); } }
+  if (idx && at === idx.length) await cache.put(done, new Response("1"));
+}
 
 function pack(image) {
   let p = packs.get(image); if (p) return p;

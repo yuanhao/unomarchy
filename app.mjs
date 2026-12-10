@@ -14,6 +14,11 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 // ---- settings, kept in this browser ----
 const store = { get: (k, d) => { try { return localStorage.getItem("unomarchy." + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem("unomarchy." + k, v); } catch {} } };
 const keep = q.has("keep") ? q.get("keep") === "1" : store.get("keep", "0") === "1";   // the machine's disk survives a reload
+// The screen: "sharp" draws one machine pixel per screen pixel (four times the pixels on a high-density
+// screen, with the desktop scaled 2x so everything keeps its size); "fast" draws one per CSS pixel.
+const sharp = q.has("sharp") ? q.get("sharp") === "1" : store.get("sharp", "0") === "1";
+const textPx = Math.min(20, Math.max(9, +(q.get("text") || store.get("text", "14")) || 14));   // Omarchy's own text size, in px (its default is 12)
+const SCALE = sharp && (window.devicePixelRatio || 1) >= 1.5 ? 2 : 1;
 let superKey = store.get("super", "alt");                                               // which key is SUPER: "alt" or "meta"
 
 // ---- what the visitor is told ----
@@ -50,7 +55,7 @@ async function main() {
     try { const r = await fetch("/session", { method: "POST" }); if (r.ok) relay = (await r.json()).relay; else if (r.status === 401) return void location.replace("/check.html"); }
     catch { /* no relay: the desktop still starts, without the internet */ }
   }
-  const W = even(innerWidth), H = even(innerHeight); cv.width = W; cv.height = H;
+  const W = even(innerWidth) * SCALE, H = even(innerHeight) * SCALE; cv.width = W; cv.height = H;
   const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "arch.erofs");
 
   // The service worker brings the system image in one stream and keeps it in this browser (sw.js).
@@ -99,12 +104,13 @@ async function main() {
       else { progress(b / EXPECT); $("detail").textContent = `${(b / 1048576).toFixed(0)} MB of the system read so far`; } } catch {} }, 400);
   try {
     const script = await (await fetch("/guest-start.sh")).text();
-    await sh(`echo ${btoa(unescape(encodeURIComponent(script)))} | base64 -d > /tmp/start.sh; UNOMARCHY_NET=${relay ? 1 : 0} UNOMARCHY_KEEP=${keep ? 1 : 0} bash /tmp/start.sh`, 240000);
+    await sh(`echo ${btoa(unescape(encodeURIComponent(script)))} | base64 -d > /tmp/start.sh; UNOMARCHY_NET=${relay ? 1 : 0} UNOMARCHY_KEEP=${keep ? 1 : 0} UNOMARCHY_SCALE=${SCALE} UNOMARCHY_TEXT=${textPx} bash /tmp/start.sh`, 240000);
     await waitFor(async () => (await sh(". ~/.desktop-env 2>/dev/null; hyprctl -j layers 2>/dev/null | grep -c omarchy-bar || true")).trim() !== "0", 120000);   // the bar is drawn
   } catch (e) { clearInterval(watch); return fail("Omarchy did not start", String(e?.message || e)); }
   clearInterval(watch); progress(1);
   window.readyMs = Math.round(performance.now() - t0);
   document.body.classList.add("ready"); cv.focus();
+  navigator.serviceWorker?.controller?.postMessage({ type: "more", image });   // the browser's part of the system, in the background
   $("info").textContent = `Ready in ${(window.readyMs / 1000).toFixed(1)} s · ${vm.stats().cpus} processors · ${relay ? "internet on" : "no internet"} · ${keep ? "kept between visits" : "fresh each visit"}`;
 
   // ---- keyboard ----
@@ -152,16 +158,21 @@ async function main() {
   // ---- pointer ----
   const BTN = [272, 274, 273];
   const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
-  cv.addEventListener("pointermove", (e) => { if (vm.evdev.tabletOpen) vm.evdev.moveTo(...pos(e)); else vm.evdev.move(e.movementX, e.movementY); });
-  const button = (e, press) => { cv.focus(); if (press) cv.setPointerCapture?.(e.pointerId); if (vm.evdev.tabletOpen) vm.evdev.moveTo(...pos(e)); const c = BTN[e.button]; if (c) (vm.evdev.tabletOpen ? vm.evdev.tabletButton(c, press) : vm.evdev.button(c, press)); e.preventDefault(); };
+  // The pointer on screen is this computer's own (the machine's is hidden, guest-start.sh): it moves at
+  // once, where the machine's would trail by the time the machine takes to draw a frame. The machine is
+  // told where it is once per frame, not once per mouse event: each one costs it work.
+  let moveTo = null, moveBy = [0, 0], moveQueued = false;
+  const flushMove = () => { moveQueued = false; if (moveTo && vm.evdev.tabletOpen) vm.evdev.moveTo(...moveTo); else if (moveBy[0] || moveBy[1]) vm.evdev.move(moveBy[0], moveBy[1]); moveTo = null; moveBy = [0, 0]; };
+  cv.addEventListener("pointermove", (e) => { moveTo = pos(e); moveBy[0] += e.movementX; moveBy[1] += e.movementY; if (!moveQueued) { moveQueued = true; requestAnimationFrame(flushMove); } });
+  const button = (e, press) => { cv.focus(); if (press) cv.setPointerCapture?.(e.pointerId); moveTo = null; moveBy = [0, 0]; if (vm.evdev.tabletOpen) vm.evdev.moveTo(...pos(e)); const c = BTN[e.button]; if (c) (vm.evdev.tabletOpen ? vm.evdev.tabletButton(c, press) : vm.evdev.button(c, press)); e.preventDefault(); };
   cv.addEventListener("pointerdown", (e) => button(e, true)); cv.addEventListener("pointerup", (e) => button(e, false));
   cv.addEventListener("contextmenu", (e) => e.preventDefault());
   let wheelAcc = 0;
   cv.addEventListener("wheel", (e) => { e.preventDefault(); wheelAcc += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY; while (Math.abs(wheelAcc) >= 40) { const up = wheelAcc < 0; (vm.evdev.tabletOpen ? vm.evdev.tabletWheel : vm.evdev.wheel).call(vm.evdev, up ? 1 : -1); wheelAcc += up ? 40 : -40; } }, { passive: false });
 
   // ---- size: the machine's monitor is the window, pixel for pixel ----
-  const setSize = (w, h) => { w = even(w); h = even(h); if (cv.width === w && cv.height === h) return; cv.width = w; cv.height = h; vm.updateDisplaySize({ width: w, height: h });
-    setTimeout(() => sh(`. ~/.desktop-env 2>/dev/null && hyprctl eval 'hl.monitor({ output = "", mode = "${w}x${h}", position = "auto", scale = 1 })'`).catch(() => {}), 300); };   // Hyprland keeps its mode on a hotplug, so it is told
+  const setSize = (w, h) => { w = even(w) * SCALE; h = even(h) * SCALE; if (cv.width === w && cv.height === h) return; cv.width = w; cv.height = h; vm.updateDisplaySize({ width: w, height: h });
+    setTimeout(() => sh(`. ~/.desktop-env 2>/dev/null && hyprctl eval 'hl.monitor({ output = "", mode = "${w}x${h}", position = "auto", scale = ${SCALE} })'`).catch(() => {}), 300); };   // Hyprland keeps its mode on a hotplug, so it is told
   let sizeTimer = 0; const fit = () => { clearTimeout(sizeTimer); sizeTimer = setTimeout(() => setSize(innerWidth, innerHeight), 250); };
   addEventListener("resize", fit); window.fit = fit;
 
@@ -173,6 +184,10 @@ async function main() {
     try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); await navigator.keyboard?.lock?.(); } catch (e) { toast(`No fullscreen here: ${e.message}`); } cv.focus(); };
   document.addEventListener("fullscreenchange", () => { $("fs").textContent = document.fullscreenElement ? "Leave" : "Enter"; if (!document.fullscreenElement) navigator.keyboard?.unlock?.(); fit(); cv.focus(); });
   $("superKey").onchange = () => { superKey = $("superKey").value; store.set("super", superKey); releaseAll(); showKeys(); cv.focus(); };
+  $("sharp").textContent = sharp ? "Sharp" : "Fast";
+  $("sharpNote").textContent = (window.devicePixelRatio || 1) < 1.5 ? "This screen has one pixel per point, so both settings look the same." : sharp ? `Drawn at this screen's full resolution (${cv.width} x ${cv.height}). Four times the pixels to draw, so the desktop responds slower. Fast is the default.` : `Drawn at half this screen's resolution (${cv.width} x ${cv.height}): the fast setting. Sharp uses every pixel and responds slower.`;
+  $("text").value = String(textPx); $("text").onchange = () => { store.set("text", $("text").value); window.leaving = true; location.reload(); };
+  $("sharp").onclick = () => { store.set("sharp", sharp ? "0" : "1"); window.leaving = true; location.reload(); };
   $("keep").textContent = keep ? "On" : "Off";
   $("keepNote").textContent = keep ? "Files, settings and any keys you typed inside are stored in this browser, and nowhere else. Turning this off reloads and starts fresh (the stored machine stays until you wipe it)." : "Each visit starts from a clean machine. Turn this on to keep your files and settings in this browser; it reloads the page.";
   $("keep").onclick = () => { store.set("keep", keep ? "0" : "1"); window.leaving = true; location.reload(); };

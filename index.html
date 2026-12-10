@@ -7,7 +7,7 @@
 <style>
   :root { --bg: #1a1b26; --fg: #a9b1d6; --dim: #565f89; --hi: #c0caf5; --accent: #7aa2f7; --line: #414868; --bad: #f7768e; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 13px/1.5 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; overflow: hidden; }
-  #screen { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; outline: none; background: var(--bg); cursor: none; touch-action: none; }
+  #screen { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; outline: none; background: var(--bg); cursor: default; touch-action: none; }
   body:not(.ready) #screen { visibility: hidden; }
 
   /* The loading screen: what is happening, and what to try once it is up. */
@@ -50,6 +50,7 @@
     <tr><td><kbd class="super">SUPER</kbd> <kbd>Return</kbd></td><td>a terminal</td></tr>
     <tr><td><kbd class="super">SUPER</kbd> <kbd>Space</kbd></td><td>launch an app</td></tr>
     <tr><td><kbd class="super">SUPER</kbd> <kbd class="alt">ALT</kbd> <kbd>Space</kbd></td><td>the Omarchy menu</td></tr>
+    <tr><td><kbd class="super">SUPER</kbd> <kbd>Shift</kbd> <kbd>B</kbd></td><td>the browser (takes about 20 seconds to open)</td></tr>
     <tr><td><kbd class="super">SUPER</kbd> <kbd>K</kbd></td><td>every key binding</td></tr>
     <tr><td><kbd class="super">SUPER</kbd> <kbd>W</kbd></td><td>close a window</td></tr>
     <tr><td><kbd class="super">SUPER</kbd> <kbd>1</kbd>…<kbd>9</kbd></td><td>workspaces</td></tr>
@@ -65,6 +66,10 @@
     <p>In fullscreen the browser hands over almost every key. Hold Esc to leave.</p>
     <div class="row"><span>SUPER key</span><select id="superKey"><option value="alt">Option / Alt</option><option value="meta">Cmd / Win</option></select></div>
     <p id="superNote"></p>
+    <div class="row"><span>Text size</span><select id="text"><option value="12">12 px (Omarchy's default)</option><option value="14">14 px</option><option value="16">16 px</option><option value="18">18 px</option></select></div>
+    <p>Omarchy's own text size setting, for its bar, menus and terminal. Changing it restarts the machine.</p>
+    <div class="row"><span>Screen</span><button id="sharp"></button></div>
+    <p id="sharpNote"></p>
     <div class="row"><span>Keep this machine</span><button id="keep"></button></div>
     <p id="keepNote"></p>
     <div class="row"><span>Start fresh</span><button id="wipe">Wipe and restart</button></div>

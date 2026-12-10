@@ -34,3 +34,11 @@ downloaded. Measured: 13 s, 23.5 s and 319 MB. The Debian image is closer (11 s 
 
 Restoring a snapshot of a running desktop would make a start near instant. `vm.snapshot()` refuses
 while the GPU desktop runs ("virtio-gpu resources in flight").
+
+## The browser inside
+
+Opening Chromium for the first time reads about 190 MB more of the image, in some 440 pieces. Fetched
+one by one over the internet that was a long wait, so it is a second pack (`<image>.more.pack`) that the
+page downloads in the background once the desktop is up; after it has arrived, opening the browser
+downloads nothing. The window itself takes 20 to 40 s to appear: that is the emulated processor
+starting Chromium, not the network.
