@@ -26,7 +26,7 @@ const server = createServer((req, res) => {
   if (u.pathname === "/stats" && u.searchParams.has("order")) { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(order)); }
   if (u.pathname === "/stats") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(sent)); }
   let p; try { p = normalize(decodeURIComponent(u.pathname)); } catch { res.writeHead(400).end("bad path"); return; }
-  if (p === "/") p = "/index.html";
+  if (p === "/") p = "/fast.html";   // the site opens on the fast page; the one that runs Hyprland is /index.html
   if (!PUBLIC.test(p) || p.includes("..")) { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
   const file = p.startsWith("/vendor/unkernel/") ? join(UK, p.slice(17)) : p.startsWith("/vendor/wland/") ? join(WL, p.slice(14)) : join(HERE, p);
   let st; try { st = statSync(file); if (!st.isFile()) throw 0; } catch { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }

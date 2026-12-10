@@ -9,7 +9,7 @@ const srv = spawn(process.execPath, [ROOT + "serve.mjs"], { env: { ...process.en
 const b = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 let failed = 0; const check = (name, ok, note = "") => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${note ? `  (${note})` : ""}`); if (!ok) failed++; };
 const sent = async () => { const st = await (await fetch(U + "/stats")).json(); return [IMG, IMG.replace(/\.erofs$/, ".pack"), IMG.replace(/\.erofs$/, ".more.pack")].reduce((n, k) => n + (st["/" + k]?.bytes || 0), 0); };
-const visit = async () => { const t = Date.now(); await p.goto(`${U}/?net=0&image=${IMG}`);
+const visit = async () => { const t = Date.now(); await p.goto(`${U}/index.html?net=0&image=${IMG}`);
   await p.waitForFunction(() => window.bootErr || document.body.classList.contains("ready"), null, { timeout: 300000 });
   await p.evaluate(() => navigator.serviceWorker?.controller?.postMessage({ type: "stats" })); await p.waitForTimeout(800);
   return { s: (Date.now() - t) / 1000, err: await p.evaluate(() => window.bootErr || ""), sw: await p.evaluate(() => window.swStats || {}),

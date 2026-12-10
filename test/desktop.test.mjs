@@ -12,7 +12,7 @@ await new Promise((r) => setTimeout(r, 1200));
 const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const results = []; let failed = 0;
 const check = (name, ok, detail = "") => { results.push([ok, name, detail]); if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? "  (" + detail + ")" : ""}`); };
-const url = (qs = "") => `http://localhost:${PORT}/?image=${IMG}${qs}`;
+const url = (qs = "") => `http://localhost:${PORT}/index.html?image=${IMG}${qs}`;
 async function open(qs = "", { init } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ["clipboard-read", "clipboard-write"] }), page = await ctx.newPage();
   if (init) await page.addInitScript(init);
@@ -78,7 +78,7 @@ try {
   }
   if (ONLY.has("fail")) {
     const ctx = await browser.newContext(), page = await ctx.newPage();
-    await page.goto(`http://localhost:${PORT}/?image=missing.erofs&net=0`); await page.waitForFunction(() => window.bootErr, null, { timeout: 60000 }).catch(() => {});
+    await page.goto(`http://localhost:${PORT}/index.html?image=missing.erofs&net=0`); await page.waitForFunction(() => window.bootErr, null, { timeout: 60000 }).catch(() => {});
     check("a missing image gives a plain message and a retry", await page.evaluate(() => document.getElementById("loading").classList.contains("failed") && getComputedStyle(document.getElementById("retry")).display !== "none"), (await page.textContent("#stage")) + ": " + (await page.textContent("#detail")).slice(0, 80));
     await ctx.close();
     const c2 = await browser.newContext(), p2 = await c2.newPage(); await p2.addInitScript(() => { delete WebAssembly.Suspending; });

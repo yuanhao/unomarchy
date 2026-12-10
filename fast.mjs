@@ -98,7 +98,7 @@ print(json.dumps(out))
 async function main() {
   if (typeof SharedArrayBuffer !== "function" || !self.crossOriginIsolated || typeof WebAssembly?.Suspending !== "function") return fail("This browser cannot run it", "It needs a current Chrome, Edge, Firefox or Safari.");
   let relay = null;
-  if (q.get("net") !== "0") { try { const r = await fetch("/session", { method: "POST" }); if (r.ok) relay = (await r.json()).relay; else if (r.status === 401) return void location.replace("/check.html?to=fast"); } catch {} }
+  if (q.get("net") !== "0") { try { const r = await fetch("/session", { method: "POST" }); if (r.ok) relay = (await r.json()).relay; else if (r.status === 401) return void location.replace("/check.html"); } catch {} }
   const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "arch.erofs");
 
   // ---- what the machine asks of the page: Omarchy's shell (omarchy-shell) and Hyprland (hyprctl) ----
@@ -310,7 +310,7 @@ async function main() {
       const [ifs, gw, dns] = o.split("---").map((x) => x.trim().split("\n").filter(Boolean)); const items = ifs.map((l) => { const [n, st, ip] = l.split("\t"); return { glyph: "\u{f0200}", label: n, detail: `${ip || "no address"} · ${st.toLowerCase()}` }; });
       if (gw[0]) items.push({ glyph: "\u{f0317}", label: "Gateway", detail: gw[0] }); if (dns[0]) items.push({ glyph: "\u{f0318}", label: "DNS", detail: dns.join(", ") });
       list.open({ title: "Network", items, empty: relay ? "The machine has no network device." : "This visit has no network: it was opened without the relay.", note: relay ? "The machine reaches the web through this site's relay. There is no Wi-Fi to choose: the connection is the browser's." : "" }); },
-    "omarchy.monitor": () => list.open({ title: "Display", items: [{ glyph: "\u{f0379}", label: "This tab", detail: `${innerWidth}×${innerHeight} · scale ${devicePixelRatio}` }], note: "The display is the browser tab: resize the window to change it." }),
+    "omarchy.monitor": () => list.open({ title: "Display", items: [{ glyph: "\u{f0379}", label: "This tab", detail: `${innerWidth}×${innerHeight} · scale ${devicePixelRatio}` }, { glyph: "\u{f0379}", label: "Open the version that runs Hyprland itself", detail: "slower", go: "/index.html" }], note: "The display is the browser tab: resize the window to change it.", onPick: (it) => { if (it.go) location.href = it.go; } }),
     "omarchy.audio": () => list.open({ title: "Audio", items: [], empty: "This machine has no sound device yet." }),
     "omarchy.power": () => list.open({ title: "Power", items: [], empty: "The machine runs in this tab: it has no battery or power profile of its own. Close the tab to turn it off." }),
     "omarchy.clock": () => list.open({ title: new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), items: [{ glyph: "\u{f0954}", label: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }), detail: Intl.DateTimeFormat().resolvedOptions().timeZone }] }),

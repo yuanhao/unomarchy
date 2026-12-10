@@ -34,7 +34,7 @@ if (process.argv.includes("--fast")) {
   process.exit(0);
 }
 try { const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.goto(`http://localhost:${PORT}/?image=${IMG}&sw=0&net=0`);
+  await page.goto(`http://localhost:${PORT}/index.html?image=${IMG}&sw=0&net=0`);
   await page.waitForFunction(() => window.bootErr || document.body.classList.contains("ready"), null, { timeout: 300000 });
   const err = await page.evaluate(() => window.bootErr); if (err) throw new Error(err);
   await page.waitForTimeout(8000); await page.click("#screen");

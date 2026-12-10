@@ -54,7 +54,7 @@ The Debian image instead: `node tools/fetch-base.mjs`, the same `docker run` wit
 
 ## The fast page
 
-`fast.html` starts the same image without Hyprland and without Omarchy's shell. The page places the
+The site opens on `fast.html` (the page that runs Hyprland itself is `/index.html`). It starts the same image without Hyprland and without Omarchy's shell. The page places the
 windows itself (`fast-wm.mjs`, on [wland](https://www.npmjs.com/package/wland), a Wayland compositor for
 web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mjs`), the app grid
 (`fast-apps.mjs`) and the theme picker (`fast-picker.mjs`). The programs are the real ones.

@@ -12,7 +12,7 @@ const sh = (c, ms = 120000) => p.evaluate(([c, ms]) => window.sh(". ~/.desktop-e
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; }, f0 = (n) => (n < 0 ? "none" : n.toFixed(0));
 const out = {};
 try {
-  await p.goto(`http://localhost:${PORT}/?net=0&sw=0&image=${IMG}${process.env.PROFILE ? "&profile=1000000" : ""}${QS}`);
+  await p.goto(`http://localhost:${PORT}/index.html?net=0&sw=0&image=${IMG}${process.env.PROFILE ? "&profile=1000000" : ""}${QS}`);
   await p.waitForFunction(() => window.bootErr || document.body.classList.contains("ready"), null, { timeout: 300000 }); out.readyS = await p.evaluate(() => window.readyMs / 1000);
   await p.evaluate(() => { const cv = document.querySelector("#screen"), o = document.createElement("canvas"), x = o.getContext("2d", { willReadFrequently: true });
     const snap = () => { if (o.width !== cv.width) { o.width = cv.width; o.height = cv.height; } x.drawImage(cv, 0, 0); return x.getImageData(0, 0, o.width, o.height).data; };

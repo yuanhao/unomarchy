@@ -21,7 +21,8 @@ export function createBluetooth({ el, host }) {
     if (!host.vm.bluetooth?.probed) { say("This machine's kernel has no Bluetooth driver."); return false; }
     if (!S.central) { S.central = host.fake ? new u.FakeGattCentral() : new u.WebBluetoothCentral(); await S.central.init?.(); await host.vm.bluetooth.attach(new u.VirtualLeController({ central: S.central })); }
     say("Starting Bluetooth in the machine…"); const r = (await host.sh("unomarchy-bluetooth-up 2>&1 | tail -1", 60000)).trim();
-    if (r !== "ok") { say(r === "no-bluez" ? "BlueZ is not installed in this machine (sudo pacman -S bluez bluez-utils)." : "Bluetooth did not start in the machine: " + r); return false; }
+    if (r === "no-bluez") { S.rows = [{ label: "Install BlueZ", detail: "a few MB, from Arch's packages", install: true }]; say("BlueZ, Linux's Bluetooth software, is not installed in this machine."); return false; }
+    if (r !== "ok") { say("Bluetooth did not start in the machine: " + r); return false; }
     S.up = true; return true;
   }
   async function refresh(scan) {
@@ -33,6 +34,10 @@ export function createBluetooth({ el, host }) {
   // From a key or a click, with nothing awaited before the chooser: browsers only open it from a user's own action.
   function act() {
     const r = S.rows[S.sel]; if (!r || S.busy) return;
+    if (r.install) { S.busy = true; S.rows = []; say("Installing BlueZ…");
+      host.sh("sudo pacman -Sy --noconfirm --needed bluez bluez-utils >/tmp/bluez-install.log 2>&1; [ -x /usr/lib/bluetooth/bluetoothd ] && echo ok || tail -2 /tmp/bluez-install.log", 400000).then(async (o) => { S.busy = false;
+        if (o.trim() !== "ok") { S.rows = [{ label: "Install BlueZ", detail: "try again", install: true }]; return say("It could not be installed (the machine needs the network): " + o.trim().slice(-140)); }
+        if (await bringUp()) await refresh(false); }, () => { S.busy = false; say("The install took too long."); }); return; }
     if (r.add) { let asked; try { asked = host.fake ? Promise.resolve(S.central.add(host.fake)) : S.central.requestDevice(); } catch (e) { asked = Promise.reject(e); }
       S.busy = true; say("Choose a device in the browser's window…"); asked.then(() => { S.busy = false; return refresh(true); }, (e) => { S.busy = false; say(e?.name === "NotFoundError" ? "No device chosen." : "The browser refused: " + (e?.message || e)); }); return; }
     const on = r.dev.connected; S.busy = true; say(`${on ? "Disconnecting from" : "Connecting to"} ${r.label}…`);

@@ -16,7 +16,7 @@ const phase = async (name, ms, act) => { const a = await prof(), t = Date.now();
   console.log("  files:    " + files.slice(0, 9).map(([k, v]) => `${k.split("/").pop()} ${(100 * v / tot).toFixed(0)}%`).join(", "));
   console.log("  sites:    " + sites.slice(0, 8).map(([k, v]) => `${k} ${(100 * v / tot).toFixed(1)}%`).join(", ")); };
 try {
-  await p.goto(`http://localhost:${PORT}/?net=0&sw=0&image=${IMG}&profile=${EVERY}`);
+  await p.goto(`http://localhost:${PORT}/index.html?net=0&sw=0&image=${IMG}&profile=${EVERY}`);
   await p.waitForFunction(() => window.bootErr || document.body.classList.contains("ready"), null, { timeout: 300000 }); await p.waitForTimeout(35000); await p.click("#screen");
   await phase("idle, 10 s", 10000, async () => {});
   await phase("a terminal opens", 4000, () => chord(["Alt"], "Enter"));

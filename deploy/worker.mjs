@@ -86,7 +86,7 @@ export default {
       return env.RELAY.getByName(`relay-${h % shards}`).fetch(new Request(request, { headers }));
     }
 
-    const res = await env.ASSETS.fetch(path === "/" ? new Request(new URL("/index.html", url), request) : request);
+    const res = await env.ASSETS.fetch(path === "/" ? new Request(new URL("/fast.html", url), request) : request);
     const out = new Response(res.body, res);
     if (path !== "/check.html") for (const [k, v] of Object.entries(ISOLATE)) out.headers.set(k, v);
     out.headers.set("x-content-type-options", "nosniff"); out.headers.set("referrer-policy", "no-referrer");

@@ -53,7 +53,7 @@ async function main() {
   // checks (in public: a human check, done on the way in). ?net=0: a machine with no network.
   let relay = null;
   if (q.get("net") !== "0") {
-    try { const r = await fetch("/session", { method: "POST" }); if (r.ok) relay = (await r.json()).relay; else if (r.status === 401) return void location.replace("/check.html"); }
+    try { const r = await fetch("/session", { method: "POST" }); if (r.ok) relay = (await r.json()).relay; else if (r.status === 401) return void location.replace("/check.html?to=hyprland"); }
     catch { /* no relay: the desktop still starts, without the internet */ }
   }
   const W = even(innerWidth) * SCALE, H = even(innerHeight) * SCALE; cv.width = W; cv.height = H;

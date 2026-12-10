@@ -72,7 +72,7 @@ try {
   check("Omarchy's animation toggle turns the page's animations off and on", off && !(await page.evaluate(() => document.body.classList.contains("noanim"))) && (await sh("omarchy-hyprland-animations-off && echo off || echo on")) === "on");
   await page.keyboard.press("Alt+w"); check("SUPER+W closes a window", await wait(() => window.tiler.windows().length === 1, null, 15000));
   await page.keyboard.press("Control+Alt+b"); await wait(() => window.bt.opened && /BlueZ|No devices|cannot share|no Bluetooth|did not start|Enter connects/.test(window.bt.state.status), null, 60000); const bts = await page.evaluate(() => window.bt.state.status); await page.keyboard.press("Escape");
-  check("SUPER+CTRL+B opens the Bluetooth panel, which says what it can do here", /BlueZ is not installed|No devices yet|Enter connects|cannot share Bluetooth|no Bluetooth adapter/.test(bts), bts.slice(0, 90));
+  check("SUPER+CTRL+B opens the Bluetooth panel, which says what it can do here", /BlueZ, Linux|No devices yet|Enter connects|cannot share Bluetooth|no Bluetooth adapter/.test(bts), bts.slice(0, 90));
   await page.keyboard.press("Control+Alt+e"); await wait(() => window.list.opened && window.list.state.shown.length > 10, null, 30000); await page.keyboard.type("rocket"); await sleep(200);
   const em = await page.evaluate(() => window.list.state.shown[0]?.e); await page.keyboard.press("Enter"); await sleep(600);
   check("SUPER+CTRL+E finds an emoji with Omarchy's own list and search", em === "\u{1f680}" && (await page.evaluate(() => window.clips[0])) === "\u{1f680}", em);
