@@ -18,13 +18,14 @@
 <script>
   // This page is not cross-origin isolated (the check is another site's frame); the desktop's page is.
   const msg = (t) => (document.getElementById("msg").textContent = t);
+  const back = new URLSearchParams(location.search).get("to") === "fast" ? "/fast.html" : "/";   // the page that sent the visitor here
   async function pass(token) {
     const r = await fetch("/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) });
-    if (r.ok) return location.replace("/");
+    if (r.ok) return location.replace(back);
     msg("The check did not pass. Reload the page to try again.");
   }
   window.onTurnstile = async () => {
-    try { const { sitekey } = await (await fetch("/check-config")).json(); if (!sitekey) return location.replace("/");
+    try { const { sitekey } = await (await fetch("/check-config")).json(); if (!sitekey) return location.replace(back);
       turnstile.render("#widget", { sitekey, theme: "dark", appearance: "interaction-only", callback: pass, "error-callback": () => msg("The check could not load. Reload the page, or try another browser."), "timeout-callback": () => msg("The check timed out. Reload the page.") }); }
     catch { msg("The check could not load. Reload the page."); }
   };

@@ -98,7 +98,7 @@ print(json.dumps(out))
 async function main() {
   if (typeof SharedArrayBuffer !== "function" || !self.crossOriginIsolated || typeof WebAssembly?.Suspending !== "function") return fail("This browser cannot run it", "It needs a current Chrome, Edge, Firefox or Safari.");
   let relay = null;
-  if (q.get("net") !== "0") { try { const r = await fetch("/session", { method: "POST" }); if (r.ok) relay = (await r.json()).relay; else if (r.status === 401) return void location.replace("/check.html"); } catch {} }
+  if (q.get("net") !== "0") { try { const r = await fetch("/session", { method: "POST" }); if (r.ok) relay = (await r.json()).relay; else if (r.status === 401) return void location.replace("/check.html?to=fast"); } catch {} }
   const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "arch.erofs");
 
   // ---- what the machine asks of the page: Omarchy's shell (omarchy-shell) and Hyprland (hyprctl) ----
