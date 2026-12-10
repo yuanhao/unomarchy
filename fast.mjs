@@ -7,22 +7,31 @@ import { createAppGrid } from "/fast-apps.mjs";
 import { createPicker } from "/fast-picker.mjs";
 import { createBluetooth } from "/fast-bt.mjs";
 import { createList, createDock } from "/fast-extra.mjs";
+import { createPanels, qmlLib } from "/fast-panels.mjs";
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), t0 = performance.now(), mark = window.mark = {};
 const store = { get: (k, d) => { try { return localStorage.getItem("unomarchy." + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem("unomarchy." + k, v); } catch {} } };
 const keep = q.has("keep") ? q.get("keep") === "1" : store.get("keep", "0") === "1";
-const textPx = Math.min(20, Math.max(9, +(q.get("text") || store.get("text", "14")) || 14));   // Omarchy's own text size (its default is 12)
+let textPx = Math.min(20, Math.max(9, +(q.get("text") || store.get("text", "14")) || 14));   // Omarchy's own text size (its default is 12)
 const metaSuper = (q.get("super") || store.get("super", "alt")) === "meta";                     // which key is SUPER: Alt/Option (default) or Meta/Cmd
 const toast = (m, ms = 3200) => { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), ms); };
 const sq = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
-const BAR = Math.round(26 * textPx / 12); document.documentElement.style.setProperty("--bar", BAR + "px"); document.documentElement.style.setProperty("--text", textPx + "px");
+// Omarchy's sizes all follow the text size: Style.space(px) is px * size / 12 and each font token is a rounded multiple of the size.
+let BAR = 30; const applyText = (px) => { const st = document.documentElement.style, f = (m) => Math.max(1, Math.round(px * m)) + "px", sp = (n) => Math.max(1, Math.round(n * px / 12)) + "px"; BAR = Math.round(26 * px / 12);
+  for (const [k, v] of Object.entries({ bar: BAR + "px", text: px + "px", s: String(px / 12), "f-caption": f(0.833), "f-body-small": f(0.917), "f-body": f(1), "f-subtitle": f(1.083), "f-title": f(1.167), "f-heading": f(1.333), "f-display": f(2), "f-icon-large": f(1.5), "f-bar-icon": Math.round(13 * px / 12) + "px",
+    "hero-slot": Math.round(Math.round(px * 2) * 7 / 6) + "px", gap: sp(14), sp2: sp(2), sp4: sp(4), sp6: sp(6), sp7: sp(7), sp8: sp(8), sp10: sp(10), sp12: sp(12), sp14: sp(14),
+    dim: "color-mix(in srgb, var(--foreground) 62%, transparent)", sect: "color-mix(in srgb, var(--foreground) 55%, transparent)", "normal-b": "color-mix(in srgb, var(--foreground) 40%, transparent)", hover: "color-mix(in srgb, var(--foreground) 8%, transparent)", "hover-b": "color-mix(in srgb, var(--foreground) 25%, transparent)", selected: "color-mix(in srgb, var(--foreground) 18%, transparent)" })) st.setProperty("--" + k, v); };
+applyText(textPx);
 const desk = $("desktop");
 const size = () => { const bar = document.body.classList.contains("full") ? 0 : BAR; desk.style.width = innerWidth + "px"; desk.style.height = innerHeight - bar + "px"; }; size(); addEventListener("resize", size);
-// The clock, in the bar's own format: Omarchy's shell.qml gives it "dddd HH:mm".
-// The clock, in the two formats of Omarchy's shell.json: "dddd HH:mm" and "d MMMM 'W'ww yyyy". The right button changes between them.
-let clockAlt = false; const two = (n) => String(n).padStart(2, "0");
+// The clock, in Omarchy's formats (Qt's date format letters). The right button walks its ring of presets, as its bar does.
+const two = (n) => String(n).padStart(2, "0");
 const isoWeek = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
-const tick = () => { const d = new Date(); $("clock").textContent = clockAlt ? `${d.getDate()} ${d.toLocaleDateString("en", { month: "long" })} W${two(isoWeek(d))} ${d.getFullYear()}` : `${d.toLocaleDateString("en", { weekday: "long" })} ${two(d.getHours())}:${two(d.getMinutes())}`; }; tick(); setInterval(tick, 5000);
+const qtDate = (d, f) => { const ap = /AP|ap/.test(f.replace(/'[^']*'/g, "")), L = (o) => d.toLocaleDateString("en", o), h12 = d.getHours() % 12 || 12;
+  return f.replace(/'([^']*)'|dddd|ddd|dd|d|MMMM|MMM|MM|M|yyyy|yy|HH|H|hh|h|mm|m|ss|s|ww|AP|ap/g, (t, lit) => (lit !== undefined ? lit : { dddd: L({ weekday: "long" }), ddd: L({ weekday: "short" }), dd: two(d.getDate()), d: d.getDate(), MMMM: L({ month: "long" }), MMM: L({ month: "short" }), MM: two(d.getMonth() + 1), M: d.getMonth() + 1,
+    yyyy: d.getFullYear(), yy: two(d.getFullYear() % 100), HH: two(d.getHours()), H: d.getHours(), hh: two(ap ? h12 : d.getHours()), h: ap ? h12 : d.getHours(), mm: two(d.getMinutes()), m: d.getMinutes(), ss: two(d.getSeconds()), s: d.getSeconds(), ww: two(isoWeek(d)), AP: d.getHours() < 12 ? "AM" : "PM", ap: d.getHours() < 12 ? "am" : "pm" }[t])); };
+let clockFormat = store.get("clock", "dddd HH:mm"), clockRing = ["dddd HH:mm", "d MMMM 'W'ww yyyy"];
+const tick = () => { const t = qtDate(new Date(), clockFormat); if ($("clock").textContent !== t) $("clock").textContent = t; }; tick(); setInterval(tick, 1000);
 const fail = (title, detail) => { window.bootErr = `${title}: ${detail}`; $("boot").textContent = `${title}. ${detail}`; $("boot").style.opacity = 1; console.error(title, detail); };
 
 // What Omarchy's app library reads from the desktop entries, as one list (its DesktopEntries is Qt's).
@@ -264,6 +273,9 @@ async function main() {
   const OM = "/usr/share/omarchy", BINDS = ["tiling", "applications", "utilities", "clipboard", "media"];
   const F = { colors: "~/.local/state/omarchy/current/theme/colors.toml", model: `${OM}/shell/plugins/menu/MenuModel.js`, menu: `${OM}/default/omarchy/omarchy-menu.jsonc`, user: "~/.config/omarchy/extensions/omarchy-menu.jsonc",
     lang: "~/.config/omarchy/language", search: `${OM}/shell/services/AppSearch.js`, strings: `${OM}/default/i18n/en/shell.json`, catalog: `${OM}/default/i18n/en/menu.json`, ...Object.fromEntries(BINDS.map((b) => ["b:" + b, `${OM}/default/hypr/bindings/${b}.lua`])) };
+  // The weights the panels and the notification cards use, read once the desktop is up: they are not needed to draw the first screen.
+  const MORE_FONTS = [["JetBrainsMono Nerd Font", "700", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Bold.ttf"], ["JetBrainsMono Nerd Font", "600", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-SemiBold.ttf"], ["Liberation Sans", "400", "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"], ["Liberation Sans", "700", "/usr/share/fonts/liberation/LiberationSans-Bold.ttf"]];
+  const moreFonts = () => readFiles(MORE_FONTS.map((f) => f[2])).then(async (r) => { for (const [family, weight, path] of MORE_FONTS) if (r[path]?.length) { try { const face = new FontFace(family, r[path], { weight }); await face.load(); document.fonts.add(face); } catch (e) { console.warn("font", path, e); } } window.moreFontsAt = Math.round(performance.now() - t0); }).catch((e) => console.warn("fonts", e));
   const FONTS = [["JetBrainsMono Nerd Font", "400", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf"], ["JetBrainsMono Nerd Font", "500", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Medium.ttf"], ["omarchy", "400", "/usr/share/fonts/omarchy/omarchy.ttf"]];
   const started = (async () => { const script = await (await fetch("/guest-fast.sh")).text(); await put("/tmp/fast-start.sh", script); const log = await sh(`UNOMARCHY_TEXT=${textPx} bash /tmp/fast-start.sh`, 180000); if (!log.includes("unomarchy-fast-started")) throw new Error(log.slice(-400)); mark.started = Math.round(performance.now() - t0); })();
   const filesRead = readFiles(Object.values(F));
@@ -280,10 +292,10 @@ async function main() {
   async function loadApps() {
     const [list, hidden] = await Promise.all([out(`python3 -c ${sq(APPS_PY)}`, 120000), out(`bash ${OM}/shell/services/desktop-entries.sh Hyprland 2>/dev/null; sed 's/^/hidden\\t/' ${OM}/default/omarchy/launcher.hides 2>/dev/null`, 120000).catch(() => "")]);
     const hide = new Set(hidden.split("\n").map((l) => l.split("\t")).filter((f) => f[0] === "hidden").map((f) => f[f.length - 1].trim().replace(/\.desktop$/, "")));
-    allApps = JSON.parse(list); apps = allApps.filter((a) => !hide.has(a.id)).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())); mark.apps = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh();
+    allApps = JSON.parse(list); apps = allApps.filter((a) => !hide.has(a.id)).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())); mark.apps = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh();
     out(`${OM}/bin/omarchy-launch-versions 2>/dev/null`, 120000).then((t) => { versions = Object.fromEntries(t.split("\n").map((l) => l.split("\t")).filter((f) => f.length >= 2).map((f) => [f[0].replace(/\.desktop$/, ""), f[f.length - 1]])); window.versions = versions; }).catch(() => {});
-    const names = [...new Set(apps.map((a) => a.icon).filter(Boolean))];
-    try { icons = JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(names))}`, 120000)); mark.icons = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); } catch (e) { console.warn("icons", e); }
+    const names = [...new Set(allApps.map((a) => a.icon).filter(Boolean))];
+    try { icons = JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(names))}`, 120000)); mark.icons = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); } catch (e) { console.warn("icons", e); }
   }
 
   // ---- Omarchy's menu ----
@@ -308,31 +320,64 @@ async function main() {
   const clips = window.clips = []; const keepClip = (t) => { t = String(t || ""); if (!t.trim()) return; const i = clips.indexOf(t); if (i >= 0) clips.splice(i, 1); clips.unshift(t); if (clips.length > 100) clips.pop(); };
   try { const w = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = (t) => { keepClip(t); return w(t); }; } catch {}
   let emojis = null, emojiSearch = null;
+  // The emojis are drawn with the machine's own emoji font, as Omarchy's panel does; it is read the first time the panel opens.
+  const emojiFont = () => (emojiFont.p ||= out("fc-match -f '%{file}' 'Noto Color Emoji'").then(async (f) => { f = f.trim(); if (!/emoji/i.test(f)) return; const b = (await readFiles([f]))[f]; if (!b?.length) return; const face = new FontFace("Noto Color Emoji", b); await face.load(); document.fonts.add(face); window.emojiFontAt = Math.round(performance.now() - t0); }).catch((e) => console.warn("emoji font", e)));
   const panels = {
     "omarchy.emojis": async () => { if (!emojis) { const P = `${OM}/shell/plugins/emojis/`, r = await readFiles([P + "emojis.json", P + "EmojiSearch.js"]); emojiSearch = new Function(utf8(r[P + "EmojiSearch.js"]) + "\nreturn { parseEmojis, filterEmojis };")(); emojis = emojiSearch.parseEmojis(utf8(r[P + "emojis.json"])).map((e) => ({ label: e.e, e: e.e, k: e.k })); }
-      list.open({ title: "Emojis", placeholder: "Search emojis…", grid: true, items: emojis, filter: (items, qy) => emojiSearch.filterEmojis(items, qy, 400), empty: "No emoji matches.", onPick: (it) => setTimeout(() => { keepClip(it.e); pasteText(it.e); }, 60) }); },
-    "omarchy.clipboard": () => list.open({ title: "Clipboard", placeholder: "Search the clipboard…", items: clips.map((t) => ({ label: t.replace(/\s+/g, " ").slice(0, 80), detail: t.length > 80 ? `${t.length} characters` : "", value: t })), empty: "Nothing copied yet in this visit.", note: "Enter pastes. Shift+Enter only copies.",
-      onPick: (it, { shift }) => setTimeout(() => { keepClip(it.value); navigator.clipboard.writeText(it.value).catch(() => {}); if (!shift) pasteText(it.value); }, 60) }),
-    "omarchy.network": async () => { const o = await out("ip -br -4 addr 2>/dev/null | awk '$1!=\"lo\"{print $1\"\\t\"$2\"\\t\"$3}'; echo ---; ip route 2>/dev/null | awk '/default/{print $3}'; echo ---; cat /etc/resolv.conf 2>/dev/null | awk '/nameserver/{print $2}' | head -2");
-      const [ifs, gw, dns] = o.split("---").map((x) => x.trim().split("\n").filter(Boolean)); const items = ifs.map((l) => { const [n, st, ip] = l.split("\t"); return { glyph: "\u{f0200}", label: n, detail: `${ip || "no address"} · ${st.toLowerCase()}` }; });
-      if (gw[0]) items.push({ glyph: "\u{f0317}", label: "Gateway", detail: gw[0] }); if (dns[0]) items.push({ glyph: "\u{f0318}", label: "DNS", detail: dns.join(", ") });
-      list.open({ title: "Network", items, empty: relay ? "The machine has no network device." : "This visit has no network: it was opened without the relay.", note: relay ? "The machine reaches the web through this site's relay. There is no Wi-Fi to choose: the connection is the browser's." : "" }); },
-    "omarchy.monitor": () => list.open({ title: "Display", items: [{ glyph: "\u{f0379}", label: "This tab", detail: `${innerWidth}×${innerHeight} · scale ${devicePixelRatio}` }, { glyph: "\u{f0379}", label: "Open the version that runs Hyprland itself", detail: "slower", go: "/index.html" }], note: "The display is the browser tab: resize the window to change it.", onPick: (it) => { if (it.go) location.href = it.go; } }),
-    "omarchy.audio": () => list.open({ title: "Audio", items: [], empty: "This machine has no sound device yet." }),
-    "omarchy.power": () => list.open({ title: "Power", items: [], empty: "The machine runs in this tab: it has no battery or power profile of its own. Close the tab to turn it off." }),
-    "omarchy.clock": () => { const now = new Date(), y = now.getFullYear(), m = now.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();   // weeks start on Monday
-      const items = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => ({ label: d, dim: true })).concat(Array.from({ length: first }, () => ({ label: "" })), Array.from({ length: days }, (_, k) => ({ label: String(k + 1), today: k + 1 === now.getDate() })));
-      list.open({ title: now.toLocaleDateString("en", { month: "long", year: "numeric" }), grid: true, cols: 7, plain: true, items, filter: (x) => x, note: `${now.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })} · week ${isoWeek(now)} · ${Intl.DateTimeFormat().resolvedOptions().timeZone}` }); },
+      emojiFont(); list.open({ title: "Emojis", placeholder: tr("emojis.search", "Search emojis…"), grid: true, items: emojis, filter: (items, qy) => emojiSearch.filterEmojis(items, qy, 400), empty: "No emoji matches.", onPick: (it) => setTimeout(() => { keepClip(it.e); pasteText(it.e); }, 60) }); },
+    "omarchy.clipboard": () => { const isLink = (t) => /^(https?:\/\/|www\.)\S+$/i.test(t.trim()); const items = () => clips.map((t) => ({ label: t.replace(/\s+/g, " ").trim(), value: t }));
+      const o = { id: "omarchy.clipboard", title: "Clipboard", pane: true, placeholder: tr("clipboard.search", "Search clipboard…"), items: items(), empty: tr("clipboard.empty", "Clipboard is empty"), noMatch: tr("common.noMatchesFor", "No matches for “%1”"), copyLabel: tr("common.copy", "Copy"), openLabel: tr("common.open", "Open"),
+        canOpen: (it) => isLink(it.value), onOpen: (it) => window.open(it.value.trim().replace(/^www\./i, "https://www."), "_blank", "noopener"), onDelete: (it) => { const k = clips.indexOf(it.value); if (k >= 0) clips.splice(k, 1); o.items = items(); },
+        onClear: () => { if (clips.length && confirm(tr("clipboard.deleteHistory", "Delete entire clipboard history?"))) { clips.length = 0; o.items = []; } },
+        onPick: (it, { shift }) => setTimeout(() => { keepClip(it.value); navigator.clipboard.writeText(it.value).catch(() => {}); if (!shift) pasteText(it.value); }, 60) }; list.open(o); },
   };
-  openPanel = (id, method) => { const f = panels[id]; if (!f) return false; const same = list.opened && list.state.o?.id === id; if (menu.opened) menu.close(); if (grid.opened) grid.close(); if (list.opened) list.close();
+  // ---- the panels that drop from the bar (fast-panels.mjs) ----
+  const cfg = parseJson(await out("cat ~/.config/omarchy/shell.json 2>/dev/null || cat /usr/share/omarchy/config/omarchy/shell.json").catch(() => "{}"));
+  const mime = (p) => (/\.svg$/i.test(p) ? "image/svg+xml" : /\.jpe?g$/i.test(p) ? "image/jpeg" : /\.webp$/i.test(p) ? "image/webp" : "image/png");
+  const dataUrls = async (paths) => { const r = await readFiles(paths).catch(() => ({})), o = {}; for (const p of paths) if (r[p]?.length) { let b = ""; const u = r[p]; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); o[p] = `data:${mime(p)};base64,${btoa(b)}`; } return o; };
+  const inTerminal = (cmd) => detach(`omarchy-launch-floating-terminal-with-presentation ${sq(cmd)}`);
+  const locale = (await out(". /etc/locale.conf 2>/dev/null; echo ${LC_ALL:-${LC_MEASUREMENT:-$LANG}}").catch(() => "")).trim().replace(/^(C|POSIX)?(\..*)?$/, "en_US");   // the session's language, as Omarchy's shell has it
+  // Where this browser is, for the weather: the site answers from the visitor's own address (Omarchy asks geo.omarchy.org the same thing).
+  const wxState = { M: null, at: 0, data: null }; const geo = async () => (wxState.place ||= await (await fetch("/geo")).json());
+  async function weather(force) { if (wxState.data && !force && Date.now() - wxState.at < 15 * 60000) return wxState.data;
+    try { const P = `${OM}/shell/plugins/panels/weather/Model.js`; wxState.M ||= qmlLib(utf8((await readFiles([P]))[P])); const M = wxState.M, place = await geo(); if (!(Math.abs(place.latitude) <= 90)) return null;
+      const rep = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(place.latitude)}&longitude=${encodeURIComponent(place.longitude)}&daily=weather_code,temperature_2m_max,temperature_2m_min&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&forecast_days=4&timezone=auto`)).json();
+      const current = M.openMeteoCurrentCondition(rep); if (!current) return null; const d = new Date(), today = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+      wxState.data = { M, place, current, icon: M.currentIcon(current, ""), days: M.openMeteoForecastDays(rep, today), imperial: M.shouldUseImperial(cfg.weather?.units || "", locale, place.country) }; wxState.at = Date.now(); return wxState.data; } catch (e) { console.warn("weather", e); return wxState.data; } }
+  // This screen is the browser's tab: its scale is the display's pixel ratio times the browser's zoom, and only the browser can change it.
+  const setScale = () => toast(`The browser's zoom is this screen's scale: ${/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl"} with + or \u2212.`);
+  const pops = window.pops = createPanels({ root: $("pop"), host: { OM, tr, toast, sh: (cmd, ms) => out(cmd, ms || 30000).catch(() => ""), readText: async (paths) => { const r = await readFiles(paths), o = {}; for (const p of paths) o[p] = utf8(r[p]); return o; },
+    takeFocus: () => wl.input.blur(), restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, terminal: inTerminal, store, cache: {}, weather, imperial: () => /^[a-z]{2,3}[_-](US|LR|MM)/i.test(locale),
+    weekStart: () => ({ sunday: 0, monday: 1, saturday: 6 })[String(cfg.clock?.weekStartDay || "").toLowerCase()] ?? (/^[a-z]{2,3}[_-](US|CA|MX|JP|IL|BR|AU|IN)/i.test(locale) ? 0 : 1),
+    monitor: () => ({ title: "unkernel", width: Math.round(innerWidth * devicePixelRatio), height: Math.round(innerHeight * devicePixelRatio), hz: 60, scale: devicePixelRatio }), setScale,
+    textPx: () => textPx, setTextPx: (px) => { const k = px / textPx; store.set("text", String(px)); applyText(px); size(); tiler.relayout?.(); for (const id of ["menu", "appgrid"]) $(id).style.zoom = String(px / textPx0); out(`omarchy-display-text-size ${px} >/dev/null 2>&1`).catch(() => {}); textPx = px; void k; },
+    audio: async () => { const o = (await out("timeout 3 wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null").catch(() => "")).trim(), m = /Volume:\s*([\d.]+)(\s*\[MUTED\])?/.exec(o); return m ? { sink: true, volume: Math.min(1, +m[1]), muted: !!m[2] } : { sink: false, volume: 0, muted: true }; },
+    audioChanged: (v, muted) => { const b = barButtons["omarchy.audio"]; if (b) b.textContent = muted || v <= 0 ? "\u{f075f}" : v >= 0.67 ? "\u{f057e}" : v >= 0.34 ? "\u{f0580}" : "\u{f057f}"; },
+    agents: async () => { try { return JSON.parse((await out(`for f in ~/.local/state/omarchy/agents/accounts/*.json ~/.config/omarchy/agents/*.json; do [ -f "$f" ] && cat "$f" && echo; done 2>/dev/null | python3 -c 'import sys,json; r=[]\nfor l in sys.stdin:\n  try:\n    d=json.loads(l); r.append({"provider": d.get("providerId") or d.get("provider") or "", "name": d.get("label") or d.get("providerName") or d.get("provider") or "", "detail": d.get("plan") or ""})\n  except Exception: pass\nprint(json.dumps(r))'`)) || "[]"); } catch { return []; } },
+    agentLogos: async (ids) => { const dark = (() => { const c = getComputedStyle(document.documentElement).getPropertyValue("--background").trim().replace("#", ""); return c.length < 6 || (parseInt(c.slice(0, 2), 16) * 299 + parseInt(c.slice(2, 4), 16) * 587 + parseInt(c.slice(4, 6), 16) * 114) / 1000 < 128; })(), A = `${OM}/shell/plugins/agents/assets/`;
+      const r = await dataUrls(ids.flatMap((id) => [A + id + ".svg", A + id + "-light.svg"])), o = {}; for (const id of ids) o[id] = (dark ? r[A + id + ".svg"] : r[A + id + "-light.svg"]) || r[A + id + ".svg"] || r[A + id + "-light.svg"]; return o; } } });
+  const textPx0 = textPx, barButtons = {};
+  openPanel = (id, method) => { if (pops.has(id)) { if (menu.opened) menu.close(); if (grid.opened) grid.close(); if (list.opened) list.close(); const a = barButtons[id] || (id === "omarchy.clock" ? $("clock") : null); if (method === "toggle") pops.toggle(id, a); else pops.open(id, a); return true; }
+    const f = panels[id]; if (!f) return false; const same = list.opened && list.state.o?.id === id; pops.close(); if (menu.opened) menu.close(); if (grid.opened) grid.close(); if (list.opened) list.close();
     if (!(same && method === "toggle")) Promise.resolve(f()).then(() => { if (list.state.o) list.state.o.id = id; }).catch((e) => toast(String(e?.message || e))); return true; };
   // ---- the bar's right side: the indicators this machine has something to say about (Omarchy's glyphs) ----
-  const ind = (glyph, title, id) => { const b = document.createElement("button"); b.textContent = glyph; b.title = title; b.onclick = () => shellCall(["shell", "toggle", id]); return b; };
-  $("ind").replaceChildren(ind("\u{f00af}", "Bluetooth", "omarchy.bluetooth"), ind("\u{f075f}", "Audio", "omarchy.audio"), ind(relay ? "\u{f0200}" : "\u{f092e}", "Network", "omarchy.network"), ind("\u{f0379}", "Display", "omarchy.monitor"));
-  $("clock").onclick = () => shellCall(["shell", "toggle", "omarchy.clock"]); $("clock").oncontextmenu = (e) => { e.preventDefault(); clockAlt = !clockAlt; tick(); };
+  // What Omarchy's default bar has on this machine (config/omarchy/shell.json): agents, Bluetooth where the browser has it, audio, network, display.
+  // Its camera, keyboard layout and power widgets show nothing on a machine with one layout, no camera and no battery, and neither do they here.
+  const ind = (glyph, title, id) => { const b = document.createElement("button"); b.className = "w"; b.textContent = glyph; pops.hint(b, title); b.onclick = () => shellCall(["shell", "toggle", id]); barButtons[id] = b; return b; };
+  $("ind").replaceChildren(...[ind("\u{f06a9}", tr("agents.title", "Agents"), "omarchy.agents"), navigator.bluetooth ? ind("\u{f00af}", "Bluetooth", "omarchy.bluetooth") : null, ind("\u{f075f}", tr("audio.title", "Audio"), "omarchy.audio"), ind("\u{f092e}", tr("network.title", "Network"), "omarchy.network"), ind("\u{f0379}", tr("monitor.display", "Display"), "omarchy.monitor")].filter(Boolean));
+  // After the clock: the world clock, the weather once it is known, and the update mark when Omarchy has one waiting.
+  const wxBtn = ind("", "", "omarchy.weather"), upBtn = document.createElement("button"); wxBtn.style.display = upBtn.style.display = "none"; upBtn.className = "w"; upBtn.textContent = "\u{f021}"; pops.hint(upBtn, tr("bar.updateAvailable", "Omarchy update available")); upBtn.onclick = () => inTerminal("omarchy-update");
+  $("wid").replaceChildren(ind("\u{f01e7}", tr("elsewhen.title", "World Clock"), "omarchy.elsewhen"), wxBtn, upBtn);
+  const drawWeather = async (force) => { const w = await weather(force); wxBtn.style.display = w?.icon ? "" : "none"; if (w?.icon) wxBtn.textContent = w.icon; }; window.drawWeather = drawWeather;
+  setTimeout(drawWeather, 1500); setInterval(() => drawWeather(true), 15 * 60000);
+  if (relay) { const check = () => out("omarchy-update-available >/dev/null 2>&1 && echo yes || echo no", 120000).then((o) => { upBtn.style.display = o.trim() === "yes" ? "" : "none"; }, () => {}); setTimeout(check, 45000); setInterval(check, 6 * 3600000); }
+  try { const P = `${OM}/shell/plugins/panels/clock/Model.js`, M = qmlLib(utf8((await readFiles([P]))[P])); clockRing = M.clockFormatRing(cfg.clock?.format || "dddd HH:mm", cfg.clock?.formatAlt || "d MMMM 'W'ww yyyy", M.clockFormats(false)); } catch (e) { console.warn("clock", e); }
+  $("clock").onclick = () => shellCall(["shell", "toggle", "omarchy.clock"]); $("clock").oncontextmenu = (e) => { e.preventDefault(); clockFormat = clockRing[(clockRing.indexOf(clockFormat) + 1) % clockRing.length]; store.set("clock", clockFormat); tick(); };
   // ---- the dock ----
-  let pinned = []; try { pinned = JSON.parse(await out("cat ~/.config/omarchy/shell.json 2>/dev/null || cat /usr/share/omarchy/config/omarchy/shell.json")).dock?.pinned || []; } catch {}
-  dock = window.dock = createDock({ el: $("dock"), host: { pinned, apps: () => allApps, iconUrl: (n) => icons[n] || "", windows: () => tiler.windows(), focus: (k) => { const w = tiler.windows().find((x) => x.key === k); if (w) { tiler.go(w.ws); tiler.focusKey(k); } }, launch: (id, name) => launchApp(id, name) } });
+  let pinned = cfg.dock?.pinned || [];
+  dock = window.dock = createDock({ el: $("dock"), host: { t: tr, hint: (el, t) => pops.hint(el, t), pinned: () => pinned, setPinned: (l) => { pinned = l; out(`python3 - <<'PY'\nimport json,os\np=os.path.expanduser("~/.config/omarchy/shell.json")\ntry: d=json.load(open(p))\nexcept Exception: d={}\nd.setdefault("dock",{})["pinned"]=${JSON.stringify(JSON.stringify(l))}\nd["dock"]["pinned"]=json.loads(d["dock"]["pinned"])\njson.dump(d,open(p,"w"),indent=2)\nPY`).catch(() => {}); },
+    apps: () => allApps, iconUrl: (n) => icons[n] || "", windows: () => tiler.windows(), occupied: () => tiler.windows().some((w) => w.ws === tiler.workspace()), fullscreen: () => document.body.classList.contains("full"), appGrid: () => shellCall(["omarchy.dock", "apps"]),
+    closeWindow: (k) => { tiler.focusKey(k); tiler.close?.(); }, focus: (k) => { const w = tiler.windows().find((x) => x.key === k); if (w) { tiler.go(w.ws); tiler.focusKey(k); } }, launch: (id, name) => launchApp(id, name) } }); dock.refresh();
 
   // ?bt=fake: a made-up device in place of the browser's chooser, for the test.
   const fakeBt = q.get("bt") === "fake" ? { id: "fake-hr", name: "Heart Sensor", rssi: -50, services: [{ uuid: 0x180d, characteristics: [{ uuid: 0x2a38, properties: ["read"], value: new Uint8Array([1]) }] }] } : null;
@@ -352,24 +397,36 @@ async function main() {
   // The indicators left of the clock, as Omarchy's bar has them: shown only while their state is on.
   // Passwordless sudo: Omarchy's own check and Omarchy's own switch (omarchy-sudo-passwordless), with its own words when the switch fails.
   let sudoOpen = false; const refreshSudo = () => out("omarchy-sudo-passwordless --active >/dev/null 2>&1 && echo yes || echo no").then((o) => { sudoOpen = o.trim() === "yes"; drawDnd(); }, () => {});
-  const drawDnd = () => { const b = $("indc"), add = (glyph, title, fn) => { const x = document.createElement("button"); x.textContent = glyph; x.title = title; x.onclick = fn; b.append(x); }; b.replaceChildren();
+  const drawDnd = () => { const b = $("indc"), add = (glyph, title, fn, plain) => { const x = document.createElement("button"); x.textContent = glyph; if (plain) x.className = "plain"; window.pops?.hint(x, title); x.onclick = fn; b.append(x); }; b.replaceChildren();
     if (sudoOpen) add("\u{f07f5}", tr("bar.disablePasswordlessSudo", "Disable Passwordless Sudo"), async () => { const still = (await out("omarchy-sudo-passwordless --disable >/dev/null 2>&1; sudo -n true 2>/dev/null && echo yes || echo no", 60000)).trim() === "yes";
       if (still) notify({ id: "sudo-indicator", summary: tr("bar.passwordlessSudoDisableFailed", "Could not disable passwordless sudo"), body: tr("bar.passwordlessSudoDisableFailedBody", "Check the sudo configuration and try again."), urgency: 1, timeout: 6000 }); refreshSudo(); });
-    if (dnd) add("\u{f009b}", tr("bar.allowNotifications", "Allow notifications"), () => window.notes9.setDnd(false)); };
+    if (dnd) add("\u{f009b}", tr("bar.allowNotifications", "Allow notifications"), () => window.notes9.setDnd(false), true); };
   setTimeout(refreshSudo, 4000);
+  // The tray, as Omarchy's bar draws it: the items wait in a drawer behind a chevron and come out while the pointer is on it.
+  const trayIcons = {}; const drawTray = async (items) => { const t = $("tray"); window.trayItems = items; if (!items.length) return t.replaceChildren();
+    const want = items.map((i) => i.icon).filter((n) => n && !(n in trayIcons)); if (want.length) { try { Object.assign(trayIcons, Object.fromEntries(want.map((n) => [n, ""])), JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(want))}`, 60000))); } catch {} }
+    const drawer = document.createElement("span"); drawer.className = "drawer"; for (const it of items) { const b = document.createElement("button"); b.className = "w"; const u = trayIcons[it.icon]; if (u) b.append(Object.assign(document.createElement("img"), { src: u, alt: "" })); else b.textContent = (it.title || it.id || "?").slice(0, 1).toUpperCase();
+      window.pops?.hint(b, it.title || it.id); const call = (m) => out(`gdbus call --session --dest ${sq(it.name)} --object-path ${sq(it.path)} --method org.kde.StatusNotifierItem.${m} 0 0 >/dev/null 2>&1`).catch(() => {});
+      b.onclick = () => call(it.menuOnly ? "ContextMenu" : "Activate"); b.oncontextmenu = (e) => { e.preventDefault(); call("ContextMenu"); }; drawer.append(b); }
+    const chev = document.createElement("button"); chev.className = "w chev"; chev.textContent = "\u{f053}"; t.replaceChildren(drawer, chev); };
   function notify(n) {
+    if (n.tray) return void drawTray(n.tray);
     if (n.close) { notes.get(n.close)?.remove(); notes.delete(n.close); return; } notes.get(n.id)?.remove();
-    noteHistory.unshift({ summary: n.summary || "", body: String(n.body || "").replace(/<[^>]+>/g, ""), app: n.app || "", at: new Date() }); if (noteHistory.length > 100) noteHistory.pop();
-    if (dnd && n.urgency !== 2) return;
-    const el = document.createElement("div"); el.className = "note" + (n.urgency === 2 ? " crit" : ""); const t = document.createElement("b"); t.textContent = n.summary || ""; el.append(t);
-    if (n.body) { const b = document.createElement("div"); b.textContent = String(n.body).replace(/<[^>]+>/g, ""); el.append(b); }
-    const gone = () => { el.remove(); if (notes.get(n.id) === el) notes.delete(n.id); }; el.onclick = gone; if (n.urgency !== 2) setTimeout(gone, n.timeout > 0 ? n.timeout : 5000);
+    if (!n.replay && !n.info) { noteHistory.unshift({ summary: n.summary || "", body: String(n.body || "").replace(/<[^>]+>/g, ""), app: n.app || "", at: new Date(), n }); if (noteHistory.length > 100) noteHistory.pop(); }
+    if (dnd && n.urgency !== 2 && !n.replay && !n.info) return;
+    const el = document.createElement("div"); el.className = "note" + (n.urgency === 2 ? " crit" : "") + (n.info ? " info" : ""); const tx = document.createElement("div"); tx.className = "tx"; const t = document.createElement("b"); t.textContent = n.summary || ""; tx.append(t);
+    if (n.glyph || n.image) { const g = document.createElement("div"); g.className = "g"; if (n.glyph) g.textContent = n.glyph; else dataUrls([n.image.replace(/^file:\/\//, "")]).then((r) => { const u = Object.values(r)[0]; if (u) g.append(Object.assign(document.createElement("img"), { src: u, alt: "" })); else g.remove(); }); el.append(g); }
+    if (n.body) { const b = document.createElement("div"); b.className = "bd"; b.textContent = String(n.body).replace(/<[^>]+>/g, ""); tx.append(b); } el.append(tx);
+    const gone = () => { el.remove(); if (notes.get(n.id) === el) notes.delete(n.id); }; el.onclick = () => { gone(); if (Array.isArray(n.exec) && n.exec.length) detach(n.exec.map(sq).join(" ")); }; if (n.urgency !== 2 && !n.sticky) setTimeout(gone, n.timeout > 0 ? n.timeout : 5000);
+    if (Array.isArray(n.actions) && n.actions.length) { const a = document.createElement("div"); a.className = "acts"; for (const act of n.actions) { const b = document.createElement("button"); b.textContent = act.label || act.id || ""; b.onclick = (e) => { e.stopPropagation(); gone(); if (Array.isArray(act.argv)) detach(act.argv.map(sq).join(" ")); }; a.append(b); } tx.append(a); }
     notes.set(n.id, el); $("notes").prepend(el); (window.noteLog ||= []).push(n);
   }
   window.notes9 = { get dnd() { return dnd; }, log: noteHistory,
     dismiss: (all) => { for (const [id, el] of [...notes].reverse()) { el.remove(); notes.delete(id); if (!all) break; } },
     setDnd: (v) => { dnd = !!v; store.set("dnd", dnd ? "1" : "0"); drawDnd(); toast(dnd ? "Notifications are silenced." : "Notifications are allowed."); menu?.evaluateGuards?.(); },
-    history: () => list.open({ title: "Notifications", placeholder: "Search notifications…", items: noteHistory.map((h) => ({ label: h.summary || h.body, detail: `${h.body && h.summary ? h.body.slice(0, 40) + " · " : ""}${two(h.at.getHours())}:${two(h.at.getMinutes())}` })), empty: "No notifications in this visit.", note: dnd ? "Notifications are silenced." : "" }) };
+    // Omarchy's history brings the recent cards back to the corner; with none to show it says so in a small card.
+    history: () => { const recent = noteHistory.slice(0, 5).reverse(); if (!recent.length) return notify({ id: "history-none", info: true, glyph: "\u{f009a}", summary: tr("notifications.noneRecent", "No recent notifications"), timeout: 3000 });
+      for (const h of recent) notify({ ...h.n, replay: true, timeout: 8000, sticky: false, urgency: h.n.urgency === 2 ? 1 : h.n.urgency }); } };
   drawDnd();
 
   // ---- copy and paste, as Omarchy's clipboard.lua does it: the chord the focused app knows ----
@@ -426,6 +483,7 @@ async function main() {
   addEventListener("keydown", (e) => {
     if (picker.opened) { e.preventDefault(); e.stopImmediatePropagation(); picker.key(e); return; }
     if (bt.opened && !(e.altKey || e.metaKey)) { e.preventDefault(); e.stopImmediatePropagation(); bt.key(e); return; }
+    if (pops.opened && !(e.altKey || e.metaKey) && e.target?.tagName !== "INPUT") { e.preventDefault(); e.stopImmediatePropagation(); pops.key(e); return; }
     if (list.opened && !(e.altKey || e.metaKey)) { e.preventDefault(); e.stopImmediatePropagation(); list.key(e); return; }
     if (menu.opened || grid.opened) { e.preventDefault(); e.stopImmediatePropagation(); const t = menuToggles.find((b) => matches(b, e, metaSuper)); if (t) { if (!e.repeat) { if (grid.opened && !/dock\.apps/.test(t.rest)) grid.close(); t.run(); } } else (menu.opened ? menu : grid).key(e); return; }
     if (e.metaKey && !e.altKey && !e.ctrlKey && !metaSuper && (e.code === "KeyV" || e.code === "KeyC" || e.code === "KeyX" || e.code === "KeyA")) { e.stopImmediatePropagation();
@@ -437,6 +495,7 @@ async function main() {
 
   try { await started; } catch (e) { return fail("Omarchy did not start", String(e?.message || e)); }
   mark.ready = window.readyMs = Math.round(performance.now() - t0); document.body.classList.add("ready"); clearInterval(arriving);
+  setTimeout(moreFonts, 400);
   $("st").textContent = `ready in ${(mark.ready / 1000).toFixed(1)} s`; setTimeout(() => ($("st").textContent = ""), 8000);
   menu.evaluateGuards(); loadApps().catch((e) => console.warn("apps", e)); fontsRead.then(() => {});
   // Omarchy's current theme and wallpaper, on the page: at start, when a script tells Hyprland or the shell

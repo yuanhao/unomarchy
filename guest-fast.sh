@@ -82,12 +82,56 @@ def call(conn, sender, path, iface, method, args, inv):
         if replaces: nid = replaces
         else: last[0] += 1; nid = last[0]
         u = hints.get("urgency", 1)
-        page({"id": "dbus-%d" % nid, "app": app, "summary": summary, "body": body, "urgency": int(u), "timeout": int(timeout)})
+        obj = {"id": "dbus-%d" % nid, "app": app, "summary": summary, "body": body, "urgency": int(u), "timeout": int(timeout)}
+        # What Omarchy's own sender adds (omarchy-notification-send): its glyph, a picture, a command to run on a click, buttons.
+        if hints.get("omarchy-glyph"): obj["glyph"] = str(hints["omarchy-glyph"])
+        img = hints.get("image-path") or (icon if icon.startswith("/") or icon.startswith("file://") else "")
+        if img: obj["image"] = str(img)
+        if hints.get("omarchy-sticky"): obj["sticky"] = True
+        for key, name in (("omarchy-exec-argv", "exec"), ("omarchy-actions", "actions")):
+            try:
+                if hints.get(key): obj[name] = json.loads(hints[key])
+            except Exception: pass
+        page(obj)
         inv.return_value(GLib.Variant("(u)", (nid,)))
     elif method == "CloseNotification":
         page({"close": "dbus-%d" % args.unpack()[0]}); inv.return_value(None)
-    elif method == "GetCapabilities": inv.return_value(GLib.Variant("(as)", (["body"],)))
+    elif method == "GetCapabilities": inv.return_value(GLib.Variant("(as)", (["body", "actions", "icon-static"],)))
     elif method == "GetServerInformation": inv.return_value(GLib.Variant("(ssss)", ("unomarchy", "unomarchy", "1", "1.2")))
+# The tray: apps with a status icon look for org.kde.StatusNotifierWatcher. This keeps the list and tells the page,
+# which draws the icons in the bar; a click there comes back as the item's own Activate.
+TRAY_XML = """<node><interface name="org.kde.StatusNotifierWatcher">
+<method name="RegisterStatusNotifierItem"><arg type="s" direction="in"/></method><method name="RegisterStatusNotifierHost"><arg type="s" direction="in"/></method>
+<property name="RegisteredStatusNotifierItems" type="as" access="read"/><property name="IsStatusNotifierHostRegistered" type="b" access="read"/><property name="ProtocolVersion" type="i" access="read"/>
+<signal name="StatusNotifierItemRegistered"><arg type="s"/></signal><signal name="StatusNotifierItemUnregistered"><arg type="s"/></signal><signal name="StatusNotifierHostRegistered"/>
+</interface></node>"""
+items = {}
+def tray_state(conn):
+    out = []
+    for key in list(items):
+        name, path = key.split("/", 1); path = "/" + path
+        try: r = conn.call_sync(name, path, "org.freedesktop.DBus.Properties", "GetAll", GLib.Variant("(s)", ("org.kde.StatusNotifierItem",)), None, 0, 2000, None).unpack()[0]
+        except Exception: continue
+        tip = r.get("ToolTip"); title = r.get("Title") or (tip[2] if tip and len(tip) > 2 else "") or r.get("Id", "")
+        out.append({"key": key, "name": name, "path": path, "id": str(r.get("Id", "")), "title": str(title), "icon": str(r.get("IconName", "")), "status": str(r.get("Status", "Active")), "menuOnly": bool(r.get("ItemIsMenu", False))})
+    page({"tray": out})
+def tray_gone(conn, key):
+    if key in items: Gio.bus_unwatch_name(items.pop(key)); tray_state(conn)
+def tray_call(conn, sender, path, iface, method, args, inv):
+    if method == "RegisterStatusNotifierItem":
+        svc = args.unpack()[0]; name, opath = (sender, svc) if svc.startswith("/") else (svc, "/StatusNotifierItem"); key = name + opath
+        if key not in items:
+            items[key] = Gio.bus_watch_name_on_connection(conn, name, Gio.BusNameWatcherFlags.NONE, None, lambda c, n, k=key: tray_gone(c, k))
+            conn.emit_signal(None, "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher", "StatusNotifierItemRegistered", GLib.Variant("(s)", (key,)))
+            for sig in ("NewIcon", "NewTitle", "NewStatus", "NewToolTip"): conn.signal_subscribe(name, "org.kde.StatusNotifierItem", sig, opath, None, Gio.DBusSignalFlags.NONE, lambda *a: tray_state(conn))
+        inv.return_value(None); tray_state(conn)
+    else: inv.return_value(None)
+def tray_get(conn, sender, path, iface, prop):
+    if prop == "RegisteredStatusNotifierItems": return GLib.Variant("as", list(items))
+    if prop == "IsStatusNotifierHostRegistered": return GLib.Variant("b", True)
+    return GLib.Variant("i", 0)
+def tray_acquired(conn, name): conn.register_object("/StatusNotifierWatcher", Gio.DBusNodeInfo.new_for_xml(TRAY_XML).interfaces[0], tray_call, tray_get, None)
+Gio.bus_own_name(Gio.BusType.SESSION, "org.kde.StatusNotifierWatcher", Gio.BusNameOwnerFlags.NONE, tray_acquired, None, None)
 def acquired(conn, name): conn.register_object("/org/freedesktop/Notifications", Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], call, None, None)
 Gio.bus_own_name(Gio.BusType.SESSION, "org.freedesktop.Notifications", Gio.BusNameOwnerFlags.NONE, acquired, None, None)
 GLib.MainLoop().run()

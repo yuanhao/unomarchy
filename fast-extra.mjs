@@ -7,7 +7,7 @@
 // items: [{ label, detail, glyph, value }]; onPick(item, { shift }) ; no onPick: the rows only inform.
 export function createList({ el, host }) {
   const S = { opened: false, o: null, q: "", shown: [], sel: 0 };
-  el.innerHTML = `<div class="card"><div class="head"><span class="ph"></span><span class="txt"></span></div><div class="body"></div><div class="note"></div></div>`;
+  el.innerHTML = `<div class="card"><div class="head"><span class="ph"></span><span class="txt"></span><button class="trash">\u{f01b4}</button></div><div class="main"><div class="body"></div><div class="side"><div class="prev"></div><div class="btns"><button data-a="copy"><i>\u{f018f}</i><span></span></button><button data-a="open"><i>\u{f03cc}</i><span></span></button></div></div></div><div class="note"></div><div class="blank"><i>\u{f014c}</i><span></span></div></div>`;
   const body = el.querySelector(".body");
   function draw() {
     const o = S.o; if (!o) return; el.querySelector(".ph").textContent = S.q ? "" : o.placeholder || o.title; el.querySelector(".txt").textContent = S.q;
@@ -17,21 +17,29 @@ export function createList({ el, host }) {
       if (o.grid) { d.textContent = it.label; if (it.dim) d.classList.add("dim"); if (it.today) d.classList.add("sel"); } else { if (it.glyph) { const g = document.createElement("span"); g.className = "glyph"; g.textContent = it.glyph; d.append(g); }
         const a = document.createElement("span"); a.className = "label"; a.textContent = it.label; const b = document.createElement("span"); b.className = "detail"; b.textContent = it.detail || ""; d.append(a, b); }
       return d; }));
-    el.querySelector(".note").textContent = S.shown.length ? o.note || "" : o.empty || "Nothing here.";
+    // The clipboard is Omarchy's two halves: what was copied on the left, the whole of the chosen one on the right.
+    if (o.pane) { const it = S.shown[S.sel]; el.querySelector(".prev").textContent = it ? it.value : ""; el.querySelector(".blank span").textContent = o.items.length ? (o.noMatch || "").replace("%1", S.q) : o.empty || "";
+      el.querySelector('[data-a="copy"] span').textContent = o.copyLabel || "Copy"; el.querySelector('[data-a="open"] span').textContent = o.openLabel || "Open"; el.querySelector('[data-a="open"]').style.display = it && o.canOpen?.(it) ? "" : "none"; }
+    el.classList.toggle("none", !S.shown.length);
+    el.querySelector(".note").textContent = o.pane ? "" : S.shown.length ? o.note || "" : o.empty || "Nothing here.";
     body.querySelector(".sel")?.scrollIntoView({ block: "nearest" });
   }
   const cols = () => { const k = body.children; if (!S.o?.grid || k.length < 2) return 1; let n = 1; while (n < k.length && k[n].offsetTop === k[0].offsetTop) n++; return n; };
   function pick(shift) { const it = S.shown[S.sel], o = S.o; if (!it || !o.onPick) return; close(); o.onPick(it, { shift }); }
-  function open(o) { S.o = o; S.q = ""; S.sel = 0; S.opened = true; el.classList.add("open"); el.classList.toggle("wide", !!o.grid); host.takeFocus(); draw(); }
+  function open(o) { S.o = o; S.q = ""; S.sel = 0; S.opened = true; el.classList.add("open"); el.classList.toggle("wide", !!o.grid); el.classList.toggle("pane", !!o.pane); host.takeFocus(); draw(); }
   function close() { if (!S.opened) return; S.opened = false; el.classList.remove("open"); host.restoreFocus(); }
   function key(e) { const c = cols();
     if (e.key === "Escape") { if (S.q) { S.q = ""; S.sel = 0; draw(); } else close(); }
     else if (e.key === "ArrowDown") { S.sel += c; draw(); } else if (e.key === "ArrowUp") { S.sel -= c; draw(); }
     else if (e.key === "ArrowRight" && S.o.grid) { S.sel++; draw(); } else if (e.key === "ArrowLeft" && S.o.grid) { S.sel--; draw(); }
+    else if (e.key === "Delete" && S.o.onDelete) { const it = S.shown[S.sel]; if (it) { S.o.onDelete(it); draw(); } }
+    else if (e.key === "Home") { S.sel = 0; draw(); } else if (e.key === "End") { S.sel = S.shown.length - 1; draw(); } else if (e.key === "PageDown") { S.sel += 8; draw(); } else if (e.key === "PageUp") { S.sel -= 8; draw(); }
     else if (e.key === "Enter") pick(e.shiftKey); else if (e.key === "Backspace") { S.q = S.q.slice(0, -1); S.sel = 0; draw(); }
     else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { S.q += e.key; S.sel = 0; draw(); } }
-  el.addEventListener("click", (e) => { const d = e.target.closest(".it"); if (d) { S.sel = +d.dataset.i; pick(e.shiftKey); } else if (e.target === el) close(); });
-  body.addEventListener("pointermove", (e) => { const d = e.target.closest(".it"); if (d && +d.dataset.i !== S.sel && S.o?.onPick) { body.querySelector(".sel")?.classList.remove("sel"); S.sel = +d.dataset.i; d.classList.add("sel"); } });
+  el.addEventListener("click", (e) => { const a = e.target.closest("[data-a]"), it = S.shown[S.sel]; if (a && it) { if (a.dataset.a === "copy") pick(true); else { close(); S.o.onOpen?.(it); } return; }
+    if (e.target.closest(".trash")) { S.o.onClear?.(); draw(); return; }
+    const d = e.target.closest(".it"); if (d) { S.sel = +d.dataset.i; pick(e.shiftKey); } else if (e.target === el) close(); });
+  body.addEventListener("pointermove", (e) => { const d = e.target.closest(".it"); if (d && +d.dataset.i !== S.sel && S.o?.onPick) { if (S.o.pane) { S.sel = +d.dataset.i; return draw(); } body.querySelector(".sel")?.classList.remove("sel"); S.sel = +d.dataset.i; d.classList.add("sel"); } });
   return { open, close, key, paste: (t) => { S.q += t; S.sel = 0; draw(); }, get opened() { return S.opened; }, get title() { return S.o?.title; }, state: S };
 }
 
@@ -39,24 +47,36 @@ export function createList({ el, host }) {
 // It stays out of the way and comes up when the pointer reaches the bottom edge of the screen.
 // host: { apps() -> [{id, name, icon}], iconUrl(name), windows() -> [{key, appId, ws}], focus(key), launch(id), pinned: [ids] }
 export function createDock({ el, host }) {
-  let shown = false, hideTimer = 0;
+  // Omarchy's dock (plugins/dock): the app grid's button, the pinned apps, then the running ones. Its default
+  // visibility is "first-app": out on an empty workspace, tucked under the edge once a window is there (the
+  // pointer at the edge brings it back), and on a shelf of the theme's background while windows are behind it.
+  let revealed = false, hideTimer = 0, menu = null;
   const norm = (s) => String(s || "").toLowerCase().replace(/\.desktop$/, "");
   // A window belongs to an app when its app id is the entry's id, its StartupWMClass or the program it runs.
   // Omarchy's Terminal and Browser entries start whichever program is the default one, so their windows carry that program's id.
   const VIA = { "omarchy-terminal": /^(foot|footclient|kitty|alacritty|ghostty)$/, "omarchy-browser": /^(chromium|chrome|brave|firefox)/ };
   const owns = (a, w) => { const id = norm(w.appId); return !!id && (VIA[norm(a.id)]?.test(id) || id === norm(a.id) || id === norm(a.wmClass) || id === norm((a.exec || "").split(/\s+/)[0].split("/").pop())); };
+  const closeMenu = () => { menu?.remove(); menu = null; };
+  function openMenu(b, it) { closeMenu(); const rows = []; const pinnedNow = host.pinned().some((id) => norm(id) === norm(it.a.id));
+    if (it.a.id && it.wins.length) rows.push([host.t("dock.newWindow", "New Window"), () => host.launch(it.a.id, it.a.name)]);
+    if (it.a.id) rows.push([pinnedNow ? host.t("dock.removeFromDock", "Remove from Dock") : host.t("dock.keepInDock", "Keep in Dock"), () => { host.setPinned(pinnedNow ? host.pinned().filter((id) => norm(id) !== norm(it.a.id)) : [...host.pinned(), it.a.id]); draw(); }]);
+    if (it.wins.length) rows.push([host.t("dock.quit", "Quit"), () => it.wins.forEach((w) => host.closeWindow(w.key))]);
+    if (!rows.length) return; menu = document.createElement("div"); menu.className = "dockmenu";
+    for (const [label, fn] of rows) { const r = document.createElement("div"); r.textContent = label; r.onclick = () => { closeMenu(); fn(); }; menu.append(r); }
+    document.body.append(menu); const r = b.getBoundingClientRect(), d = el.getBoundingClientRect(); menu.style.left = Math.round((r.left + r.right) / 2 - menu.offsetWidth / 2) + "px"; menu.style.top = Math.round(d.top - 6 - menu.offsetHeight) + "px"; sync(); }
   function draw() {
     const apps = host.apps(), wins = host.windows(), items = [];
-    for (const id of host.pinned) { const a = apps.find((x) => norm(x.id) === norm(id)); if (a) items.push({ a, wins: wins.filter((w) => owns(a, w)) }); }
+    for (const id of host.pinned()) { const a = apps.find((x) => norm(x.id) === norm(id)); if (a) items.push({ a, wins: wins.filter((w) => owns(a, w)) }); }
     for (const w of wins) { if (items.some((i) => i.wins.includes(w))) continue; const a = apps.find((x) => owns(x, w)) || { id: "", name: w.title || w.appId, icon: w.appId }; let it = items.find((i) => i.a === a); if (!it) items.push((it = { a, wins: [], loose: true })); it.wins.push(w); }
-    el.replaceChildren(...items.map((it) => { const b = document.createElement("button"); b.title = it.a.name; b.className = it.wins.length ? "run" : "";
-      const u = host.iconUrl(it.a.icon); if (u) { const im = document.createElement("img"); im.src = u; im.alt = ""; b.append(im); } else { const s = document.createElement("span"); s.textContent = (it.a.name || "?").slice(0, 1).toUpperCase(); b.append(s); }
-      b.onclick = () => { if (it.wins.length) host.focus(it.wins[0].key); else if (it.a.id) host.launch(it.a.id, it.a.name); hide(); }; return b; }));
-    return items.length;
+    const grid = document.createElement("button"); grid.className = "apps"; grid.textContent = "\u{f003b}"; grid.onclick = () => host.appGrid(); host.hint?.(grid, host.t("dock.apps", "Apps"));
+    el.replaceChildren(grid, ...items.map((it) => { const b = document.createElement("button"); b.className = it.wins.length ? "run" : ""; b.dataset.name = it.a.name || ""; host.hint?.(b, it.a.name);
+      const u = host.iconUrl(it.a.icon); if (u) { const im = document.createElement("img"); im.src = u; im.alt = ""; im.draggable = false; b.append(im); } else { const s = document.createElement("span"); s.textContent = (it.a.name || "?").slice(0, 1).toUpperCase(); b.append(s); }
+      b.onclick = () => { if (it.wins.length) host.focus(it.wins[0].key); else if (it.a.id) host.launch(it.a.id, it.a.name); revealed = false; sync(); };
+      b.oncontextmenu = (e) => { e.preventDefault(); openMenu(b, it); }; return b; }));
   }
-  const show = () => { clearTimeout(hideTimer); if (shown) return; if (!draw()) return; shown = true; el.classList.add("open"); };
-  const hide = () => { shown = false; el.classList.remove("open"); };
-  addEventListener("pointermove", (e) => { if (e.buttons) return; if (e.clientY >= innerHeight - 3) show(); else if (shown && !el.contains(e.target)) { clearTimeout(hideTimer); hideTimer = setTimeout(hide, 350); } }, true);
-  el.addEventListener("pointerenter", () => clearTimeout(hideTimer)); el.addEventListener("pointerleave", () => { hideTimer = setTimeout(hide, 350); });
-  return { show, hide, refresh: () => { if (shown) draw(); }, get opened() { return shown; } };
+  const sync = () => { const occupied = host.occupied(); el.classList.toggle("glassy", occupied); el.classList.toggle("open", !host.fullscreen() && (!occupied || revealed || !!menu)); };
+  addEventListener("pointermove", (e) => { if (e.buttons) return; if (e.clientY >= innerHeight - 3) { clearTimeout(hideTimer); if (!revealed) { revealed = true; sync(); } } else if (revealed && !el.contains(e.target) && !menu) { clearTimeout(hideTimer); hideTimer = setTimeout(() => { revealed = false; sync(); }, 350); } }, true);
+  addEventListener("pointerdown", (e) => { if (menu && !menu.contains(e.target)) { closeMenu(); sync(); } }, true);
+  el.addEventListener("pointerenter", () => clearTimeout(hideTimer)); el.addEventListener("pointerleave", () => { if (!menu) hideTimer = setTimeout(() => { revealed = false; sync(); }, 350); });
+  return { show: () => { revealed = true; draw(); sync(); }, hide: () => { revealed = false; sync(); }, refresh: () => { draw(); sync(); }, get opened() { return el.classList.contains("open"); } };
 }

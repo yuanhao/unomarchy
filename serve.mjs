@@ -9,7 +9,7 @@ const HERE = new URL(".", import.meta.url).pathname, UK = join(HERE, "node_modul
 const PORT = +process.env.PORT || 8790, HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]), ORIGINS = new Set([...HOSTS].map((h) => `http://${h}`));
 const TYPES = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".sh": "text/plain; charset=utf-8", ".erofs": "application/octet-stream", ".pack": "application/octet-stream", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" };
 // Only what the page needs is served: no dotfiles, no node_modules, no sources of the build.
-const PUBLIC = /^\/(index\.html|about\.html|check\.html|app\.mjs|guest-start\.sh|fast\.html|fast(?:-wm|-menu|-apps|-picker|-bt|-extra)?\.mjs|guest-fast\.sh|packages\.txt|sw\.js|config\.js|[\w.-]+\.pack|[\w.-]+\.erofs|vendor\/unkernel\/[\w./-]+|vendor\/wland\/[\w./-]+)$/;
+const PUBLIC = /^\/(index\.html|about\.html|check\.html|app\.mjs|guest-start\.sh|fast\.html|fast(?:-wm|-menu|-apps|-picker|-bt|-extra|-panels)?\.mjs|guest-fast\.sh|packages\.txt|sw\.js|config\.js|[\w.-]+\.pack|[\w.-]+\.erofs|vendor\/unkernel\/[\w./-]+|vendor\/wland\/[\w./-]+)$/;
 // The headers the machine needs: threads and shared memory want a cross-origin isolated page.
 const ISOLATE = { "cross-origin-opener-policy": "same-origin", "cross-origin-embedder-policy": "require-corp", "cross-origin-resource-policy": "same-origin" };
 // Bytes sent per file, at /stats: the image is read by range, so this is the real download of a run.
@@ -22,6 +22,8 @@ const server = createServer((req, res) => {
   const u = new URL(req.url, "http://x");
   // The relay's address for this visit. The public Worker checks a human here; locally there is nothing to check.
   if (u.pathname === "/session" && req.method === "POST") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", ...ISOLATE }); return res.end(JSON.stringify(process.env.NO_RELAY ? {} : { relay: "/wisp/" })); }
+  // Where the visitor is, for the weather. The public Worker reads it off the request; here Omarchy's own lookup is asked.
+  if (u.pathname === "/geo") { fetch("https://geo.omarchy.org/", { signal: AbortSignal.timeout(6000) }).then((r) => r.text()).then((t) => { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", ...ISOLATE }); res.end(t); }, () => { res.writeHead(502, ISOLATE).end("{}"); }); return; }
   if (u.pathname === "/config.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE }); return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(process.env.IMAGE || "arch.erofs")};`); }
   if (u.pathname === "/stats" && u.searchParams.has("order")) { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(order)); }
   if (u.pathname === "/stats") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(sent)); }

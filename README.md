@@ -72,12 +72,23 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   browser's Web Bluetooth, so BlueZ in the machine reaches the Low Energy devices you pick in the
   browser's chooser. Chromium-based browsers only; no audio devices; the image needs `bluez`
   (`build-arch.sh` installs it).
-- Also drawn by the page (`fast-extra.mjs`): emojis (Omarchy's list and search), the clipboard history of
-  this visit, the dock, a calendar, the notification history and do not disturb, and panels that say
-  what this machine has of network, display, sound and power. Programs' notifications arrive over D-Bus.
-- Not there: Omarchy's audio, network, power and agents panels as such, the weather, world clock, update
-  and tray widgets, the lock screen, screenshots and recording, sound, and anything else that needs
-  Hyprland itself. Asking for a panel that is missing says so.
+- The bar's panels (`fast-panels.mjs`) are Omarchy's, redrawn: audio, network, display, the calendar, the
+  world clock, the weather and the agents panel open under their bar icon with Omarchy's sizes, text and
+  glyphs, and run Omarchy's own panel models (`panels/*/Model.js`) and scripts (`omarchy-network-status`,
+  `omarchy-dns`, `omarchy-display-text-size`, `omarchy-agent-account-add`). Each was compared with a
+  screenshot of the real panel at 1440x900 and sits within a few pixels of it.
+- Also drawn by the page (`fast-extra.mjs`, `fast.mjs`): emojis (Omarchy's list, search and the machine's
+  emoji font), the clipboard card, the dock (pinned apps from `shell.json`, Omarchy's "first-app"
+  visibility and right-click menu), notification cards (glyph, image, actions, sticky, do not disturb,
+  history), the clock's formats, the tray (a StatusNotifierWatcher in the machine, icons in the bar),
+  the update mark and the passwordless-sudo mark.
+- Where it differs from Omarchy: the weather's place comes from the visitor's address (`/geo`), because
+  the machine's own address is the relay's. The clipboard keeps the text copied in this visit, not
+  images or files. Display scale is the browser's zoom, so the scale buttons only say so. The agents
+  panel is the set-up view; signing in runs in a terminal. A Bluetooth icon shows when the browser has
+  Web Bluetooth. Sound is silent, so the audio panel has no devices.
+- Not there: the lock screen, screenshots and recording, the camera, power and keyboard panels, and
+  anything else that needs Hyprland itself. Asking for a panel that is missing says so.
 
 It is ready about 3 s after the page opens and the menu opens in about 10 ms, against 12 s and 1.5 s
 for the page that runs Hyprland (`docs/measurements.md`).

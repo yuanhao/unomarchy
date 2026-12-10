@@ -15,7 +15,7 @@ cp $ROOT/index.html $ROOT/about.html $ROOT/check.html $ROOT/app.mjs $ROOT/sw.js 
 cp -R $ROOT/node_modules/unkernel/dist/. public/vendor/unkernel/
 rm -f public/vendor/unkernel/cli.* public/vendor/unkernel/node.* public/vendor/unkernel/*.d.mts
 # The page-drawn shell (fast.html) and the Wayland compositor it places windows with (wland, its client part).
-cp $ROOT/fast.html $ROOT/fast.mjs $ROOT/fast-wm.mjs $ROOT/fast-menu.mjs $ROOT/fast-apps.mjs $ROOT/fast-picker.mjs $ROOT/fast-bt.mjs $ROOT/fast-extra.mjs $ROOT/guest-fast.sh public/
+cp $ROOT/fast.html $ROOT/fast.mjs $ROOT/fast-wm.mjs $ROOT/fast-menu.mjs $ROOT/fast-apps.mjs $ROOT/fast-picker.mjs $ROOT/fast-bt.mjs $ROOT/fast-extra.mjs $ROOT/fast-panels.mjs $ROOT/guest-fast.sh public/
 mkdir -p public/vendor/wland; cp -R $ROOT/node_modules/wland/dist/. public/vendor/wland/
 rm -f public/vendor/wland/cli.* public/vendor/wland/*.d.mts
 [ -f "${IMAGE_FILE%.erofs}.packages.txt" ] && cp "${IMAGE_FILE%.erofs}.packages.txt" public/packages.txt

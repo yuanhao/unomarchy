@@ -72,6 +72,8 @@ export default {
       if (!ok) return json({ error: "the check did not pass", sitekey: env.TURNSTILE_SITEKEY }, 401);
       return json(env.RELAY ? { relay: "/wisp/" } : {}, 200, { "set-cookie": `${COOKIE}=${await makePass(env, request)}; Path=/; Max-Age=${PASS_SECONDS}; HttpOnly; Secure; SameSite=Strict` });
     }
+    // Where the visitor is, for the weather widget: what Cloudflare already knows of the request, handed to the visitor's own page and kept nowhere.
+    if (path === "/geo") { const cf = request.cf || {}; return json({ name: cf.city || "", latitude: parseFloat(cf.latitude), longitude: parseFloat(cf.longitude), country: cf.country || "", timezone: cf.timezone || "" }); }
     if (path === "/check-config") return json({ sitekey: env.TURNSTILE_SITEKEY || null });
 
     // The web relay: this page only, with a pass, and one container per group of visitors.
