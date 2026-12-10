@@ -8,7 +8,7 @@ It is for trying Omarchy and learning its keys before you install it.
 
 > **Unofficial.** Not affiliated with, endorsed by or supported by Omarchy, its author or 37signals.
 > **Not an Omarchy install.** Underneath is Arch Linux ARM with Omarchy's own package repository and its
-> unmodified `omarchy` package, so `pacman` and Omarchy's commands work; Omarchy's installer did not run
+> `omarchy` package (with one local patch, for speed: `patches/`), so `pacman` and Omarchy's commands work; Omarchy's installer did not run
 > and there is no systemd session. `about.html` says exactly what is inside.
 
 ## How it works

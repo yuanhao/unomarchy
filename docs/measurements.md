@@ -43,7 +43,8 @@ Chromium on the real GPU (an M2 Mac); `node tools/profile.mjs` says which progra
 | Workspace switch | 65 ms | 65 ms |
 | A terminal opens, first / later ones | 1150 / 715 ms | 910 / 450 ms |
 | The launcher opens, first / later | 1.6 s / 0.08 s | 1.5 s / 0.08 s |
-| A key typed in the launcher | 0.25 to 1.0 s | 0.25 to 1.0 s |
+| A key typed in the launcher, first two letters | 0.8 to 1.0 s | 0.45 to 0.65 s |
+| A key typed in the launcher, later letters | 0.25 to 0.3 s | 0.05 s to the text, 0.2 s to the list |
 | The browser opens (test suite) | 20 to 40 s | 13 s |
 | Work after the desktop appears | 25 G instructions, 30 s | 20 G, 15 s |
 | Idle | half of all work was two crashing helpers | under 1 M instructions/s |
@@ -68,7 +69,9 @@ Tight loops are 5 times slower; interpreters (bash, Python, jq, and Qt's QML eng
 about 30 times, because every indirect jump and return leaves compiled code; a program that lives for
 milliseconds never reaches the compiler at all. unkernel's notes give the same figure from the other
 side (10 to 13 host cycles for each guest instruction on Perl) and list the designs its author
-measured and rejected. Omarchy is made of exactly this kind of code: its shell is QML and JavaScript,
+measured and rejected: registers as wasm parameters, direct links between compiled blocks, a hashed
+dispatch for indirect jumps, guest call and return as wasm call and return, larger regions (each
+within a few percent either way). Omarchy is made of exactly this kind of code: its shell is QML and JavaScript,
 and nearly every action runs a chain of bash scripts. That is the ceiling, and it is an emulator
 design question, not a setting.
 
@@ -84,12 +87,23 @@ design question, not a setting.
 - Animations, blur and shadows are off by default (a terminal opened in 2.4 s with them), and the
   pointer on screen is the visitor's own, so it never waits for the machine.
 
+- The launcher searches with an index and rebuilds its list once for the keys already waiting
+  (`patches/omarchy-menu-search.patch`, applied to the image's copy of Omarchy at build; the patch says
+  what and why). The list is rebuilt in 35 ms instead of 135; the same rows in the same order (compared
+  against the original functions on 400 random menus, and on screen).
+
 **What is left, and why.**
 - The launcher runs 366 shell checks at every open (which rows apply to this machine): 2.2 s on all
-  four processors. A key in it costs 115 M instructions of QML, more the more rows match.
+  four processors. After the patch a key still costs about 0.15 s of Qt making the rows and their
+  icons, and the first letter makes 150 of them.
 - Opening a terminal is five bash scripts before the terminal (20 to 40 ms each here, 0.5 ms natively).
 - After the desktop appears, Qt compiles the shell's QML for about 7 G instructions. Qt's disk cache
   does not apply: Quickshell serves its files under its own scheme.
+
+**Why unkernel.dev feels faster.** Its desktop is not a Linux desktop: the windows, dock, launcher and
+menus are the page's own (React, in the DOM), and its terminals are a web terminal. Only what runs
+inside a window is emulated. Here the compositor, the bar and the launcher are Omarchy's own programs
+running on the emulated processor, which is the point of this page and its cost.
 
 **A new renderer for Hyprland** (Vulkan, onto WebGPU) would not help: the present path is at the
 display's rate already and nothing waits for the GPU. It would also be slower today, because guest

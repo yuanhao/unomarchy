@@ -1,0 +1,227 @@
+Omarchy's menu (the launcher), made cheaper to search. Local to unomarchy; not Omarchy's code.
+Made against omarchy 4.6.1 (shell/plugins/menu). build-arch.sh applies it to the image's copy and
+leaves the files alone, with a warning, when it no longer applies.
+
+Why: in this machine the processor is emulated, about 30 times slower than a real one on this kind
+of code, and a key typed in the launcher took 0.25 to 1 s. Two changes, neither of which changes
+what is listed or what Enter does:
+- A search asked, for each of the menu's ~575 rows, whether the row is visible (for a submenu: a scan
+  of every row, repeated for each submenu inside it), for its child count (another scan) and for its
+  search text (rebuilt each time). One index, made when the rows are replaced, answers all three:
+  the list is rebuilt in 35 ms instead of 135.
+- The list is rebuilt once for the keys already waiting, not once per key: the first letter alone
+  matches 150 rows, which the second letter throws away. Enter, the arrows and the pointer bring the
+  list up to date before they act on it.
+
+diff -u -r a/shell/plugins/menu/Menu.qml b/shell/plugins/menu/Menu.qml
+--- a/shell/plugins/menu/Menu.qml	2026-12-10 07:51:18
++++ b/shell/plugins/menu/Menu.qml	2026-12-10 07:51:18
+@@ -109,6 +109,7 @@
+   property int applySerial: 0
+   property var items: ({})
+   property var itemOrder: []
++  property var searchIndexCache: ({})   // unomarchy: MenuModel.searchIndex of items, made on demand
+   property var navStack: []
+   property var providersLoaded: ({})
+   property var providerQueue: []
+@@ -753,6 +754,7 @@
+   }
+ 
+   function rebuildDisplay() {
++    filterSettle.stop()
+     if (root.dmenuActive) {
+       root.rebuildDmenuDisplay()
+       return
+@@ -772,14 +774,26 @@
+       var currentRows = []
+       var drilldownRows = []
+ 
+-      for (var i = 0; i < root.itemOrder.length; i++) {
+-        var entry = root.item(root.itemOrder[i])
++      // unomarchy: the same rows as before, with the per-row scans answered from an index
++      // (MenuModel.searchIndex) and the properties read once instead of once per row.
++      var items = root.items
++      var order = root.itemOrder
++      var whenResults = root.whenResults
++      var checkedResults = root.checkedResults
++      var disabledResults = root.disabledResults
++      if (root.searchIndexCache.items !== items || root.searchIndexCache.itemOrder !== order) root.searchIndexCache = MenuModel.searchIndex(items, order)
++      var index = root.searchIndexCache
++
++      for (var i = 0; i < order.length; i++) {
++        var entry = items[order[i]]
+         if (!entry || entry.id === "root") continue
+-        if (!root.isDescendantOf(entry.id, active)) continue
+-        if (!root.matchesQuery(entry, query)) continue
++        if (!MenuModel.isDescendantOf(items, entry.id, active)) continue
++        var nameText = MenuModel.indexedName(index, entry)
++        var shown = MenuModel.indexedVisible(index, whenResults, entry) && !MenuModel.isDisabled(disabledResults, entry)
++        if (!MenuModel.matchesQuery(entry, query, shown, nameText)) continue
+ 
+-        var detail = root.isSnapshotRow(entry.id) && entry.description ? entry.description : root.parentPathFor(entry.id)
+-        var row = root.displayRow(entry, detail, root.searchScore(entry, query))
++        var detail = root.isSnapshotRow(entry.id) && entry.description ? entry.description : MenuModel.parentPathFor(items, entry.id)
++        var row = MenuModel.displayRow(items, order, checkedResults, disabledResults, entry, detail, MenuModel.searchScore(items, entry, query, nameText), "", index.counts)
+         if (entry.parent === active) currentRows.push(row)
+         else drilldownRows.push(row)
+       }
+@@ -858,6 +872,7 @@
+   }
+ 
+   function select(delta) {
++    root.settleFilter()
+     if (displayModel.count === 0) return
+ 
+     root.disarmPointer()
+@@ -877,9 +892,17 @@
+     root.cursorActive = root.mode !== "input"
+     root.disarmPointer()
+     if (!root.dmenuActive && root.filterText.trim()) root.loadProvidersForSearch()
+-    root.rebuildDisplay()
++    // unomarchy: a search rebuilds the list once for the keys that are already waiting, instead of
++    // once per key (a first letter alone matches 150 rows, which the second letter throws away).
++    // Anything that reads the list asks for it first (settleFilter).
++    if (!root.dmenuActive && root.opened) filterSettle.restart()
++    else root.rebuildDisplay()
+   }
+ 
++  function settleFilter() {
++    if (filterSettle.running) root.rebuildDisplay()
++  }
++
+   function setActiveMenu(id, pushHistory, fromPointer) {
+     panel.freezeCardTop()
+     if (!root.item(id)) id = "root"
+@@ -914,6 +937,7 @@
+   }
+ 
+   function activateIndex(index, fromPointer) {
++    root.settleFilter()
+     if (root.deleteConfirmOpen) return
+     if (root.dmenuActive) {
+       if (root.mode === "input") {
+@@ -1300,6 +1324,12 @@
+   }
+ 
+   Timer {
++    id: filterSettle   // unomarchy: see setFilter
++    interval: 25
++    onTriggered: root.rebuildDisplay()
++  }
++
++  Timer {
+     id: keybindingsPreloadTimer
+     interval: 1000
+     repeat: false
+@@ -1534,6 +1564,8 @@
+ 
+         Keys.onPressed: function(event) {
+           root.altHeld = event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier) !== 0
++          // unomarchy: a key that is not text acts on the list, so the list is brought up to date first.
++          if (event.text === "" || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Tab || event.key === Qt.Key_Delete) root.settleFilter()
+ 
+           if (root.deleteConfirmOpen) {
+             // Swallow the rest too, or it would type into the search line behind the dialog.
+diff -u -r a/shell/plugins/menu/MenuModel.js b/shell/plugins/menu/MenuModel.js
+--- a/shell/plugins/menu/MenuModel.js	2026-12-10 07:51:18
++++ b/shell/plugins/menu/MenuModel.js	2026-12-10 07:51:18
+@@ -308,6 +308,54 @@
+   return ids
+ }
+ 
++// unomarchy: a search asks, for each of the menu's rows, whether the row is visible (for a submenu: a scan
++// of every row, again for each submenu inside it), how many children it has (another scan) and for its
++// search text (built from its label, id and aliases each time). The index answers the same questions
++// from one pass over the rows; it is made again when the rows are replaced. Nothing shown changes.
++function searchIndex(items, itemOrder) {
++  var order = Array.isArray(itemOrder) ? itemOrder : []
++  var index = { items: items, itemOrder: itemOrder, children: {}, counts: {}, names: {}, whenResults: null, visible: {} }
++  for (var i = 0; i < order.length; i++) {
++    var entry = item(items, order[i])
++    if (!entry) continue
++    if (!index.children[entry.parent]) index.children[entry.parent] = []
++    index.children[entry.parent].push(entry)
++    index.counts[entry.parent] = (index.counts[entry.parent] || 0) + 1
++  }
++  return index
++}
++
++function indexedName(index, entry) {
++  var name = index.names[entry.id]
++  if (name === undefined) name = index.names[entry.id] = nameSearchText(entry)
++  return name
++}
++
++// isVisible() with the children read from the index and each submenu's answer kept until the
++// `when:` results change.
++function indexedVisible(index, whenResults, entry, depth) {
++  if (!entry) return false
++  if (index.whenResults !== whenResults) {
++    index.whenResults = whenResults
++    index.visible = {}
++  }
++  if (entry.when && whenResults && whenResults[entry.id] === false) return false
++  if (entry.kind !== "menu" && entry.kind !== "link") return true
++  if (entry.provider) return true
++
++  var guard = depth || 0
++  if (guard >= 32) return false
++  var known = index.visible[entry.id]
++  if (known !== undefined) return known
++
++  var children = index.children[entry.kind === "link" ? entry.target : entry.id] || []
++  var visible = false
++  for (var i = 0; i < children.length && !visible; i++) visible = indexedVisible(index, whenResults, children[i], guard + 1)
++  // An answer cut short by the depth guard belongs to that depth only.
++  if (guard === 0 || visible) index.visible[entry.id] = visible
++  return visible
++}
++
+ function isVisible(items, itemOrder, whenResults, entry, depth) {
+   if (!entry) return false
+   if (entry.when && whenResults && whenResults[entry.id] === false) return false
+@@ -393,11 +441,11 @@
+   return true
+ }
+ 
+-function matchesQuery(entry, query, visible) {
++function matchesQuery(entry, query, visible, knownNameText) {
+   if (!entry || entry.id === "root") return false
+   if (!visible) return false
+ 
+-  var nameText = nameSearchText(entry)
++  var nameText = knownNameText !== undefined ? knownNameText : nameSearchText(entry)
+   var descriptionText = String(entry.description || "").toLowerCase()
+   var terms = String(query || "").toLowerCase().trim().split(/\s+/)
+ 
+@@ -411,10 +459,10 @@
+   return true
+ }
+ 
+-function searchScore(items, entry, query) {
++function searchScore(items, entry, query, knownNameText) {
+   var needle = String(query || "").toLowerCase().trim()
+   var label = entry.label.toLowerCase()
+-  var nameText = nameSearchText(entry)
++  var nameText = knownNameText !== undefined ? knownNameText : nameSearchText(entry)
+   var descriptionText = String(entry.description || "").toLowerCase()
+   var score = 80
+ 
+@@ -444,7 +492,7 @@
+   return score * 10000000 + depthFor(items, entry.id) * 100000 + (opensMenu ? 0 : 50000) + entry.order
+ }
+ 
+-function displayRow(items, itemOrder, checkedResults, disabledResults, entry, detail, score, section) {
++function displayRow(items, itemOrder, checkedResults, disabledResults, entry, detail, score, section, knownCounts) {
+   var target = entry.kind === "link" ? entry.target : entry.id
+   return {
+     itemId: entry.id,
+@@ -458,7 +506,7 @@
+     target: target,
+     detail: detail || "",
+     path: pathFor(items, entry.id),
+-    childCount: (entry.kind === "menu" || entry.kind === "link") ? childCount(items, itemOrder, target) : 0,
++    childCount: (entry.kind === "menu" || entry.kind === "link") ? (knownCounts ? (knownCounts[target] || 0) : childCount(items, itemOrder, target)) : 0,
+     action: entry.action || "",
+     provider: entry.provider || "",
+     score: score || 0,

@@ -20,7 +20,7 @@
 <h2>What this is not</h2>
 <ul>
   <li><b>Not official.</b> This project is not affiliated with, endorsed by or supported by Omarchy, its author or 37signals. Problems here are this project's, not theirs.</li>
-  <li><b>Not an Omarchy install.</b> Underneath is Arch Linux ARM with Omarchy's own package repository, and Omarchy itself is its unmodified <code>omarchy</code> package, so <code>pacman</code> and Omarchy's commands work. But Omarchy's installer did not run: only that package and what it depends on are here, not the full list of programs an installed Omarchy comes with, and there is no systemd session, so services that Omarchy starts through it (NetworkManager, its timers) do not run and programs are started directly.</li>
+  <li><b>Not an Omarchy install.</b> Underneath is Arch Linux ARM with Omarchy's own package repository, and Omarchy itself is its <code>omarchy</code> package, so <code>pacman</code> and Omarchy's commands work. One thing in it is changed: the launcher's search is patched to do less work per key (the same results, in the same order), because the processor here is emulated. But Omarchy's installer did not run: only that package and what it depends on are here, not the full list of programs an installed Omarchy comes with, and there is no systemd session, so services that Omarchy starts through it (NetworkManager, its timers) do not run and programs are started directly.</li>
   <li><b>Not a whole computer.</b> No sound, no Bluetooth, no Wi-Fi settings, no suspend, one screen. There is about 1 GB of room for what you install (one or two coding agents, not all of them), and the machine has 2 GB of memory.</li>
 </ul>
 
@@ -38,7 +38,7 @@
 
 <h2>What is inside, and under which licences</h2>
 <table>
-  <tr><td>Omarchy</td><td>MIT. Copyright David Heinemeier Hansson. Unmodified, as packaged in its own repository; its themes, wallpapers and other assets belong to their authors. <a href="https://github.com/basecamp/omarchy" rel="noopener">Source</a></td></tr>
+  <tr><td>Omarchy</td><td>MIT. Copyright David Heinemeier Hansson. As packaged in its own repository, with one patch by this project to the launcher's search (in this project's repository, under <code>patches/</code>); its themes, wallpapers and other assets belong to their authors. <a href="https://github.com/basecamp/omarchy" rel="noopener">Source</a></td></tr>
   <tr><td>Hyprland</td><td>BSD 3-Clause. <a href="https://github.com/hyprwm/Hyprland" rel="noopener">Source</a></td></tr>
   <tr><td>Quickshell</td><td>LGPL 3. <a href="https://git.outfoxxed.me/quickshell/quickshell" rel="noopener">Source</a></td></tr>
   <tr><td>foot</td><td>MIT. <a href="https://codeberg.org/dnkl/foot" rel="noopener">Source</a></td></tr>
@@ -51,7 +51,7 @@
 </table>
 
 <h2>Source code for the image</h2>
-<p>The image is built by a script in this project's repository from unmodified packages of Arch Linux ARM and of Omarchy's repository, and the projects above. The <a href="/packages.txt">list of every package and its version</a> is published with the image; <code>pacman -Qi &lt;package&gt;</code> inside the machine gives each one's upstream address and packager. The packages' build recipes and sources are published by <a href="https://archlinuxarm.org" rel="noopener">Arch Linux ARM</a> and by Omarchy. If you cannot get a source you are entitled to that way, open an issue on the repository and it will be provided.</p>
+<p>The image is built by a script in this project's repository from unmodified packages of Arch Linux ARM and of Omarchy's repository (Omarchy's with the one patch named above), and the projects above. The <a href="/packages.txt">list of every package and its version</a> is published with the image; <code>pacman -Qi &lt;package&gt;</code> inside the machine gives each one's upstream address and packager. The packages' build recipes and sources are published by <a href="https://archlinuxarm.org" rel="noopener">Arch Linux ARM</a> and by Omarchy. If you cannot get a source you are entitled to that way, open an issue on the repository and it will be provided.</p>
 
 <h2>Names</h2>
 <p class="dim">Omarchy is a project of David Heinemeier Hansson and 37signals. Hyprland, Debian, Arch Linux, Chromium and the other names here belong to their owners. They are used to say what this runs; no endorsement is implied.</p>

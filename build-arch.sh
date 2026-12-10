@@ -7,7 +7,7 @@
 # STAGE=3 (default): + Omarchy from its own package, fonts, a browser, yoyo, and the user's home prepared.
 set -euo pipefail
 STAGE="${STAGE:-3}"; R=/tmp/fs; C=/w/.cache; mkdir -p $C
-apt-get update -qq >/dev/null && apt-get install -y -qq erofs-utils libarchive-tools curl ca-certificates procps >/dev/null 2>&1
+apt-get update -qq >/dev/null && apt-get install -y -qq erofs-utils libarchive-tools curl ca-certificates procps patch >/dev/null 2>&1
 TB=$C/ArchLinuxARM-aarch64-latest.tar.gz
 [ -s $TB ] || { curl -fsSL --retry 3 -o $TB.tmp http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz; mv $TB.tmp $TB; }
 sha256sum $TB | cut -c1-64
@@ -56,10 +56,16 @@ elif [ "$STAGE" -ge 3 ]; then
   # Without python-gobject two of its helpers crash and are restarted every five seconds, which was half
   # of all the processor work in this machine; without qt6-imageformats the wallpaper (webp) is not drawn.
   ch pacman -S --noconfirm --needed python-gobject qt6-imageformats 2>&1 | tail -1
+  # unomarchy's own patches to the image's copy of Omarchy (patches/*.patch, each says why). One that
+  # no longer applies, after an Omarchy update, is left out with a warning: the image is then stock there.
+  for p in /w/patches/*.patch; do [ -e "$p" ] || continue
+    if patch -d $R/usr/share/omarchy -p1 -s --dry-run < "$p" >/dev/null 2>&1; then patch -d $R/usr/share/omarchy -p1 -s < "$p" && echo "patched: $(basename $p)"
+    else echo "WARNING: $(basename $p) does not apply to this Omarchy ($(ch pacman -Q omarchy 2>/dev/null)); left out"; fi
+  done
   # sway (a dependency of omarchy) asks for "a font" and pacman's default answer is this 320 MB CJK one,
   # even with Omarchy's own font installed first. Nothing here uses it.
   ch pacman -Rdd --noconfirm maplemono-nf-cn >/dev/null 2>&1 || true
-  ch pacman -Ql omarchy | awk '{print $2}' | cut -d/ -f1-4 | sort | uniq -c | sort -rn | head -12
+  ch pacman -Ql omarchy | awk '{print $2}' | cut -d/ -f1-4 | sort | uniq -c | sort -rn | sed -n 1,12p   # not head: it closes the pipe early, which pipefail counts as a failure
   install -m 755 /w/yoyo.bin $R/usr/local/bin/yoyo
 fi
 # ---- what unkernel asks of an image (its guest/README.md, "Adding a distro") ----
