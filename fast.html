@@ -64,11 +64,12 @@
   #appgrid .ver { margin-top: calc(var(--g-xs) * 2); font-size: var(--g-f-caption); opacity: .58; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 90%; visibility: hidden; } #appgrid .cell.cur .ver { visibility: visible; }
   #appgrid .none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: .7; font-size: var(--g-f-title); pointer-events: none; }
   /* The theme and background picker: this page's own strip of previews */
-  #picker { position: absolute; inset: 0; display: none; z-index: 9; background: color-mix(in srgb, var(--background) 50%, transparent); flex-direction: column; align-items: center; justify-content: center; gap: 18px; user-select: none; } #picker.open { display: flex; }
-  #picker .strip { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: min(52vh, 46vw); overflow: hidden; }
-  #picker .pic { flex: none; height: 62%; aspect-ratio: 3 / 8; background: var(--background) center / cover no-repeat; border: 2px solid color-mix(in srgb, var(--foreground) 35%, transparent); box-sizing: border-box; cursor: pointer; opacity: .75; }
-  #picker .pic.cur { height: 100%; aspect-ratio: 16 / 9; border-color: var(--foreground); opacity: 1; }
-  #picker .cap { font-size: 1.33em; background: var(--background); border: 2px solid var(--foreground); padding: 8px 18px; text-transform: capitalize; } #picker .hint { opacity: .55; text-transform: none; white-space: pre; }
+  #picker { position: absolute; inset: 0; display: none; z-index: 9; background: color-mix(in srgb, var(--background) 50%, transparent); flex-direction: column; align-items: center; justify-content: center; gap: 19px; overflow: hidden; user-select: none; } #picker.open { display: flex; }
+  #picker .strip { display: flex; align-items: center; justify-content: center; width: 100%; height: 475px; flex: none; }
+  #picker .pic { flex: none; width: 108px; height: 432px; margin: 0 -15px; position: relative; cursor: pointer; background: color-mix(in srgb, var(--foreground) 45%, var(--background)); clip-path: polygon(28px 0, 100% 0, calc(100% - 28px) 100%, 0 100%); }
+  #picker .pic > div { position: absolute; inset: 2px 3px; background: var(--background) center / cover no-repeat; clip-path: polygon(27px 0, 100% 0, calc(100% - 27px) 100%, 0 100%); }
+  #picker .pic.cur { width: 768px; height: 475px; background: var(--foreground); }
+  #picker .cap { display: flex; flex-direction: column; align-items: center; gap: 8px; text-transform: capitalize; } #picker .name { font-size: 1.9em; font-weight: 600; } #picker .hint { font-size: 1.33em; text-transform: none; white-space: pre; min-height: 1.2em; }
   /* Bluetooth: this page's own panel */
   #bt { position: absolute; inset: 0; display: none; z-index: 9; background: color-mix(in srgb, var(--background) 50%, transparent); align-items: center; justify-content: center; user-select: none; } #bt.open { display: flex; }
   #bt .card { width: 420px; background: var(--background); border: 2px solid var(--foreground); padding: 18px; } #bt .head { font-size: 1.33em; margin-bottom: 6px; } #bt .status { opacity: .65; min-height: 2.6em; }

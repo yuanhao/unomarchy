@@ -1,7 +1,7 @@
 // The theme and background picker (Omarchy's omarchy.image-picker panel), drawn by the page for fast.html.
 // Omarchy's own: the rows (omarchy-theme-switcher / omarchy-theme-bg-switcher --print-rows) and what a
-// pick runs (omarchy-theme-set NAME, omarchy-theme-bg-set PATH), as ImagePicker.qml does. The look is a
-// plain strip of previews, not Omarchy's carousel.
+// pick runs (omarchy-theme-set NAME, omarchy-theme-bg-set PATH), as ImagePicker.qml does. The look follows
+// Omarchy's carousel by its numbers (sizes, overlap, slant); it is drawn by this page.
 // host: { sh(cmd) -> stdout, bytes(path) -> Uint8Array | null, detach(cmd), takeFocus(), restoreFocus(), toast(msg) }
 export function createPicker({ el, host }) {
   const S = { opened: false, source: "", rows: [], shown: [], sel: 0, filter: "", urls: new Map(), serial: 0 };
@@ -10,11 +10,13 @@ export function createPicker({ el, host }) {
   el.innerHTML = `<div class="strip"></div><div class="cap"><span class="name"></span><span class="hint"></span></div>`;
   const strip = el.querySelector(".strip");
   async function picture(path) { if (S.urls.has(path)) return S.urls.get(path); const m = MIME[path.split(".").pop().toLowerCase()]; if (!m) return ""; const p = host.bytes(path).then((b) => (b ? URL.createObjectURL(new Blob([b], { type: m })) : ""), () => ""); S.urls.set(path, p); return p; }
+  // Omarchy's carousel (ImagePicker.qml): the chosen preview 768x475, its neighbours as slanted slices 108x432 that overlap by 30.
   function draw() {
-    const n = S.shown.length; S.sel = Math.max(0, Math.min(S.sel, n - 1)); const from = Math.max(0, S.sel - 3), to = Math.min(n, S.sel + 4);
-    strip.replaceChildren(...S.shown.slice(from, to).map((r, k) => { const i = from + k, c = document.createElement("div"); c.className = "pic" + (i === S.sel ? " cur" : ""); c.dataset.i = i; const serial = S.serial;
-      picture(r.thumb).then((u) => { if (u && serial === S.serial) c.style.backgroundImage = `url(${u})`; }); return c; }));
-    el.querySelector(".name").textContent = n ? title(S.shown[S.sel].path) : `Nothing matches “${S.filter}”`; el.querySelector(".hint").textContent = S.filter ? `  ${S.filter}` : n ? `  ${S.sel + 1} of ${n}` : "";
+    const n = S.shown.length; S.sel = Math.max(0, Math.min(S.sel, n - 1)); const R = Math.max(1, Math.min(16, Math.ceil((innerWidth - 768) / (2 * 78)) + 1)), from = Math.max(0, S.sel - R), to = Math.min(n, S.sel + R + 1);
+    strip.replaceChildren(...S.shown.slice(from, to).map((r, k) => { const i = from + k, c = document.createElement("div"), im = document.createElement("div"); c.className = "pic" + (i === S.sel ? " cur" : ""); c.dataset.i = i; c.style.zIndex = i === S.sel ? 100 : 50 - Math.abs(i - S.sel); c.append(im); const serial = S.serial;
+      picture(r.thumb).then((u) => { if (u && serial === S.serial) im.style.backgroundImage = `url(${u})`; }); return c; }));
+    strip.style.transform = `translateX(${((to - 1 - S.sel) - (S.sel - from)) * 39}px)`;   // keep the chosen one in the middle when one side has fewer slices
+    el.querySelector(".name").textContent = n ? title(S.shown[S.sel].path) : `Nothing matches “${S.filter}”`; el.querySelector(".hint").textContent = S.filter;
   }
   const refilter = () => { const f = S.filter.toLowerCase(); S.shown = S.rows.filter((r) => !f || title(r.path).toLowerCase().includes(f)); S.serial++; draw(); };
   async function open(source) {
