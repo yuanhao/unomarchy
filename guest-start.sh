@@ -94,7 +94,16 @@ env | grep -E '^(OMARCHY_PATH|PATH|XDG_RUNTIME_DIR|WAYLAND_DISPLAY|HYPRLAND_INST
 cat > ~/.unomarchy-bin/foot <<'EOX'
 #!/bin/sh
 for a in "$@"; do case "$a" in -e|--) break ;; -s|--server*|-c|--config*|-C|--check-config|-f|--font*|-p|--print-pid*|-v|--version|-h|--help) exec /usr/bin/foot "$@" ;; esac; done
-[ -S "$XDG_RUNTIME_DIR/foot-$WAYLAND_DISPLAY.sock" ] || exec /usr/bin/foot "$@"
+# A terminal server keeps the look it started with. After a change of theme or of foot's settings it is
+# started again, once none of its windows are open; until then a new terminal is a program of its own.
+S="$XDG_RUNTIME_DIR/foot-$WAYLAND_DISPLAY.sock"; T="$XDG_RUNTIME_DIR/foot-server.stamp"; stale=0
+for f in "$HOME/.config/foot/foot.ini" "$HOME/.local/state/omarchy/current/theme/foot.ini" "$HOME/.local/state/omarchy/current/theme"; do [ "$f" -nt "$T" ] && stale=1; done
+if [ $stale = 1 ] && [ -S "$S" ]; then
+  pgrep -x footclient >/dev/null && exec /usr/bin/foot "$@"
+  pkill -f '^/usr/bin/foot --server'; rm -f "$S"; (setsid -f /usr/bin/foot --server >/tmp/foot.log 2>&1 </dev/null); touch "$T"
+  i=0; while [ ! -S "$S" ] && [ $i -lt 60 ]; do sleep 0.05; i=$((i + 1)); done
+fi
+[ -S "$S" ] || exec /usr/bin/foot "$@"
 /usr/bin/footclient -E -a foot "$@"; rc=$?
 [ $rc -eq 220 ] && exec /usr/bin/foot "$@"   # 220: footclient could not reach the server
 exit $rc
@@ -120,7 +129,7 @@ fi
 exit 1
 EOX
 chmod +x ~/.unomarchy-bin/magick
-[ "${UNOMARCHY_FOOTSERVER:-1}" = 1 ] && (nohup /usr/bin/foot --server >/tmp/foot.log 2>&1 &)
+[ "${UNOMARCHY_FOOTSERVER:-1}" = 1 ] && { (nohup /usr/bin/foot --server >/tmp/foot.log 2>&1 &); touch $XDG_RUNTIME_DIR/foot-server.stamp; }
 # Copy in the desktop reaches the visitor's clipboard: each new selection is handed to the page.
 (nohup wl-paste --type text --watch clip-page >/tmp/clip.log 2>&1 &)
 # yoyo reads this when started in ~/work: where it is and what it can drive.

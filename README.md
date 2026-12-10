@@ -52,10 +52,37 @@ Needs Node 22+, Docker (to build the image) and a Chromium-based browser, Firefo
 The Debian image instead: `node tools/fetch-base.mjs`, the same `docker run` with `build-image.sh`,
 `node tools/make-pack.mjs desktop.erofs`, then open `/?image=desktop.erofs`.
 
+## The fast page
+
+`fast.html` starts the same image without Hyprland and without Omarchy's shell. The page places the
+windows itself (`fast-wm.mjs`, on [wland](https://www.npmjs.com/package/wland), a Wayland compositor for
+web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mjs`), the app grid
+(`fast-apps.mjs`) and the theme picker (`fast-picker.mjs`). The programs are the real ones.
+
+- Omarchy's own, unchanged and read from the image at start: the menu's model and search code
+  (`MenuModel.js`, `AppSearch.js`), the menu definitions, the key bindings (`default/hypr/bindings`), the
+  theme's colours, fonts and wallpaper, and every `omarchy-*` script the menu and the bindings run.
+- The page's: the window manager, the drawing of the bar, menu, grid and picker, and two stand-ins the
+  scripts talk to: `omarchy-shell` and `hyprctl` (`guest-fast.sh`), both answered by the page.
+- Windows: sizes and positions, the resize keys, dragging a border, SUPER + right button (resize) and
+  SUPER + left button (move) give what Hyprland gives in this image, measured side by side
+  (`docs/measurements.md`). Animations use Omarchy's own durations and curves, and Appearance >
+  Animations turns them off and on.
+- Bluetooth (SUPER+CTRL+B, `fast-bt.mjs`): unkernel gives the machine a real adapter whose radio is the
+  browser's Web Bluetooth, so BlueZ in the machine reaches the Low Energy devices you pick in the
+  browser's chooser. Chromium-based browsers only; no audio devices; the image needs `bluez`
+  (`build-arch.sh` installs it).
+- Not there: Omarchy's other shell panels (clipboard, emoji, audio, network, the dock, the bar's
+  indicators) and anything else that needs Hyprland itself. Asking for one says so.
+
+It is ready about 3 s after the page opens and the menu opens in about 10 ms, against 12 s and 1.5 s
+for the page that runs Hyprland (`docs/measurements.md`).
+
 ## Test
 
     node --test test/relay.test.mjs      # the relay's admission rules
     node test/desktop.test.mjs           # the page end to end in a headless browser (about 4 minutes)
+    node test/fast.test.mjs              # the fast page end to end (about 1 minute)
     node test/return.test.mjs            # return visits and the browser download next to nothing
 
 ## Deploy (Cloudflare)
@@ -82,3 +109,5 @@ See `docs/measurements.md`. They are dated and say how they were taken.
 
 unomarchy's own files are MIT (`LICENSE`). The image contains other people's work under their own
 licences; `about.html` lists them and says how to get the source of every package in it.
+The fast page also serves wland's client files (MPL-2.0 AND MIT, unmodified, from the npm package) and
+the image holds its relay `wlandr`, taken unmodified from unkernel's Debian image.

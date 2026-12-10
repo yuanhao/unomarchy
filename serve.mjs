@@ -5,11 +5,11 @@ import { createReadStream, statSync } from "node:fs";
 import { join, extname, normalize } from "node:path";
 import { upgrade as relay } from "./deploy/relay/relay.mjs";   // the same relay the public deployment runs, limits included
 
-const HERE = new URL(".", import.meta.url).pathname, UK = join(HERE, "node_modules/unkernel/dist");
+const HERE = new URL(".", import.meta.url).pathname, UK = join(HERE, "node_modules/unkernel/dist"), WL = join(HERE, "node_modules/wland/dist");
 const PORT = +process.env.PORT || 8790, HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]), ORIGINS = new Set([...HOSTS].map((h) => `http://${h}`));
 const TYPES = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".sh": "text/plain; charset=utf-8", ".erofs": "application/octet-stream", ".pack": "application/octet-stream", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" };
 // Only what the page needs is served: no dotfiles, no node_modules, no sources of the build.
-const PUBLIC = /^\/(index\.html|about\.html|check\.html|app\.mjs|guest-start\.sh|packages\.txt|sw\.js|config\.js|[\w.-]+\.pack|[\w.-]+\.erofs|vendor\/unkernel\/[\w./-]+)$/;
+const PUBLIC = /^\/(index\.html|about\.html|check\.html|app\.mjs|guest-start\.sh|fast\.html|fast(?:-wm|-menu|-apps|-picker|-bt)?\.mjs|guest-fast\.sh|packages\.txt|sw\.js|config\.js|[\w.-]+\.pack|[\w.-]+\.erofs|vendor\/unkernel\/[\w./-]+|vendor\/wland\/[\w./-]+)$/;
 // The headers the machine needs: threads and shared memory want a cross-origin isolated page.
 const ISOLATE = { "cross-origin-opener-policy": "same-origin", "cross-origin-embedder-policy": "require-corp", "cross-origin-resource-policy": "same-origin" };
 // Bytes sent per file, at /stats: the image is read by range, so this is the real download of a run.
@@ -28,7 +28,7 @@ const server = createServer((req, res) => {
   let p; try { p = normalize(decodeURIComponent(u.pathname)); } catch { res.writeHead(400).end("bad path"); return; }
   if (p === "/") p = "/index.html";
   if (!PUBLIC.test(p) || p.includes("..")) { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
-  const file = p.startsWith("/vendor/unkernel/") ? join(UK, p.slice(17)) : join(HERE, p);
+  const file = p.startsWith("/vendor/unkernel/") ? join(UK, p.slice(17)) : p.startsWith("/vendor/wland/") ? join(WL, p.slice(14)) : join(HERE, p);
   let st; try { st = statSync(file); if (!st.isFile()) throw 0; } catch { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
   const h = { "content-type": TYPES[extname(file)] || "application/octet-stream", "accept-ranges": "bytes", "cache-control": "no-store", ...ISOLATE };
   const count = (n) => { const k = (sent[p] ||= { bytes: 0, requests: 0 }); k.bytes += n; k.requests++; };

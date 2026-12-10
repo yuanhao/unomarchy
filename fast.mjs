@@ -1,0 +1,392 @@
+// The page-drawn shell (fast.html). See the comment at the top of fast.html for what this is and is not.
+import { createKernel } from "/vendor/unkernel/web.mjs";
+import { createStreamLink, createWland } from "/vendor/wland/client.mjs";
+import { createTiler, parseBindings, workspaceBindings, matches } from "/fast-wm.mjs";
+import { createMenu, loadModel } from "/fast-menu.mjs";
+import { createAppGrid } from "/fast-apps.mjs";
+import { createPicker } from "/fast-picker.mjs";
+import { createBluetooth } from "/fast-bt.mjs";
+
+const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), t0 = performance.now(), mark = window.mark = {};
+const store = { get: (k, d) => { try { return localStorage.getItem("unomarchy." + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem("unomarchy." + k, v); } catch {} } };
+const keep = q.has("keep") ? q.get("keep") === "1" : store.get("keep", "0") === "1";
+const textPx = Math.min(20, Math.max(9, +(q.get("text") || store.get("text", "14")) || 14));   // Omarchy's own text size (its default is 12)
+const metaSuper = (q.get("super") || store.get("super", "alt")) === "meta";                     // which key is SUPER: Alt/Option (default) or Meta/Cmd
+const toast = (m, ms = 3200) => { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), ms); };
+const sq = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
+const BAR = Math.round(26 * textPx / 12); document.documentElement.style.setProperty("--bar", BAR + "px"); document.documentElement.style.setProperty("--text", textPx + "px");
+const desk = $("desktop");
+const size = () => { const bar = document.body.classList.contains("full") ? 0 : BAR; desk.style.width = innerWidth + "px"; desk.style.height = innerHeight - bar + "px"; }; size(); addEventListener("resize", size);
+// The clock, in the bar's own format: Omarchy's shell.qml gives it "dddd HH:mm".
+const tick = () => { const d = new Date(); $("clock").textContent = `${d.toLocaleDateString("en", { weekday: "long" })} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; }; tick(); setInterval(tick, 5000);
+const fail = (title, detail) => { window.bootErr = `${title}: ${detail}`; $("boot").textContent = `${title}. ${detail}`; $("boot").style.opacity = 1; console.error(title, detail); };
+
+// What Omarchy's app library reads from the desktop entries, as one list (its DesktopEntries is Qt's).
+const APPS_PY = String.raw`
+import os, json, glob, shutil
+dirs = [os.path.expanduser("~/.local/share/applications")] + [d + "/applications" for d in os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") if d]
+seen = {}
+for d in dirs:
+    for f in sorted(glob.glob(d + "/**/*.desktop", recursive=True)):
+        i = os.path.relpath(f, d)[:-8].replace("/", "-")
+        if i in seen: continue
+        e, sec = {}, None
+        try:
+            for line in open(f, encoding="utf-8", errors="replace"):
+                line = line.rstrip("\n")
+                if line.startswith("["): sec = line; continue
+                if sec != "[Desktop Entry]" or "=" not in line or line.startswith("#"): continue
+                k, v = line.split("=", 1); e.setdefault(k.strip(), v.strip())
+        except Exception: continue
+        seen[i] = e
+out = []
+for i, e in seen.items():
+    if e.get("Type", "Application") != "Application" or e.get("NoDisplay", "").lower() == "true" or e.get("Hidden", "").lower() == "true": continue
+    only = [x for x in e.get("OnlyShowIn", "").split(";") if x]; no = [x for x in e.get("NotShowIn", "").split(";") if x]
+    if (only and "Hyprland" not in only) or "Hyprland" in no: continue
+    if e.get("TryExec") and not shutil.which(e["TryExec"]): continue
+    out.append({"id": i, "name": e.get("Name", i), "genericName": e.get("GenericName", ""), "comment": e.get("Comment", ""), "keywords": [x for x in e.get("Keywords", "").split(";") if x], "icon": e.get("Icon", ""), "terminal": e.get("Terminal", "").lower() == "true", "exec": e.get("Exec", "")})
+print(json.dumps(out))
+`;
+// An icon name to a picture, by the rules of Omarchy's own index (AppLibrary.qml, iconIndexScanCommand): the
+// user's icon folders before the system's, a drawing (svg) before a bitmap, Adwaita and hicolor before
+// other themes within a folder, and the largest bitmap.
+const ICONS_PY = String.raw`
+import os, sys, json, base64, re
+names = set(json.loads(sys.argv[1])); home = os.path.expanduser("~")
+dirs = [home + "/.icons", os.environ.get("XDG_DATA_HOME", home + "/.local/share") + "/icons"] + [d + "/icons" for d in os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") if d]
+best = {}
+def offer(name, path, d):
+    png = not path.endswith(".svg"); tier = 0 if re.search(r"/(Adwaita|AdwaitaLegacy|hicolor)/", path) else 2 if "/HighContrast/" in path else 1
+    m = re.search(r"/(\d+)x\d+[@/]", path) if png else None; sz = int(m.group(1)) if m else 0
+    b = best.get(name)
+    if b is None: best[name] = (path, png, d, tier, sz)
+    elif not png:
+        if b[1] or (d == b[2] and tier < b[3]): best[name] = (path, False, d, tier, 0)
+    elif b[1] and (d < b[2] or (d == b[2] and (tier < b[3] or (tier == b[3] and sz > b[4])))): best[name] = (path, True, d, tier, sz)
+for d, base in enumerate(dirs):
+    if not os.path.isdir(base): continue
+    for root, _, files in os.walk(base, followlinks=True):
+        if "/apps" not in root and "/devices" not in root: continue
+        for f in files:
+            n, x = os.path.splitext(f)
+            if n in names and x in (".svg", ".png"): offer(n, root + "/" + f, d)
+for n in names:
+    if n in best: continue
+    if n.startswith("/") and os.path.isfile(n): best[n] = (n, True, 0, 0, 0); continue
+    for b in ["/usr/share/pixmaps"]:
+        for x in (".svg", ".png"):
+            if os.path.isfile(f"{b}/{n}{x}"): best.setdefault(n, (f"{b}/{n}{x}", True, 9, 0, 0))
+# Names the index above does not hold (an icon theme's other folders), as the toolkit's own lookup finds them.
+missing = {n for n in names if n not in best and not n.startswith("/")}
+if missing:
+    for d, base in enumerate(dirs):
+        if not os.path.isdir(base): continue
+        for root, _, files in os.walk(base, followlinks=True):
+            if "/symbolic" in root: continue
+            for f in files:
+                n, x = os.path.splitext(f)
+                if n in missing and x in (".svg", ".png"): offer(n, root + "/" + f, d)
+out = {}; mime = {".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+for n, b in best.items():
+    m = mime.get(os.path.splitext(b[0])[1].lower())
+    if m and os.path.getsize(b[0]) < 600000: out[n] = "data:" + m + ";base64," + base64.b64encode(open(b[0], "rb").read()).decode()
+print(json.dumps(out))
+`;
+
+async function main() {
+  if (typeof SharedArrayBuffer !== "function" || !self.crossOriginIsolated || typeof WebAssembly?.Suspending !== "function") return fail("This browser cannot run it", "It needs a current Chrome, Edge, Firefox or Safari.");
+  let relay = null;
+  if (q.get("net") !== "0") { try { const r = await fetch("/session", { method: "POST" }); if (r.ok) relay = (await r.json()).relay; else if (r.status === 401) return void location.replace("/check.html"); } catch {} }
+  const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "arch.erofs");
+
+  // ---- what the machine asks of the page: Omarchy's shell (omarchy-shell) and Hyprland (hyprctl) ----
+  const shellLog = window.shellLog = [], hyprLog = window.hyprLog = [];
+  let menu = null, grid = null, picker = null, bt = null, tiler = null, wl = null;
+  const notInFast = (what) => { toast(`${what} is part of Omarchy's own shell, which this fast mode does not run.`); return 1; };
+  function shellCall(args) {
+    const [target, method, ...rest] = args; shellLog.push(args.join(" ").slice(0, 300)); if (shellLog.length > 400) shellLog.shift();
+    if (!menu) return 1;
+    if (/theme|background|style|reload/i.test(args.join(" "))) themeSoon();
+    if (target === "shell") {
+      if (method === "ping") return "ok\n";
+      if (method === "applyTheme") { try { window.applyColors?.(atob(rest[0] || "")); } catch {} return "ok\n"; }   // omarchy-theme-set hands the new colours over
+      if (method === "themeIntroBusy") return "false\n";
+      if (method === "listPlugins") return "omarchy.menu\n";
+      if ((method === "summon" || method === "toggle" || method === "show") && rest[0] === "omarchy.image-picker") { let pl = {}; try { pl = JSON.parse(rest[1] || "{}"); } catch {} if (menu.opened) menu.close(); if (grid.opened) grid.close(); picker.open(pl.source); return "ok\n"; }
+      if ((method === "summon" || method === "toggle" || method === "show") && rest[0] === "omarchy.bluetooth") { if (menu.opened) menu.close(); if (grid.opened) grid.close(); method === "toggle" ? bt.toggle() : bt.open(); return "ok\n"; }
+      if (method === "summon" || method === "toggle" || method === "show") { if (rest[0] === "omarchy.menu") { method === "toggle" ? menu.toggle(rest[1] || "{}") : menu.open(rest[1] || "{}"); return "ok\n"; } return notInFast(rest[0] || "That panel"); }
+      if (method === "hide") { if (rest[0] === "omarchy.menu") menu.close(); return "ok\n"; }
+      if (method === "call" && rest[0] === "omarchy.menu") { if (rest[1] === "refresh") refreshSources(); return "ok\n"; }
+      return 1;
+    }
+    if (target === "omarchy.dock") { if (method === "apps") { if (menu.opened) menu.close(); grid.toggle(); } return "ok\n"; }
+    if (target === "omarchy.menu") { if (method === "refresh") refreshSources(); return "ok\n"; }
+    if (target === "background") return "ok\n";                 // wallpaper transitions: the page shows the new one when it is set
+    if (target === "notifications" && method === "isDnd") return "false\n";
+    return 1;
+  }
+  const winAddress = (key) => "0x" + [...String(key)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7).toString(16).padStart(8, "0");
+  const clients = () => tiler.windows().map((w) => { const r = tiler.frame(w.key)?.getBoundingClientRect() || { x: 0, y: 0, width: 0, height: 0 };
+    return { address: winAddress(w.key), mapped: true, hidden: false, at: [Math.round(r.x), Math.round(r.y)], size: [Math.round(r.width), Math.round(r.height)], workspace: { id: w.ws, name: String(w.ws) }, floating: !!tiler.frame(w.key)?.classList.contains("floating"),
+      monitor: 0, class: w.appId || "", title: w.title || "", initialClass: w.appId || "", initialTitle: w.title || "", pid: 0, xwayland: false, pinned: false, fullscreen: tiler.frame(w.key)?.classList.contains("full") ? 2 : 0, focusHistoryID: w.focused ? 0 : 1, _key: w.key, _focused: w.focused }; });
+  const strip = (c) => { const { _key, _focused, ...rest } = c; return rest; };
+  const monitor = () => ({ id: 0, name: "TAB-1", description: "Browser tab", make: "unomarchy", model: "page", serial: "", width: innerWidth, height: innerHeight, refreshRate: 60, x: 0, y: 0, activeWorkspace: { id: tiler.workspace(), name: String(tiler.workspace()) },
+    specialWorkspace: { id: 0, name: "" }, reserved: [0, BAR, 0, 0], scale: 1, transform: 0, focused: true, dpmsStatus: true, vrr: false, disabled: false, currentFormat: "XRGB8888", availableModes: [`${innerWidth}x${innerHeight}@60.00Hz`] });
+  const workspaces = () => { const cs = tiler.windows(), ids = new Set([tiler.workspace(), ...tiler.occupied()]); return [...ids].sort((a, b) => a - b).map((id) => ({ id, name: String(id), monitor: "TAB-1", monitorID: 0, windows: cs.filter((w) => w.ws === id).length, hasfullscreen: false, lastwindow: "", lastwindowtitle: "", ispersistent: false })); };
+  const focusWhere = (sel) => { const cs = clients(), m = /^(address|class|title|initialclass|initialtitle|pid):(.*)$/i.exec(sel || ""); let c = null;
+    if (m) { const k = m[1].toLowerCase(), v = m[2]; c = cs.find((x) => (k === "address" ? x.address === v : new RegExp(v.startsWith("^") ? v : "^" + v + "$", "i").test(String(k === "class" || k === "initialclass" ? x.class : x.title)))); }
+    if (c) { tiler.go(c.workspace.id); tiler.focusKey(c._key); } return !!c; };
+  const DIRS = { l: "l", r: "r", u: "u", d: "d", left: "l", right: "r", up: "u", down: "d" };
+  function dispatch(text) {   // a Hyprland dispatcher: Lua, as Omarchy's scripts write it, or the older words
+    const s = String(text).trim(); let m;
+    if ((m = /hl\.dsp\.exec_cmd\(\s*(["'])([\s\S]*)\1\s*\)/.exec(s)) || (m = /^exec\s+()([\s\S]+)$/.exec(s))) return void detach(m[2].replace(/\\(["'\\])/g, "$1"));
+    if (/window\.close\(|^killactive/.test(s)) return void tiler.close();
+    if ((m = /focus\(\s*\{\s*workspace\s*=\s*"?([\w+-]+)"?/.exec(s)) || (m = /^workspace\s+(\S+)/.exec(s))) { const v = m[1]; return void (/^[me]?\+1$/.test(v) ? tiler.goRelative(1) : /^[me]?-1$/.test(v) ? tiler.goRelative(-1) : /^previous/.test(v) ? tiler.goPrevious() : tiler.go(+v)); }
+    if ((m = /focus\(\s*\{\s*direction\s*=\s*"(\w+)"/.exec(s)) || (m = /^movefocus\s+(\w+)/.exec(s))) return void tiler.focusDir(DIRS[m[1]]);
+    if ((m = /focus\(\s*\{\s*window\s*=\s*"([^"]+)"/.exec(s)) || (m = /^focuswindow\s+(.+)$/.exec(s))) return void focusWhere(m[1]);
+    if ((m = /window\.fullscreen\(\s*\{\s*mode\s*=\s*"(\w+)"/.exec(s)) || (m = /^fullscreen\s*(\d?)/.exec(s))) return void tiler.fullscreen(m[1] === "maximized" || m[1] === "1" ? "maximized" : "fullscreen");
+    if (/window\.float\(|^togglefloating/.test(s)) return void tiler.toggleFloating();
+    if (/layout\(\s*"togglesplit"|^togglesplit|^layoutmsg\s+togglesplit/.test(s)) return void tiler.toggleSplit();
+    if ((m = /window\.move\(\s*\{\s*workspace\s*=\s*"?(\d+)"?(?:[^}]*follow\s*=\s*(\w+))?/.exec(s)) || (m = /^movetoworkspace(silent)?\s+(\d+)/.exec(s))) return void (m[0].startsWith("move") ? tiler.moveTo(+m[2], !m[1]) : tiler.moveTo(+m[1], m[2] !== "false"));
+    if ((m = /window\.swap\(\s*\{\s*direction\s*=\s*"(\w+)"/.exec(s)) || (m = /^swapwindow\s+(\w+)/.exec(s))) return void tiler.swapDir(DIRS[m[1]]);
+    return "unknown";
+  }
+  // `hyprctl binds`, in Hyprland's plain form. Every binding is reported the way Hyprland reports a Lua one
+  // (dispatcher __lua), which Omarchy's keybindings list then explains from the Lua files themselves.
+  const MODMASK = { SHIFT: 1, CTRL: 4, CONTROL: 4, ALT: 8, SUPER: 64 };
+  const bindsText = () => (window.bindings || []).map((b) => { const parts = b.combo.split("+").map((x) => x.trim()), key = parts.pop(), mask = parts.reduce((m, x) => m | (MODMASK[x.toUpperCase()] || 0), 0);
+    return `bind\n\tmodmask: ${mask}\n\tsubmap: \n\tkey: ${key}\n\tkeycode: 0\n\tcatchall: false\n\tdescription: ${b.desc}\n\tdispatcher: __lua\n\targ: \n`; }).join("\n");
+  function hyprOne(a, json) {
+    if (a[0]?.includes("/") && /^[a-z-]*\//.test(a[0])) { const k = a[0].indexOf("/"); if (a[0].slice(0, k).includes("j")) json = true; a[0] = a[0].slice(k + 1); }
+    while (a[0]?.startsWith("-")) { const f = a.shift(); if (f === "-j" || /^-[a-z]*j/.test(f)) json = true; }
+    const cmd = a.shift() || "", tail = a.filter((x) => x !== "-j"), rest = tail.join(" "), J = (v) => JSON.stringify(v, null, 2) + "\n"; if (a.includes("-j")) json = true;
+    hyprLog.push(`${cmd} ${rest}`.slice(0, 300)); if (hyprLog.length > 600) hyprLog.shift();
+    switch (cmd) {
+      case "clients": return J(clients().map(strip));
+      case "activewindow": { const c = clients().find((x) => x._focused); return J(c ? strip(c) : {}); }
+      case "monitors": return J([monitor()]);
+      case "workspaces": return J(workspaces());
+      case "activeworkspace": return J(workspaces().find((w) => w.id === tiler.workspace()));
+      case "layers": return J({ "TAB-1": { levels: { 0: [], 1: [], 2: [], 3: [] } } });
+      case "devices": return json ? J({ mice: [], keyboards: [{ address: "0x1", name: "page-keyboard", rules: "", model: "", layout: "us", variant: "", options: "", active_keymap: "English (US)", capsLock: false, numLock: false, main: true }], tablets: [], touch: [], switches: [] })
+        : "Keyboards:\n\tKeyboard at 1:\n\t\tpage-keyboard\n\t\t\trules: r \"\", m \"\", l \"us\", v \"\", o \"\"\n\t\t\tactive keymap: English (US)\n\t\t\tmain: yes\n";
+      case "binds": return json ? J([]) : bindsText();
+      case "version": return J({ branch: "", commit: "", version: "0.57.2", tag: "unomarchy-page", flags: [] });
+      case "cursorpos": return J({ x: Math.round(window.lastPointer?.x || 0), y: Math.round(window.lastPointer?.y || 0) });
+      case "splash": return "unomarchy: the page is the window manager\n";
+      case "getoption": if (/animations[.:]enabled/.test(rest)) { const on = !document.body.classList.contains("noanim"); return J({ option: rest, int: on ? 1 : 0, bool: on, set: true }); }
+        return J(/kb_layout/.test(rest) ? { option: rest, str: "us", set: true } : /kb_(variant|options|model)/.test(rest) ? { option: rest, str: "", set: false } : /general[.:]layout/.test(rest) ? { option: rest, str: "dwindle", set: true }
+        : { option: rest, int: rest.includes("gaps_out") ? 10 : rest.includes("gaps_in") ? 5 : rest.includes("border_size") ? 2 : 0, set: true });
+      case "getprop": return J({});
+      case "reload": themeSoon(); animSoon(); return "ok\n";
+      case "keyword": case "setprop": case "notify": case "dismissnotify": case "switchxkblayout": case "hyprsunset": case "setcursor": case "output": case "hyprpaper": return "ok\n";
+      case "dispatch": case "eval": { if (dispatch(rest) === "unknown") (window.hyprUnknown ||= []).push(rest.slice(0, 200)); return "ok\n"; }
+      default: (window.hyprUnknown ||= []).push(`${cmd} ${rest}`.slice(0, 200)); return null;
+    }
+  }
+  function hyprCall(args) {
+    if (!tiler) return 1; const a = [...args]; let json = false, batch = false;
+    while (a[0]?.startsWith("-")) { const f = a.shift(); if (f === "--batch") batch = true; else if (f === "-i" || f === "--instance") a.shift(); else if (/^-[a-z]*j/.test(f)) json = true; }
+    if (batch) return a.join(" ").split(";").map((c) => hyprOne(c.trim().split(/\s+/), json) ?? "unknown request\n").join("\n\n");
+    const r = hyprOne(a, json); return r === null ? 1 : r;
+  }
+  // Appearance > Animations: Omarchy's toggle is a file (omarchy-hyprland-toggle no-animations) and a reload.
+  const animSoon = () => setTimeout(async () => { try { document.body.classList.toggle("noanim", (await out("omarchy-hyprland-toggle-enabled no-animations && echo off || echo on")).trim() === "off"); menu?.evaluateGuards?.(); } catch {} }, 150);
+  let themeTimer = 0; const themeSoon = () => { clearTimeout(themeTimer); themeTimer = setTimeout(() => window.refreshTheme?.(), 400); };
+
+  // The service worker brings what a start reads in one stream and keeps it in this browser (sw.js). ?sw=0 leaves it out.
+  let swOn = false; const packId = image + "~fast";
+  if (q.get("sw") !== "0" && "serviceWorker" in navigator) {
+    try { const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) await Promise.race([new Promise((r) => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true })), new Promise((r) => setTimeout(r, 4000))]);
+      (navigator.serviceWorker.controller || reg.active)?.postMessage({ type: "image", image, fast: true });
+      navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.type === "stats") window.swStats = e.data.stats[packId] || e.data.stats[image]; });
+      swOn = window.swOn = !!navigator.serviceWorker.controller;
+    } catch (e) { console.warn("no service worker:", e); }
+  } else if (q.get("sw") === "0") { try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch {} }
+  // While the system arrives: how much of it is here.
+  const arriving = setInterval(() => { try { navigator.serviceWorker?.controller?.postMessage({ type: "stats" }); const st = window.swStats; if (st?.chunks && st.arrived < st.chunks && !window.readyMs) $("boot").textContent = `Getting the system… ${Math.round(st.arrived / 4)} of ${Math.round(st.chunks / 4)} MB`; } catch {} }, 500);
+
+  let vm;
+  try {
+    vm = await createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true,
+      commands: { "shell-page": (c) => shellCall(c.args), "hypr-page": (c) => hyprCall(c.args),
+        "notify-page": async (c) => { const parts = []; for await (const ch of c.stdin) parts.push(ch); try { notify(JSON.parse(await new Blob(parts).text())); } catch {} return 0; } },
+      ...(keep ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
+      ...(relay ? { net: { kind: "net", backend: { kind: "wisp", servers: new URL(relay, location.href.replace(/^http/, "ws")).href } } } : {}),
+      ...(q.has("profile") ? { profile: { insns: +q.get("profile") || 1000000 } } : {}),
+      memoryMiB: +(q.get("mem") || 2048), cpus: +(q.get("cpus") || Math.min(4, navigator.hardwareConcurrency || 2)) });
+  } catch (e) { return fail("The machine did not start", String(e?.message || e)); }
+  window.vm = vm; mark.boot = Math.round(performance.now() - t0); $("boot").textContent = "Starting Omarchy…";
+  const dec = new TextDecoder(), str = (x) => (typeof x === "string" ? x : dec.decode(x));
+  const ENV = ". ~/.desktop-env 2>/dev/null; ";
+  // out(cmd): a command's standard output. sh(cmd): output and errors together, for tests.
+  const out = async (cmd, timeout = 60000) => str((await vm.exec("bash", ["-c", ENV + cmd], { signal: AbortSignal.timeout(timeout), maxBuffer: 96 * 1048576 })).stdout);
+  const sh = window.sh = async (cmd, timeout = 60000) => { const r = await vm.exec("bash", ["-c", ENV + cmd], { signal: AbortSignal.timeout(timeout) }); return str(r.stdout) + str(r.stderr); };
+  // Run a command the way Omarchy's shell does (a login shell, detached), with nothing waiting for it.
+  // The browser inside reads about 190 MB more of the image when it first opens: that comes as one stream too (sw.js), when it is first asked for.
+  let moreAsked = false; const moreFor = (cmd) => { if (!moreAsked && /chrom|browser|webapp/i.test(cmd)) { moreAsked = true; navigator.serviceWorker?.controller?.postMessage({ type: "more", image }); } };
+  const detach = window.detach = (cmd) => (moreFor(cmd), vm.exec("bash", ["-c", `${ENV}cd ~; setsid -f env -u MALLOC_CONF bash -lc ${sq(cmd)} >>/tmp/fast-run.log 2>&1 </dev/null`], { signal: AbortSignal.timeout(30000) }).catch((e) => console.warn("detach", cmd, e)));
+  const put = (path, content) => out(`mkdir -p "$(dirname ${path})"; echo ${btoa(unescape(encodeURIComponent(content)))} | base64 -d > ${path}`);
+  // Several files in one go: path -> bytes, or null where there is none.
+  async function readFiles(paths) { const text = await out(`for f in ${paths.map(sq).join(" ")}; do f=$(eval echo "$f"); echo "@@"; [ -r "$f" ] && base64 -w0 "$f"; echo; done`, 120000), res = {};
+    text.split("@@\n").slice(1).forEach((b, i) => { const s = b.trim(); res[paths[i]] = s ? Uint8Array.from(atob(s), (c) => c.charCodeAt(0)) : null; }); return res; }
+  const utf8 = (b) => (b ? dec.decode(b) : "");
+  vm.exited?.then(() => { if (!window.leaving) fail("The machine stopped", "Reload the page to start it again."); });
+
+  // ---- windows ----
+  const renderBar = () => { const cur = tiler.workspace(), occ = new Set(tiler.occupied()), show = new Set([1, 2, 3, 4, 5, cur, ...occ]);
+    $("ws").replaceChildren(...[...show].sort((a, b) => a - b).map((n) => { const b = document.createElement("button"); b.textContent = n; b.className = (n === cur ? "cur " : "") + (occ.has(n) ? "occ" : ""); b.onclick = () => tiler.go(n); return b; }));
+    document.body.classList.toggle("full", desk.classList.contains("fullscreen")); size();
+    if (!mark.window && tiler.windows().length) mark.window = Math.round(performance.now() - t0); };
+  tiler = window.tiler = createTiler({ container: desk, onChange: renderBar, superHeld: (e) => (metaSuper ? e.metaKey : e.altKey) });
+  wl = window.wl = await createWland({ container: desk, link: createStreamLink(vm.vsock.listen(1023)), decorations: "server", autoFocus: false, manageDisplay: false,
+    mount: (w) => tiler.mount(w), unmount: (w) => tiler.unmount(w), shortcuts: { keys: false, drag: false },   // the keys and the drags are the tiler's
+    buffers: { open: (h) => vm.shm.openId(h.id), view(f, off, len) { try { return f.inPlace ? f.views(off, len) : null; } catch { return null; } },
+      read: async (f, off, dst) => dst.set(await f.read(off, dst.length)), close: (f) => void f.close() } });
+  tiler.attach(wl); vm.exited?.then(() => wl.dispose()); renderBar();
+  addEventListener("pointermove", (e) => { window.lastPointer = { x: e.clientX, y: e.clientY }; }, true);
+
+  // ---- the machine's side, and Omarchy's files, at the same time ----
+  const OM = "/usr/share/omarchy", BINDS = ["tiling", "applications", "utilities", "clipboard", "media"];
+  const F = { colors: "~/.local/state/omarchy/current/theme/colors.toml", model: `${OM}/shell/plugins/menu/MenuModel.js`, menu: `${OM}/default/omarchy/omarchy-menu.jsonc`, user: "~/.config/omarchy/extensions/omarchy-menu.jsonc",
+    lang: "~/.config/omarchy/language", search: `${OM}/shell/services/AppSearch.js`, strings: `${OM}/default/i18n/en/shell.json`, catalog: `${OM}/default/i18n/en/menu.json`, ...Object.fromEntries(BINDS.map((b) => ["b:" + b, `${OM}/default/hypr/bindings/${b}.lua`])) };
+  const FONTS = [["JetBrainsMono Nerd Font", "400", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf"], ["JetBrainsMono Nerd Font", "500", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Medium.ttf"], ["omarchy", "400", "/usr/share/fonts/omarchy/omarchy.ttf"]];
+  const started = (async () => { const script = await (await fetch("/guest-fast.sh")).text(); await put("/tmp/fast-start.sh", script); const log = await sh(`UNOMARCHY_TEXT=${textPx} bash /tmp/fast-start.sh`, 180000); if (!log.includes("unomarchy-fast-started")) throw new Error(log.slice(-400)); mark.started = Math.round(performance.now() - t0); })();
+  const filesRead = readFiles(Object.values(F));
+  const fontsRead = readFiles(FONTS.map((f) => f[2])).then(async (r) => { for (const [family, weight, path] of FONTS) if (r[path]) { try { const face = new FontFace(family, r[path], { weight }); await face.load(); document.fonts.add(face); } catch (e) { console.warn("font", path, e); } } mark.fonts = Math.round(performance.now() - t0); }).catch((e) => console.warn("fonts", e));
+  let files; try { files = await filesRead; } catch (e) { return fail("Omarchy's files could not be read", String(e?.message || e)); }
+  const file = (k) => utf8(files[F[k]]);
+
+  // ---- theme: Omarchy's current theme colours become the page's ----
+  const applyColors = (toml) => { for (const m of toml.matchAll(/^(\w+)\s*=\s*"(#[0-9a-fA-F]{3,8})"/gm)) document.documentElement.style.setProperty("--" + m[1], m[2]); };
+  applyColors(file("colors")); window.applyColors = applyColors;
+
+  // ---- apps: Omarchy's desktop entries, minus the ones its own scan hides ----
+  let apps = [], icons = {}, versions = {}; const appById = () => Object.fromEntries(apps.map((a) => [a.id, a]));
+  async function loadApps() {
+    const [list, hidden] = await Promise.all([out(`python3 -c ${sq(APPS_PY)}`, 120000), out(`bash ${OM}/shell/services/desktop-entries.sh Hyprland 2>/dev/null; sed 's/^/hidden\\t/' ${OM}/default/omarchy/launcher.hides 2>/dev/null`, 120000).catch(() => "")]);
+    const hide = new Set(hidden.split("\n").map((l) => l.split("\t")).filter((f) => f[0] === "hidden").map((f) => f[f.length - 1].trim().replace(/\.desktop$/, "")));
+    apps = JSON.parse(list).filter((a) => !hide.has(a.id)).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())); mark.apps = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh();
+    out(`${OM}/bin/omarchy-launch-versions 2>/dev/null`, 120000).then((t) => { versions = Object.fromEntries(t.split("\n").map((l) => l.split("\t")).filter((f) => f.length >= 2).map((f) => [f[0].replace(/\.desktop$/, ""), f[f.length - 1]])); window.versions = versions; }).catch(() => {});
+    const names = [...new Set(apps.map((a) => a.icon).filter(Boolean))];
+    try { icons = JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(names))}`, 120000)); mark.icons = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); } catch (e) { console.warn("icons", e); }
+  }
+
+  // ---- Omarchy's menu ----
+  let model; try { model = loadModel(file("model")); } catch (e) { return fail("Omarchy's menu could not be read", String(e?.message || e)); }
+  const parseJson = (t) => { try { return JSON.parse(t || "{}"); } catch { return {}; } };
+  const flat = (o, p = "", r = {}) => { for (const [k, v] of Object.entries(o || {})) { if (v && typeof v === "object") flat(v, p + k + ".", r); else r[p + k] = String(v); } return r; };
+  const focused = () => tiler.windows().find((w) => w.focused)?.key;
+  const terminal = () => out("cd ~; setsid -f foot >/dev/null 2>&1 </dev/null").catch(() => {});
+  function launchApp(id, label) { const a = appById()[id]; if (!a) return; const cmd = a.exec.replace(/\s%[a-zA-Z]/g, "").replace(/%%/g, "%"); (window.launched ||= []).push(id);
+    detach(a.terminal ? `exec omarchy-launch-tui ${cmd}` : `exec ${cmd}`); void label; }
+  // A command that only asks Omarchy's shell for something is answered here, without starting a shell in the machine for it.
+  const run = (cmd) => { const m = /^omarchy-shell\s+(?:-q\s+)?([\w.-]+)\s+([\w.-]+)((?:\s+(?:[\w.:-]+|'[^']*'))*)\s*$/.exec(cmd);
+    if (m) { const rest = [...m[3].matchAll(/'([^']*)'|(\S+)/g)].map((x) => x[1] ?? x[2]); if (shellCall([m[1], m[2], ...rest]) !== 1) return; }
+    return detach(cmd); };
+  const strings = flat(parseJson(file("strings"))), tr = (k, d) => strings[k] || d;
+  grid = window.grid = createAppGrid({ el: $("appgrid"), search: loadModel(file("search")), host: { textSize: textPx, apps: async () => apps, iconUrl: (n) => icons[n] || "", launch: (e) => launchApp(e.id, e.name), version: (id) => versions[id] || "", t: tr,
+    restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, takeFocus: () => wl.input.blur() } });
+  // ?bt=fake: a made-up device in place of the browser's chooser, for the test.
+  const fakeBt = q.get("bt") === "fake" ? { id: "fake-hr", name: "Heart Sensor", rssi: -50, services: [{ uuid: 0x180d, characteristics: [{ uuid: 0x2a38, properties: ["read"], value: new Uint8Array([1]) }] }] } : null;
+  bt = window.bt = createBluetooth({ el: $("bt"), host: { vm, unkernel: () => import("/vendor/unkernel/web.mjs"), sh: (cmd, ms) => out(cmd, ms), toast, fake: fakeBt, restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, takeFocus: () => wl.input.blur() } });
+  picker = window.picker = createPicker({ el: $("picker"), host: { sh: (cmd) => out(cmd, 120000), bytes: async (path) => (await readFiles([path]))[path], detach, toast, restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, takeFocus: () => wl.input.blur() } });
+  menu = window.menu = createMenu({ el: $("menu"), model, sources: { defaults: file("menu"), user: file("user") || "", catalog: parseJson(file("catalog")), strings },
+    host: { textSize: textPx, sh: (cmd) => out(cmd, 120000), detach: run, launchApp, apps: async () => apps, iconUrl: (n) => icons[n] || "",
+      summon: (id, payload) => { if (shellCall(["shell", "summon", id, typeof payload === "string" ? payload : JSON.stringify(payload || {})]) === 1) notInFast(id); return true; }, restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, takeFocus: () => wl.input.blur(), altHeld: (e) => (metaSuper ? e.altKey : e.metaKey) } });
+  async function refreshSources() { try { const r = await readFiles([F.menu, F.user, F.colors]); applyColors(utf8(r[F.colors])); menu.loadSources({ defaults: utf8(r[F.menu]), user: utf8(r[F.user]) }); } catch (e) { console.warn("refresh", e); } }
+  window.refreshSources = refreshSources;
+  $("logo").onclick = () => menu.toggle({ menu: "root" });
+
+  // ---- notifications: shown by the page, in the theme ----
+  const notes = new Map();
+  function notify(n) {
+    if (n.close) { notes.get(n.close)?.remove(); notes.delete(n.close); return; } notes.get(n.id)?.remove();
+    const el = document.createElement("div"); el.className = "note" + (n.urgency === 2 ? " crit" : ""); const t = document.createElement("b"); t.textContent = n.summary || ""; el.append(t);
+    if (n.body) { const b = document.createElement("div"); b.textContent = String(n.body).replace(/<[^>]+>/g, ""); el.append(b); }
+    const gone = () => { el.remove(); if (notes.get(n.id) === el) notes.delete(n.id); }; el.onclick = gone; if (n.urgency !== 2) setTimeout(gone, n.timeout > 0 ? n.timeout : 5000);
+    notes.set(n.id, el); $("notes").prepend(el); (window.noteLog ||= []).push(n);
+  }
+
+  // ---- copy and paste, as Omarchy's clipboard.lua does it: the chord the focused app knows ----
+  const isTerminal = () => /^(foot|kitty|alacritty|ghostty)|term/i.test(tiler.windows().find((w) => w.focused)?.appId || "");
+  function chord(code, key, shift) { const el = document.activeElement; if (!el || !desk.contains(el)) return;
+    const k = (type, key, code, m) => el.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true, cancelable: true, ctrlKey: !!m.c, shiftKey: !!m.s }));
+    k("keydown", "Control", "ControlLeft", { c: 1 }); if (shift) k("keydown", "Shift", "ShiftLeft", { c: 1, s: 1 });
+    k("keydown", shift ? key.toUpperCase() : key, code, { c: 1, s: shift }); k("keyup", shift ? key.toUpperCase() : key, code, { c: 1, s: shift });
+    if (shift) k("keyup", "Shift", "ShiftLeft", { c: 1 }); k("keyup", "Control", "ControlLeft", {}); }
+  async function pasteText(text) { const el = document.activeElement; if (!text || !el || !desk.contains(el)) return; const dt = new DataTransfer(); dt.setData("text/plain", text);
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true })); await new Promise((r) => setTimeout(r, 120)); chord("KeyV", "v", isTerminal()); }
+  async function universal(which) {
+    if (which === "C") return chord("KeyC", "c", isTerminal());
+    try { await pasteText(await navigator.clipboard.readText()); } catch { toast("The browser did not allow reading the clipboard. Cmd+V or Ctrl+V pastes without asking."); } }
+  window.pasteText = pasteText;
+  let ownPaste = false;
+  addEventListener("paste", (e) => { if (ownPaste || !e.isTrusted) return; const text = e.clipboardData?.getData("text/plain") || "";
+    if (picker.opened) { e.preventDefault(); e.stopImmediatePropagation(); picker.key(e); return; }
+    if (bt.opened && !(e.altKey || e.metaKey)) { e.preventDefault(); e.stopImmediatePropagation(); bt.key(e); return; }
+    if (menu.opened || grid.opened) { e.preventDefault(); e.stopImmediatePropagation(); return (menu.opened ? menu : grid).paste(text); } if (!desk.contains(document.activeElement)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); ownPaste = true; pasteText(text).finally(() => (ownPaste = false)); }, true);
+
+  // ---- Omarchy's key bindings, from its own files: what each one does here ----
+  const bindings = window.bindings = [...BINDS.flatMap((b) => parseBindings(file("b:" + b), b + ".lua")), ...workspaceBindings()];
+  const dirs = { left: "l", right: "r", up: "u", above: "u", down: "d", below: "d" };
+  const str1 = (rest, key) => new RegExp(`\\b${key}\\s*=\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(rest)?.[1];
+  function actionFor(b) {
+    const d = b.desc, r = b.rest || ""; let m;
+    if (b.n && d.startsWith("Switch to workspace")) return () => tiler.go(b.n);
+    if (b.n && d.startsWith("Move window silently")) return () => tiler.moveTo(b.n, false);
+    if (b.n && d.startsWith("Move window to workspace")) return () => tiler.moveTo(b.n, true);
+    if ((m = /^Focus on (left|right|above|below) window$/.exec(d))) return () => tiler.focusDir(dirs[m[1]]);
+    if ((m = /^Swap window (?:to the )?(left|right|up|down)$/.exec(d))) return () => tiler.swapDir(dirs[m[1]]);
+    if ((m = /window\.resize\(\{\s*x\s*=\s*(-?\d+)\s*,\s*y\s*=\s*(-?\d+)\s*,\s*relative\s*=\s*true/.exec(r))) { const x = +m[1], y = +m[2]; return () => tiler.resize(x, y); }   // the amounts are the bindings file's own
+    const wm = { "Close window": () => tiler.close(), "Close all windows": () => tiler.closeAll(), "Toggle window split": () => tiler.toggleSplit(), "Toggle window floating/tiling": () => tiler.toggleFloating(),
+      "Full screen": () => tiler.fullscreen("fullscreen"), "Full width": () => tiler.fullscreen("maximized"), "Tiled full screen": () => tiler.fullscreen("maximized"), "Next workspace": () => tiler.goRelative(1), "Previous workspace": () => tiler.goRelative(-1),
+      "Former workspace": () => tiler.goPrevious(), "Focus on next window": () => tiler.cycle(1), "Focus on previous window": () => tiler.cycle(-1), "Terminal": terminal,
+      "Universal copy": () => universal("C"), "Universal paste": () => universal("V"), "Universal cut": () => chord("KeyX", "x", false), "Select all": () => chord("KeyA", "a", false) }[d];
+    if (wm) return wm;
+    // The rest by what the binding's own third argument says (default/hypr/helpers.lua, command_from).
+    let v;
+    if ((v = str1(r, "menu"))) return () => menu.toggle({ menu: v });
+    if ((v = str1(r, "ipc"))) { const i = v.lastIndexOf("."), args = [v.slice(0, i), v.slice(i + 1)]; return () => { if (shellCall(args) === 1) notInFast(d); }; }
+    if ((v = str1(r, "panel"))) return () => shellCall(["shell", "toggle", v]);   // a panel this page has opens; for the others shellCall says so
+    if ((v = str1(r, "omarchy"))) return () => detach("omarchy-launch-" + v);
+    if ((v = str1(r, "tui"))) return () => detach(`omarchy-launch-${/focus\s*=\s*true/.test(r) ? "or-focus-" : ""}tui ${sq(v)}`);
+    if ((v = str1(r, "launch"))) { const f = str1(r, "focus"); return () => detach(f ? `omarchy-launch-or-focus ${sq(f)} ${sq("uwsm-app -- " + v)}` : `uwsm-app -- ${v}`); }
+    if ((v = str1(r, "webapp"))) return () => detach(`omarchy-launch-webapp ${sq(v)}`);
+    if ((m = /^"((?:[^"\\]|\\.)*)"/.exec(r))) { const cmd = m[1].replace(/\\(.)/g, "$1"); return () => detach(cmd); }
+    return null;
+  }
+  for (const b of bindings) b.run = actionFor(b);
+  const menuToggles = bindings.filter((b) => /\bmenu\s*=|omarchy\.dock\.apps/.test(b.rest || ""));
+  addEventListener("keydown", (e) => {
+    if (picker.opened) { e.preventDefault(); e.stopImmediatePropagation(); picker.key(e); return; }
+    if (bt.opened && !(e.altKey || e.metaKey)) { e.preventDefault(); e.stopImmediatePropagation(); bt.key(e); return; }
+    if (menu.opened || grid.opened) { e.preventDefault(); e.stopImmediatePropagation(); const t = menuToggles.find((b) => matches(b, e, metaSuper)); if (t) { if (!e.repeat) { if (grid.opened && !/dock\.apps/.test(t.rest)) grid.close(); t.run(); } } else (menu.opened ? menu : grid).key(e); return; }
+    if (e.metaKey && !e.altKey && !e.ctrlKey && !metaSuper && (e.code === "KeyV" || e.code === "KeyC" || e.code === "KeyX" || e.code === "KeyA")) { e.stopImmediatePropagation();
+      if (e.code !== "KeyV") { e.preventDefault(); if (!e.repeat) e.code === "KeyC" ? universal("C") : chord(e.code, e.code.slice(3).toLowerCase(), false); } return; }
+    let best = null, score = 0; for (const b of bindings) { if (!b.run) continue; const s = matches(b, e, metaSuper); if (s > score) { best = b; score = s; } }
+    if (best) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat || /Focus|Expand|Shrink|workspace/.test(best.desc)) best.run(); }
+  }, true);
+  addEventListener("keyup", (e) => { if (grid.opened || picker.opened || bt.opened) e.stopImmediatePropagation(); if (menu.opened) { e.stopImmediatePropagation(); menu.keyup(e); } }, true);
+
+  try { await started; } catch (e) { return fail("Omarchy did not start", String(e?.message || e)); }
+  mark.ready = window.readyMs = Math.round(performance.now() - t0); document.body.classList.add("ready"); clearInterval(arriving);
+  $("st").textContent = `ready in ${(mark.ready / 1000).toFixed(1)} s`; setTimeout(() => ($("st").textContent = ""), 8000);
+  menu.evaluateGuards(); loadApps().catch((e) => console.warn("apps", e)); fontsRead.then(() => {});
+  // Omarchy's current theme and wallpaper, on the page: at start, when a script tells Hyprland or the shell
+  // to reload, and (as a backstop for anything that tells nobody) when the names on disk change.
+  let themeKey = "", wallUrl = "";
+  async function refreshTheme(force) {
+    const key = (await out("cat ~/.local/state/omarchy/current/theme.name 2>/dev/null; readlink -f ~/.local/state/omarchy/current/background; stat -c %Y ~/.local/state/omarchy/current/theme/colors.toml 2>/dev/null")).trim(); if (key === themeKey && !force) return; const first = !themeKey; themeKey = key;
+    if (!first) { const r = await readFiles([F.colors]); applyColors(utf8(r[F.colors])); mark.themes = (mark.themes || 0) + 1; }
+    if (q.get("wallpaper") === "0") return;
+    const b64 = (await out(`f=$(readlink -f ~/.local/state/omarchy/current/background); [ -f "$f" ] && [ $(stat -c %s "$f") -lt 30000000 ] && base64 -w0 "$f"`, 120000)).trim(); if (!b64) return;
+    const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))])); document.body.style.backgroundImage = `url(${url})`; if (wallUrl) URL.revokeObjectURL(wallUrl); wallUrl = url; mark.wallpaper = Math.round(performance.now() - t0);
+  }
+  window.refreshTheme = () => refreshTheme().catch((e) => console.warn("theme", e)); window.refreshTheme(); setInterval(window.refreshTheme, 8000);
+  if (q.get("app") === "foot") await terminal();
+}
+main().catch((e) => fail("Something went wrong", String(e?.stack || e)));

@@ -130,6 +130,51 @@ Claude Code 2.1.341, opencode 2.5.1 (28 s to install), Codex 0.175.0 (466 MB ins
 has about 1 GB of room for installed software: opencode and Codex together did not fit, each alone
 did. No agent was logged in or used for a conversation here; yoyo asks for its key on first run.
 
+## The fast page (2026-12-10, M2, headless Chromium, local server, image with the relay)
+
+`fast.html`: the same image, no Hyprland and no Omarchy shell in the machine; the page places windows
+and draws the bar, menu and app grid (`node test/fast.test.mjs` prints these).
+
+| | page running Hyprland | fast page |
+|---|---|---|
+| ready after the page opens | 12 to 13 s, then about 15 s settling | 3.0 to 3.1 s |
+| Omarchy menu opens | 1.5 s | 7 to 10 ms |
+| a key in the menu's search | 0.05 to 0.65 s | 17 to 21 ms |
+| app grid opens | as the menu | 15 to 23 ms |
+| a terminal | not measured here | 0.3 s (first one 1.2 to 1.9 s) |
+| Chromium's window | 11 to 13 s | 5.7 s |
+| memory used at rest | not measured here | 85 MB |
+
+A theme change through Appearance > Theme recolours the page 2.2 to 2.4 s after Enter; that time is
+`omarchy-theme-set` on the emulated processor. The keybindings list (208 rows) comes from
+`omarchy-menu-keybindings`.
+
+### Windows, against Hyprland (same image, 1440x900, three terminals)
+
+Read with `hyprctl clients -j` on the page that runs Hyprland and from the page's own boxes on the fast
+page. Hyprland runs without animations here (Omarchy turns them off when rendering on the CPU); the fast
+page animates with Omarchy's numbers (windows 0.3 s easeOutQuint, pop in from 87%, out 0.12 s).
+
+| | Hyprland | fast page |
+|---|---|---|
+| two windows | 12,42 701x846 and 727,42 701x846 | the same |
+| SUPER+= / SUPER+- | the split moves 100 px, whichever window has the focus | the same |
+| SUPER+SHIFT+= with a column of two | the split moves 100 px down | the same |
+| drag a border by 150 px | split moves 137 px (the drag starts after the first motion) | 150 px |
+| SUPER + right button, corner nearest the pointer, by -80,+60 | both splits follow: -80 and +60 | the same |
+| SUPER + left button onto another window | it takes the half of that window under the pointer | the same boxes |
+| a new window, key to still picture | 0.8 to 1.2 s | 0.7 s, of which 0.33 s is the animation |
+| a resize, key to still picture | 0.25 s, 1 frame | 0.26 s, animated |
+
+Not compared: floating windows beyond move and resize, groups, special workspaces.
+
+### Bluetooth (2026-12-10, fast page, a made-up device from unkernel's FakeGattCentral)
+
+The kernel has the driver; `hci0` appears when the page attaches the controller. BlueZ installed from
+inside in 8 s (it is not in the image tested). Panel up 1.6 s after SUPER+CTRL+B, a device listed 4.9 s
+after it is added (a 4 s scan), `bluetoothctl connect` succeeds and a GATT read reaches the device. No
+real device was tried: a headless browser has no chooser.
+
 ## Tried, no gain
 
 Starting with the caches of an earlier start (Qt, Mesa shaders) in the home: 13.6 s, 18.8 s and

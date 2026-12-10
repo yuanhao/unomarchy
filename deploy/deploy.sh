@@ -14,6 +14,10 @@ rm -rf public; mkdir -p public/vendor/unkernel
 cp $ROOT/index.html $ROOT/about.html $ROOT/check.html $ROOT/app.mjs $ROOT/sw.js $ROOT/guest-start.sh public/
 cp -R $ROOT/node_modules/unkernel/dist/. public/vendor/unkernel/
 rm -f public/vendor/unkernel/cli.* public/vendor/unkernel/node.* public/vendor/unkernel/*.d.mts
+# The page-drawn shell (fast.html) and the Wayland compositor it places windows with (wland, its client part).
+cp $ROOT/fast.html $ROOT/fast.mjs $ROOT/fast-wm.mjs $ROOT/fast-menu.mjs $ROOT/fast-apps.mjs $ROOT/fast-picker.mjs $ROOT/fast-bt.mjs $ROOT/guest-fast.sh public/
+mkdir -p public/vendor/wland; cp -R $ROOT/node_modules/wland/dist/. public/vendor/wland/
+rm -f public/vendor/wland/cli.* public/vendor/wland/*.d.mts
 [ -f "${IMAGE_FILE%.erofs}.packages.txt" ] && cp "${IMAGE_FILE%.erofs}.packages.txt" public/packages.txt
 find public -size +25M -print | grep . && { echo "a page file is over the 25 MiB asset limit"; exit 1; } || true
 
@@ -40,6 +44,7 @@ while True:
     rm -rf "$tmp"; }
   put "$IMAGE_FILE" "$name"
   # The boot pack (tools/make-pack.mjs): what a start reads, fetched in one stream by the service worker.
+  [ -f "${IMAGE_FILE%.erofs}.fast.pack" ] && put "${IMAGE_FILE%.erofs}.fast.pack" "${name%.erofs}.fast.pack"   # the fast page's own, smaller pack (make-pack.mjs --fast)
   [ -f "${IMAGE_FILE%.erofs}.more.pack" ] && put "${IMAGE_FILE%.erofs}.more.pack" "${name%.erofs}.more.pack"
   [ -f "${IMAGE_FILE%.erofs}.pack" ] && put "${IMAGE_FILE%.erofs}.pack" "${name%.erofs}.pack" || echo "NOTE: no boot pack beside the image; starts will be slower (node tools/make-pack.mjs)"
 fi

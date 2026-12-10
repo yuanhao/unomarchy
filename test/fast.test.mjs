@@ -1,0 +1,80 @@
+// The page-drawn shell (fast.html) end to end, in a headless browser: start, a terminal and typing,
+// Omarchy's menu (rows, search, navigation), the app grid, a prompt asked by a script, the keybindings
+// list, a theme change, window keys, and what the machine is told when it asks hyprctl.
+// Run: node test/fast.test.mjs   (IMG=other.erofs picks an image)
+import { chromium } from "playwright";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url)), PORT = process.env.PORT || "8796", IMG = process.env.IMG || "arch.erofs";
+const srv = spawn(process.execPath, [ROOT + "serve.mjs"], { env: { ...process.env, PORT, NO_RELAY: "1" }, stdio: ["ignore", "ignore", "inherit"] });
+await new Promise((r) => setTimeout(r, 1200));
+const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+let failed = 0; const check = (name, ok, detail = "") => { if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? "  (" + detail + ")" : ""}`); };
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); const errors = []; page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
+const sleep = (ms) => page.waitForTimeout(ms), sh = (c, ms = 120000) => page.evaluate(([c, ms]) => window.sh(c, ms), [c, ms]).then((x) => x.trim());
+const wait = (fn, arg, ms = 60000) => page.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
+const rows = () => page.evaluate(() => window.menu.state.rows.map((r) => r.label));
+const pick = async (label) => { const i = (await rows()).indexOf(label); if (i < 0) return false; await page.evaluate((i) => { const S = window.menu.state; S.sel = i; S.cursorActive = true; }, i); await page.keyboard.press("Enter"); await sleep(250); return true; };
+const windows = () => page.evaluate(() => window.tiler.windows().length);
+try {
+  let t = Date.now(); await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0`);
+  await wait(() => window.bootErr || window.readyMs, null, 180000); const err = await page.evaluate(() => window.bootErr || "");
+  check("starts", !err, err || `ready ${(await page.evaluate(() => window.readyMs / 1000)).toFixed(1)} s after the page opened`); if (err) throw new Error("no start");
+  check("no compositor and no Omarchy shell run in the machine", (await sh("pgrep -c 'Hyprland|quickshell' || true")) === "0");
+
+  t = Date.now(); await page.keyboard.press("Alt+Enter"); check("SUPER+RETURN opens a terminal", await wait(() => window.tiler.windows().length === 1), `${Date.now() - t} ms`);
+  await sleep(2500); await page.keyboard.type("touch /tmp/typed-ok"); await page.keyboard.press("Enter"); await sleep(1200);   // no shifted characters: the test driver sends those without Shift
+  check("typing reaches the terminal", (await sh("ls /tmp/typed-ok")) === "/tmp/typed-ok");
+  check("the machine sees the window through hyprctl", /"class": "foot"/.test(await sh("hyprctl clients -j")) && (await sh("hyprctl activewindow -j | jq -r .class")) === "foot");
+
+  t = Date.now(); await page.keyboard.press("Alt+Space"); const opened = await wait(() => window.menu.opened, null, 5000), ms = Date.now() - t;
+  check("SUPER+SPACE opens Omarchy's menu", opened && (await rows()).join(",") === "Apps,Appearance,Trigger,Setup,Install,Remove,Update,Learn,System", `${ms} ms; ${(await rows()).join(", ")}`);
+  await wait(() => window.menu.state.guardRuns >= 1, null, 120000);
+  const timing = await page.evaluate(async () => { const out = []; for (const ch of ["s", "e", "t"]) { const t = performance.now(); dispatchEvent(new KeyboardEvent("keydown", { key: ch, code: "Key" + ch.toUpperCase(), bubbles: true })); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => requestAnimationFrame(r)); out.push(Math.round(performance.now() - t)); } return out; });
+  const found = await page.evaluate(() => window.menu.state.rows.slice(0, 4).map((r) => r.label + (r.detail ? " [" + r.detail + "]" : "")));
+  check("a search lists what Omarchy's own code ranks first", found[0] === "Setup" && found[1] === "Set one [Trigger › Reminder]", `${found.join(" | ")}; per key ${timing.join(", ")} ms`);
+  await page.keyboard.press("Escape"); await sleep(150); await pick("Appearance"); check("a submenu opens and Backspace goes back", (await rows()).includes("Theme") && (await page.keyboard.press("Backspace"), await sleep(150), (await rows())[0] === "Apps"));
+  await page.keyboard.press("Escape"); check("Escape closes it", !(await page.evaluate(() => window.menu.opened)));
+
+  await wait(() => window.mark.icons, null, 120000);
+  t = Date.now(); await page.keyboard.press("Alt+Meta+Space"); const grid = await wait(() => window.grid.opened && window.grid.state.apps.length > 0, null, 5000);
+  const apps = await page.evaluate(() => window.grid.state.apps.map((a) => a.name));
+  check("SUPER+ALT+SPACE opens the app grid", grid && apps.includes("Chromium") && !apps.includes("Foot Server"), `${Date.now() - t} ms; ${apps.length} apps`);
+  await page.keyboard.type("chro"); await sleep(150); check("the grid's search ranks by Omarchy's own code", (await page.evaluate(() => window.grid.state.apps[0]?.name)) === "Chromium");
+  await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+
+  await page.evaluate(() => window.detach("omarchy-menu-select 'Pick one' alpha beta gamma > /tmp/sel.out 2>&1")); await wait(() => window.menu.opened && window.menu.state.mode === "select", null, 20000);
+  await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter"); await sleep(1500); check("a script's own prompt (omarchy-menu-select) is asked and answered", (await sh("cat /tmp/sel.out")) === "beta");
+
+  await page.keyboard.press("Alt+k"); await wait(() => window.menu.state.mode === "keybindings" && window.menu.state.rows.length > 50, null, 30000);
+  const kb = await page.evaluate(() => window.menu.state.rows.length); check("SUPER+K lists the keybindings from Omarchy's own script", kb > 100, `${kb} rows`); await page.keyboard.press("Escape");
+
+  const before = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--background"));
+  await page.keyboard.press("Alt+Space"); await sleep(150); await pick("Appearance"); await pick("Theme"); const picker = await wait(() => window.picker.opened && window.picker.state.rows.length > 5, null, 60000);
+  await page.keyboard.type("gruvbox"); await sleep(300); t = Date.now(); await page.keyboard.press("Enter");
+  const themed = await wait((b) => getComputedStyle(document.documentElement).getPropertyValue("--background") !== b, before, 120000);
+  check("Appearance > Theme changes the theme with omarchy-theme-set", picker && themed && (await sh("cat ~/.local/state/omarchy/current/theme.name")) === "gruvbox", `page recoloured after ${Date.now() - t} ms`);
+
+  await sleep(3000); await page.keyboard.press("Alt+Enter"); await wait(() => window.tiler.windows().length === 2); await page.keyboard.press("Alt+Digit2"); await sleep(200);
+  check("SUPER+2 goes to workspace 2", (await page.evaluate(() => window.tiler.workspace())) === 2 && (await sh("hyprctl activeworkspace -j | jq .id")) === "2"); await page.keyboard.press("Alt+Digit1"); await sleep(200);
+  await sh("hyprctl dispatch 'hl.dsp.focus({ workspace = 3 })'"); check("a script moves the desktop with hyprctl dispatch", (await page.evaluate(() => window.tiler.workspace())) === 3); await sh("hyprctl dispatch workspace 1");
+  // Sizes: the numbers are Hyprland's own in this image (measured with hyprctl clients, 1440x900).
+  const geo = () => page.evaluate(() => window.tiler.windows().filter((w) => w.ws === 1).map((w) => { const r = window.tiler.frame(w.key).getBoundingClientRect(); return [r.x + 2, r.y + 2, r.width - 4, r.height - 4].join(","); }).sort().join(" | "));
+  await sleep(600); check("two windows tile where Hyprland puts them", (await geo()) === "12,42,701,846 | 727,42,701,846", await geo());
+  await page.keyboard.press("Alt+Equal"); await sleep(500); const g1 = await geo(); await page.keyboard.press("Alt+ArrowLeft"); await sleep(200); await page.keyboard.press("Alt+Minus"); await page.keyboard.press("Alt+Minus"); await sleep(500);
+  check("SUPER+= and SUPER+- move the split by 100 px, whichever window has the focus", g1 === "12,42,801,846 | 827,42,601,846" && (await geo()) === "12,42,601,846 | 627,42,801,846", `${g1} then ${await geo()}`);
+  await page.mouse.move(620, 300); await sleep(150); const cur = await page.evaluate(() => document.getElementById("desktop").style.cursor); await page.mouse.down(); await page.mouse.move(720, 300, { steps: 8 }); await page.mouse.up(); await sleep(500);
+  check("the border between two windows drags", cur === "ew-resize" && (await geo()) === "12,42,701,846 | 727,42,701,846", `${cur}; ${await geo()}`);
+  await page.keyboard.down("Alt"); await page.mouse.move(900, 400); await page.mouse.down({ button: "right" }); await page.mouse.move(840, 400, { steps: 6 }); await page.mouse.up({ button: "right" }); await page.keyboard.up("Alt"); await sleep(500);
+  check("SUPER + right button resizes from inside a window", (await geo()) === "12,42,641,846 | 667,42,761,846", await geo());
+  await sh("omarchy-toggle-animations off"); await sleep(900); const off = await page.evaluate(() => document.body.classList.contains("noanim")); await sh("omarchy-toggle-animations on"); await sleep(900);
+  check("Omarchy's animation toggle turns the page's animations off and on", off && !(await page.evaluate(() => document.body.classList.contains("noanim"))) && (await sh("omarchy-hyprland-animations-off && echo off || echo on")) === "on");
+  await page.keyboard.press("Alt+w"); check("SUPER+W closes a window", await wait(() => window.tiler.windows().length === 1, null, 15000));
+  await page.keyboard.press("Control+Alt+b"); await wait(() => window.bt.opened && /BlueZ|No devices|cannot share|no Bluetooth|did not start|Enter connects/.test(window.bt.state.status), null, 60000); const bts = await page.evaluate(() => window.bt.state.status); await page.keyboard.press("Escape");
+  check("SUPER+CTRL+B opens the Bluetooth panel, which says what it can do here", /BlueZ is not installed|No devices yet|Enter connects|cannot share Bluetooth|no Bluetooth adapter/.test(bts), bts.slice(0, 90));
+  const unknown = await page.evaluate(() => window.hyprUnknown || []); check("nothing asked hyprctl for something the page does not answer", unknown.length === 0, unknown.join("; ").slice(0, 200));
+  check("no page errors", errors.length === 0, errors.join("; "));
+} catch (e) { check("the run finished", false, String(e).slice(0, 300)); }
+await page.screenshot({ path: ROOT + "test/last-fast.png" }).catch(() => {});
+await browser.close(); srv.kill(); console.log(failed ? `\n${failed} failed` : "\nall passed"); process.exit(failed ? 1 : 0);

@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>unomarchy · fast</title>
+<!-- The page-drawn shell. The machine is the same Arch + Omarchy image as index.html, but no compositor
+     and no Omarchy shell run in it: this page places the windows (fast-wm.mjs, over unkernel's wland),
+     and draws the bar and Omarchy's menu (fast-menu.mjs) from Omarchy's own files, read from the machine.
+     It is Omarchy's look and Omarchy's commands on a window manager and a shell that are not Omarchy's. -->
+<style>
+  :root { --background: #1a1b26; --foreground: #a9b1d6; --accent: #7aa2f7; --bar: 30px; --ui: "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, Menlo, monospace; --text: 14px; }
+  html, body { margin: 0; height: 100%; background: var(--background) center / cover no-repeat; color: var(--foreground); font: var(--text) var(--ui); overflow: hidden; }
+  #bar { position: absolute; inset: 0 0 auto 0; height: var(--bar); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 10px; user-select: none; z-index: 5; }
+  #bar .l { display: flex; align-items: center; gap: 4px; } #bar .r { justify-self: end; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  #logo { font: 1.15em "omarchy"; cursor: pointer; padding: 0 8px 0 2px; } #logo:hover { color: var(--accent); }
+  #ws button { font: inherit; color: var(--foreground); opacity: .45; background: none; border: 0; width: 24px; height: 22px; cursor: pointer; padding: 0; }
+  #ws button.occ { opacity: 1; } #ws button.cur { opacity: 1; color: var(--accent); }
+  #clock { cursor: default; }
+  #desktop { position: absolute; left: 0; top: var(--bar); }
+  body.full #bar { display: none; } body.full #desktop { top: 0; }
+  .tile { position: absolute; box-sizing: border-box; border: 2px solid color-mix(in srgb, var(--foreground) 35%, transparent); background: var(--background); overflow: hidden;
+    transition: left .3s cubic-bezier(.23,1,.32,1), top .3s cubic-bezier(.23,1,.32,1), width .3s cubic-bezier(.23,1,.32,1), height .3s cubic-bezier(.23,1,.32,1), border-color .43s cubic-bezier(.23,1,.32,1); }
+  .tile.active { border-color: var(--accent); } .tile.full { border-width: 0; z-index: 4; } .tile.floating { z-index: 3; box-shadow: 0 8px 30px #0008; }
+  .tile.in { animation: popin .33s cubic-bezier(.23,1,.32,1); } .tile.out { animation: popout .12s linear forwards; }
+  @keyframes popin { from { transform: scale(.87); opacity: 0; } } @keyframes popout { to { transform: scale(.87); opacity: 0; } }
+  body.noanim .tile { transition: none; animation: none; }
+  #desktop.dragging .tile { transition: border-color .43s cubic-bezier(.23,1,.32,1); }   /* a drag moves windows at once, as Hyprland does */
+  /* Omarchy's menu: the sizes are Menu.qml's, set by fast-menu.mjs as --m-* */
+  #menu { position: absolute; inset: 0; display: none; z-index: 9; background: color-mix(in srgb, var(--background) 50%, transparent); }
+  #menu.open { display: block; }
+  #menu .card { position: absolute; left: 50%; transform: translateX(-50%); box-sizing: border-box; border: var(--m-border) solid var(--foreground); padding: var(--m-margin); background: var(--background); overflow: hidden; user-select: none; }
+  #menu .head { height: var(--m-header); display: flex; align-items: center; margin-bottom: var(--m-spacing); font-size: var(--m-f-heading); }
+  #menu .back { font: inherit; color: color-mix(in srgb, var(--foreground) 55%, transparent); background: none; border: 0; padding: 0 var(--m-back-gap) 0 0; cursor: pointer; } #menu .back:hover { color: var(--accent); }
+  #menu .input { flex: 1; min-width: 0; white-space: pre; overflow: hidden; text-overflow: ellipsis; } #menu .ph { opacity: .58; }
+  #menu .rows { position: relative; overflow: hidden; }
+  #menu .scroll { position: relative; height: 100%; overflow-y: auto; scrollbar-width: none; } #menu .scroll::-webkit-scrollbar { display: none; }
+  #menu .row { position: relative; display: flex; align-items: center; box-sizing: border-box; cursor: pointer; }
+  #menu .row.off { opacity: .4; cursor: default; }
+  #menu .row.cur { background: color-mix(in srgb, var(--foreground) 8%, transparent); }
+  #menu .ic { flex: none; width: var(--m-icon-w); margin-left: var(--m-icon-l); text-align: center; font-size: var(--m-f-icon); line-height: 1; }
+  #menu .ic img { width: var(--m-f-icon); height: var(--m-f-icon); object-fit: contain; display: block; margin: 0 auto; }
+  #menu .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--m-col-gap); margin: 0 var(--m-label-l); }
+  #menu .row.noicon .col { margin-left: var(--m-noicon-l); }
+  #menu .lb { font-size: var(--m-f-heading); font-weight: 500; line-height: 1.32; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #menu .dt { font-size: var(--m-f-small); line-height: 1.32; opacity: .52; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #menu .row.snap .dt { opacity: .85; }
+  #menu .tr { flex: none; width: var(--m-trail-w); margin-right: var(--m-icon-l); font-size: var(--m-f-heading); opacity: .36; }
+  #menu .row.det .ic, #menu .row.det .tr { transform: translateY(calc((var(--m-f-small) * -1.32 - var(--m-col-gap)) / 2)); }
+  #menu .row.cur .lb, #menu .row.cur .ic, #menu .row.cur .tr { color: var(--accent); }
+  #menu .divider { display: flex; align-items: center; padding: 0 var(--m-div-inset); } #menu .divider::before { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--foreground) 20%, transparent); }
+  #menu .fade { position: absolute; left: 0; right: 0; height: var(--m-fade); pointer-events: none; opacity: 0; } #menu .fade.top { top: 0; background: linear-gradient(var(--background), transparent); } #menu .fade.bot { bottom: 0; background: linear-gradient(transparent, var(--background)); }
+  #menu .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; pointer-events: none; }
+  #menu .empty .g { font-size: var(--m-f-display); color: var(--accent); opacity: .8; } #menu .empty .m { font-size: var(--m-f-title); opacity: .7; }
+  /* Omarchy's app grid: the sizes are AppGrid.qml's, set by fast-apps.mjs as --g-* */
+  #appgrid { position: absolute; inset: 0; display: none; z-index: 9; background: color-mix(in srgb, var(--background) 50%, transparent); } #appgrid.open { display: block; }
+  #appgrid .card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box; border: var(--g-border) solid var(--foreground); padding: var(--g-margin); background: var(--background); overflow: hidden; user-select: none; }
+  #appgrid .inner { margin: 0 auto; height: 100%; display: flex; flex-direction: column; gap: var(--g-header-gap); }
+  #appgrid .head { flex: none; height: var(--g-header); margin: 0 var(--g-gutter); padding: 0 var(--g-pad-x); display: flex; align-items: center; background: color-mix(in srgb, var(--foreground) 6%, transparent); font-size: var(--g-f-heading); white-space: pre; overflow: hidden; }
+  #appgrid .ph { opacity: .58; }
+  #appgrid .gridbox { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; } #appgrid .gridbox::-webkit-scrollbar { display: none; }
+  #appgrid .grid { display: grid; }
+  #appgrid .cell { position: relative; width: var(--g-cell-w); height: var(--g-cell-h); box-sizing: border-box; padding-top: var(--g-pad); display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+  #appgrid .icon { flex: none; width: var(--g-icon); height: var(--g-icon); object-fit: contain; }
+  #appgrid .label { margin-top: var(--g-md); width: calc(var(--g-cell-w) - (var(--g-gutter) + var(--g-md)) * 2); font-size: var(--g-f-body); line-height: calc(var(--g-label-h) / 2); text-align: center; }
+  #appgrid .label span { display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; max-width: 100%; vertical-align: top; padding: var(--g-xs) var(--g-md); margin: calc(var(--g-xs) * -1) calc(var(--g-md) * -1); }
+  #appgrid .cell.cur .label span { color: var(--accent); background: color-mix(in srgb, var(--foreground) 8%, transparent); }
+  #appgrid .ver { margin-top: calc(var(--g-xs) * 2); font-size: var(--g-f-caption); opacity: .58; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 90%; visibility: hidden; } #appgrid .cell.cur .ver { visibility: visible; }
+  #appgrid .none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: .7; font-size: var(--g-f-title); pointer-events: none; }
+  /* The theme and background picker: this page's own strip of previews */
+  #picker { position: absolute; inset: 0; display: none; z-index: 9; background: color-mix(in srgb, var(--background) 50%, transparent); flex-direction: column; align-items: center; justify-content: center; gap: 18px; user-select: none; } #picker.open { display: flex; }
+  #picker .strip { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: min(52vh, 46vw); overflow: hidden; }
+  #picker .pic { flex: none; height: 62%; aspect-ratio: 3 / 8; background: var(--background) center / cover no-repeat; border: 2px solid color-mix(in srgb, var(--foreground) 35%, transparent); box-sizing: border-box; cursor: pointer; opacity: .75; }
+  #picker .pic.cur { height: 100%; aspect-ratio: 16 / 9; border-color: var(--foreground); opacity: 1; }
+  #picker .cap { font-size: 1.33em; background: var(--background); border: 2px solid var(--foreground); padding: 8px 18px; text-transform: capitalize; } #picker .hint { opacity: .55; text-transform: none; white-space: pre; }
+  /* Bluetooth: this page's own panel */
+  #bt { position: absolute; inset: 0; display: none; z-index: 9; background: color-mix(in srgb, var(--background) 50%, transparent); align-items: center; justify-content: center; user-select: none; } #bt.open { display: flex; }
+  #bt .card { width: 420px; background: var(--background); border: 2px solid var(--foreground); padding: 18px; } #bt .head { font-size: 1.33em; margin-bottom: 6px; } #bt .status { opacity: .65; min-height: 2.6em; }
+  #bt .row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 10px; cursor: pointer; } #bt .row.sel { background: color-mix(in srgb, var(--foreground) 8%, transparent); color: var(--accent); } #bt .detail { opacity: .55; }
+  #notes { position: absolute; top: calc(var(--bar) + 10px); right: 12px; width: min(360px, 80vw); display: flex; flex-direction: column; gap: 8px; z-index: 8; }
+  .note { background: var(--background); border: 2px solid var(--foreground); padding: 10px 14px; cursor: pointer; animation: notein .33s cubic-bezier(.23,1,.32,1); }
+  .note.crit { border-color: var(--red, #f7768e); } .note b { display: block; font-weight: 500; } .note div { margin-top: 3px; opacity: .7; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @keyframes notein { from { transform: translateX(30px); opacity: 0; } }
+  #toast { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--background); border: 1px solid var(--foreground); padding: 7px 14px; z-index: 10; display: none; max-width: 80vw; }
+  #boot { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2; opacity: .6; pointer-events: none; } body.ready #boot { display: none; }
+</style>
+<div id="bar"><div class="l"><span id="logo" title="Omarchy menu">&#xe900;</span><span id="ws"></span></div><div id="clock"></div><div class="r"><span id="st"></span></div></div>
+<div id="desktop"></div>
+<div id="boot">Starting Linux…</div>
+<div id="menu"></div>
+<div id="appgrid"></div>
+<div id="picker"></div>
+<div id="bt"></div>
+<div id="notes"></div>
+<div id="toast"></div>
+<script src="/config.js"></script>
+<script type="module" src="/fast.mjs"></script>

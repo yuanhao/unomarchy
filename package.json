@@ -9,7 +9,8 @@
     "start": "node serve.mjs"
   },
   "dependencies": {
-    "unkernel": "0.3.0-261208-e33fa0c"
+    "unkernel": "0.3.0-261208-e33fa0c",
+    "wland": "0.1.0-261125-0023837"
   },
   "devDependencies": {
     "@mercuryworkshop/wisp-js": "^0.5.4",

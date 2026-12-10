@@ -13,6 +13,26 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url)), IMG = process.argv[2
 const srv = spawn(process.execPath, [ROOT + "serve.mjs"], { env: { ...process.env, PORT }, stdio: ["ignore", "ignore", "inherit"] }); await new Promise((r) => setTimeout(r, 1200));
 const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 let ranges, moreRanges;
+// --fast: the pack of the page-drawn shell (fast.html), which reads far less: <image>.fast.pack, nothing else.
+if (process.argv.includes("--fast")) {
+  try { const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&sw=0&net=0`);
+    await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 300000 }); const err = await page.evaluate(() => window.bootErr); if (err) throw new Error(err);
+    await page.waitForFunction(() => window.mark.icons && window.mark.wallpaper, null, { timeout: 120000 });
+    await page.keyboard.press("Alt+Enter"); await page.waitForTimeout(5000);                                   // a terminal
+    await page.keyboard.press("Alt+Space"); await page.waitForTimeout(4000); await page.keyboard.press("Escape");      // the menu and its guards
+    await page.keyboard.press("Alt+Meta+Space"); await page.waitForTimeout(2000); await page.keyboard.press("Escape"); // the app grid
+    await page.keyboard.press("Alt+k"); await page.waitForTimeout(8000); await page.keyboard.press("Escape");          // the keybindings list
+    await page.evaluate(() => window.picker.open("themes")); await page.waitForTimeout(8000); await page.keyboard.press("Escape");
+    ranges = await (await fetch(`http://localhost:${PORT}/stats?order=1`)).json();
+  } finally { await browser.close(); srv.kill(); }
+  const seen = new Set(), list = []; for (const [a, b] of ranges) for (let c = Math.floor(a / CHUNK); c <= Math.floor(b / CHUNK); c++) if (!seen.has(c)) { seen.add(c); list.push(c); }
+  const out = ROOT + IMG.replace(/\.erofs$/, ".fast.pack"), fd = openSync(out + ".tmp", "w"), src = openSync(ROOT + IMG, "r");
+  const head = Buffer.alloc(16 + 4 * list.length); head.write("UNOPACK1", 0, "latin1"); head.writeUInt32LE(CHUNK, 8); head.writeUInt32LE(list.length, 12); list.forEach((c, i) => head.writeUInt32LE(c, 16 + 4 * i));
+  writeSync(fd, head); const buf = Buffer.alloc(CHUNK); for (const c of list) { buf.fill(0); readSync(src, buf, 0, CHUNK, c * CHUNK); writeSync(fd, buf); }
+  closeSync(fd); closeSync(src); renameSync(out + ".tmp", out); console.log(`${out.split("/").pop()}: ${list.length} chunks, ${(statSync(out).size / 1048576).toFixed(0)} MB (${ranges.length} range requests in the recorded start)`);
+  process.exit(0);
+}
 try { const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(`http://localhost:${PORT}/?image=${IMG}&sw=0&net=0`);
   await page.waitForFunction(() => window.bootErr || document.body.classList.contains("ready"), null, { timeout: 300000 });

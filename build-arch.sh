@@ -52,10 +52,18 @@ elif [ "$STAGE" -ge 3 ]; then
   [ "${BROWSER:-1}" = 0 ] || ch pacman -S --noconfirm --needed chromium 2>&1 | tail -2
   # What makes Omarchy's terminal look like Omarchy's (its bashrc uses them when they are there); from omarchy-base.packages.
   ch pacman -S --noconfirm --needed starship eza fzf zoxide bat fastfetch btop 2>&1 | tail -1 || true
+  # BlueZ: unkernel gives the machine a Bluetooth adapter whose radio is the browser's Web Bluetooth (fast-bt.mjs).
+  ch pacman -S --noconfirm --needed bluez bluez-utils 2>&1 | tail -1 || true
   # What Omarchy's shell starts and expects from its installer's package list (omarchy-base.packages).
   # Without python-gobject two of its helpers crash and are restarted every five seconds, which was half
   # of all the processor work in this machine; without qt6-imageformats the wallpaper (webp) is not drawn.
   ch pacman -S --noconfirm --needed python-gobject qt6-imageformats 2>&1 | tail -1
+  # The Wayland relay of unkernel's page-side compositor (wland), for the page-drawn shell (fast.html):
+  # with it an app's window is drawn by the page, with no compositor in the machine. unkernel ships it
+  # in its Debian image only, so it is taken from there (tools/fetch-base.mjs -> debian-base.erofs).
+  if [ -f /w/debian-base.erofs ] && dump.erofs --cat --path=/usr/lib/kw/wlandr /w/debian-base.erofs > /tmp/wlandr 2>/dev/null && [ -s /tmp/wlandr ]; then
+    install -D -m 755 /tmp/wlandr $R/usr/lib/kw/wlandr && echo "wland relay: $(stat -c %s /tmp/wlandr) bytes"
+  else echo "WARNING: no wland relay (debian-base.erofs missing or unreadable); fast.html will not open windows"; fi
   # unomarchy's own patches to the image's copy of Omarchy (patches/*.patch, each says why). One that
   # no longer applies, after an Omarchy update, is left out with a warning: the image is then stock there.
   for p in /w/patches/*.patch; do [ -e "$p" ] || continue
