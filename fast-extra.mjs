@@ -74,7 +74,12 @@ export function createDock({ el, host }) {
       b.onclick = () => { if (it.wins.length) host.focus(it.wins[0].key); else if (it.a.id) host.launch(it.a.id, it.a.name); revealed = false; sync(); };
       b.oncontextmenu = (e) => { e.preventDefault(); openMenu(b, it); }; return b; }));
   }
-  const sync = () => { const occupied = host.occupied(); el.classList.toggle("glassy", occupied); el.classList.toggle("open", !host.fullscreen() && (!occupied || revealed || !!menu)); };
+  // A finger has no pointer to rest on the bottom edge: on a touch screen a small grip shows there while the dock is tucked,
+  // a touch on it (or on the edge) brings the dock up, and a touch anywhere else puts it back.
+  const sync = () => { const occupied = host.occupied(); el.classList.toggle("glassy", occupied); el.classList.toggle("open", !host.fullscreen() && (!occupied || revealed || !!menu)); document.body.classList.toggle("occupied", occupied); document.body.classList.toggle("dockup", el.classList.contains("open")); };
+  const touchy = () => matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0; document.body.classList.toggle("touch", touchy());
+  addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") return; document.body.classList.add("touch"); const grip = e.target.id === "dockgrip" || e.clientY >= innerHeight - 14;
+    if (grip && !revealed) { e.preventDefault(); e.stopPropagation(); clearTimeout(hideTimer); revealed = true; draw(); sync(); } else if (revealed && !el.contains(e.target) && !menu?.contains(e.target)) { revealed = false; sync(); } }, true);
   addEventListener("pointermove", (e) => { if (e.buttons) return; if (e.clientY >= innerHeight - 3) { clearTimeout(hideTimer); if (!revealed) { revealed = true; sync(); } } else if (revealed && !el.contains(e.target) && !menu) { clearTimeout(hideTimer); hideTimer = setTimeout(() => { revealed = false; sync(); }, 350); } }, true);
   addEventListener("pointerdown", (e) => { if (menu && !menu.contains(e.target)) { closeMenu(); sync(); } }, true);
   el.addEventListener("pointerenter", () => clearTimeout(hideTimer)); el.addEventListener("pointerleave", () => { if (!menu) hideTimer = setTimeout(() => { revealed = false; sync(); }, 350); });

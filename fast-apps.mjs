@@ -14,9 +14,11 @@ export function createAppGrid({ el, search: A, host }) {
     "f-body": font(1), "f-caption": font(0.833), "f-heading": font(1.333), "f-title": font(1.167), "label-h": Z.labelH, "pad-x": sp(10) })) el.style.setProperty("--g-" + k, v + "px");
   let columns = 7;
   function layout() {
-    const W = el.clientWidth, H = el.clientHeight, cardW = Math.min(W - Z.screen * 2, 7 * Z.cellW + Z.inset * 2); columns = Math.max(1, Math.floor((cardW - Z.inset * 2) / Z.cellW));
-    const cardH = Math.min(H - Z.screen * 2, Z.inset * 2 + Z.header + Z.headerGap + 4 * Z.cellH);
-    Object.assign(card.style, { width: cardW + "px", height: cardH + "px" }); $(".inner").style.width = columns * Z.cellW + "px"; grid.style.gridTemplateColumns = `repeat(${columns}, ${Z.cellW}px)`;
+    // A small screen keeps a thin margin, and a narrow one narrows the cells so three apps still sit in a row.
+    const W = el.clientWidth, H = el.clientHeight, mx = W < 700 ? sp(6) : Z.screen, my = H < 600 ? sp(6) : Z.screen, cardW = Math.min(W - mx * 2, 7 * Z.cellW + Z.inset * 2), room = cardW - Z.inset * 2; columns = Math.max(1, Math.floor(room / Z.cellW));
+    let cw = Z.cellW; if (columns < 3) { columns = 3; cw = Math.max(Z.icon + Z.md * 2, Math.floor(room / 3)); if (cw * 3 > room) columns = Math.max(1, Math.floor(room / cw)); } el.style.setProperty("--g-cell-w", cw + "px");
+    const cardH = Math.min(H - my * 2, Z.inset * 2 + Z.header + Z.headerGap + 4 * Z.cellH);
+    Object.assign(card.style, { width: cardW + "px", height: cardH + "px" }); $(".inner").style.width = columns * cw + "px"; grid.style.gridTemplateColumns = `repeat(${columns}, ${cw}px)`;
   }
   function paint() { for (const c of grid.children) c.classList.toggle("cur", +c.dataset.i === S.sel); const v = grid.querySelector(".cur .ver"); if (v) v.textContent = host.version(S.apps[S.sel]?.id) || ""; }
   function reveal() { const c = grid.children[S.sel]; if (!c) return; const top = c.offsetTop, bot = top + c.offsetHeight; if (top < box.scrollTop) box.scrollTop = top; else if (bot > box.scrollTop + box.clientHeight) box.scrollTop = bot - box.clientHeight; }

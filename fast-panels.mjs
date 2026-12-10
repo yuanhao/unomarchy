@@ -104,11 +104,15 @@ export function createPanels({ root, host }) {
   const el = root, tip = h("div", "tip"); document.body.append(tip);
   const S = { id: null, anchor: null, timers: [], onKey: null }; const P = `${host.OM}/shell/plugins/`;
   const libs = {}; const need = async (name, files, make) => (libs[name] ||= (async () => { const r = await host.readText(files.map((f) => P + f)); return make(...files.map((f) => r[P + f])); })());
-  const W = (units) => { el.style.width = Math.min(Math.round(units * host.textPx() / 12), innerWidth - 2 * Math.round(4 * host.textPx() / 12)) + "px"; }; const tr = host.tr, every = (ms, fn) => { const t = setInterval(() => { if (S.id) fn(); }, ms); S.timers.push(t); };
-  const place = () => { if (!S.anchor) return; const a = S.anchor.getBoundingClientRect(), w = el.offsetWidth, c = (a.left + a.right) / 2; const g = Math.round(4 * host.textPx() / 12); el.style.left = Math.round(Math.max(g, Math.min(innerWidth - g - w, c - w / 2))) + "px"; };
+  const W = (units) => { el.style.width = Math.round(units * host.textPx() / 12) + "px"; }; const tr = host.tr, every = (ms, fn) => { const t = setInterval(() => { if (S.id) fn(); }, ms); S.timers.push(t); };
+  // A screen narrower than the panel shrinks the whole panel to fit (the panel keeps Omarchy's proportions), and a zoomed element's own left and top are zoomed with it.
+  const place = () => { if (!S.id) return; const g = Math.round(4 * host.textPx() / 12), full = el.offsetWidth, top = document.getElementById("bar").offsetHeight + g, z = Math.min(1, (innerWidth - 2 * g) / full, (innerHeight - top - g) / el.offsetHeight); el.style.zoom = z < 1 ? String(z) : ""; const w = full * z, a = S.anchor?.getBoundingClientRect(), c = a ? (a.left + a.right) / 2 : innerWidth / 2;
+    el.style.left = Math.round(Math.max(g, Math.min(innerWidth - g - w, c - w / 2)) / z) + "px"; el.style.top = z < 1 ? Math.round((document.getElementById("bar").offsetHeight + g) / z) + "px" : ""; };
   const close = () => { if (!S.id) return; S.timers.forEach(clearInterval); S.timers = []; S.anchor?.classList.remove("on"); S.id = S.anchor = S.onKey = null; el.classList.remove("open"); el.replaceChildren(); host.restoreFocus?.(); };
-  const open = async (id, anchor, o = {}) => { const same = S.id === id; close(); if (same && o.toggle) return; const build = BUILD[id]; if (!build) return false;
-    S.id = id; S.anchor = anchor; anchor?.classList.add("on"); el.className = ""; el.style.width = ""; host.takeFocus?.();
+  // One panel is built at a time: a second open waits for the first to finish drawing, so two never end up in the same box.
+  let building = Promise.resolve(); const open = (id, anchor, o = {}) => (building = building.then(() => open1(id, anchor, o), () => open1(id, anchor, o)));
+  const open1 = async (id, anchor, o = {}) => { const same = S.id === id; close(); if (same && o.toggle) return; const build = BUILD[id]; if (!build) return false;
+    S.id = id; S.anchor = anchor; anchor?.classList.add("on"); el.className = ""; el.style.width = ""; el.style.zoom = ""; el.style.top = ""; host.takeFocus?.();
     try { await build(o); } catch (e) { close(); host.toast(String(e?.message || e)); return; } if (S.id !== id) return; el.classList.add("open"); place(); };
   addEventListener("pointerdown", (e) => { if (S.id && !el.contains(e.target) && !(S.anchor && S.anchor.contains(e.target))) close(); }, true);
   addEventListener("resize", place);

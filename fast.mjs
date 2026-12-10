@@ -32,9 +32,9 @@ const qtDate = (d, f) => { const ap = /AP|ap/.test(f.replace(/'[^']*'/g, "")), L
     yyyy: d.getFullYear(), yy: two(d.getFullYear() % 100), HH: two(d.getHours()), H: d.getHours(), hh: two(ap ? h12 : d.getHours()), h: ap ? h12 : d.getHours(), mm: two(d.getMinutes()), m: d.getMinutes(), ss: two(d.getSeconds()), s: d.getSeconds(), ww: two(isoWeek(d)), AP: d.getHours() < 12 ? "AM" : "PM", ap: d.getHours() < 12 ? "am" : "pm" }[t])); };
 let clockFormat = store.get("clock", "dddd HH:mm"), clockRing = ["dddd HH:mm", "d MMMM 'W'ww yyyy"];
 // A narrow screen cannot hold Omarchy's bar as it is: the three groups would run into each other. fitBar gives up the least
-// needed first, step by step, until they clear: the start-up text and the long clock, the widgets by the clock, the empty workspaces.
+// needed first, step by step, until they clear: the start-up text and the long clock, the widgets by the clock, the empty workspaces, then every workspace but the one shown.
 let barStep = 0, barWatch = null; const barClash = () => { const r = (q) => { let left = Infinity, right = -Infinity; for (const n of document.querySelectorAll(`#bar ${q} button`)) { const b = n.getBoundingClientRect(); if (b.width) { left = Math.min(left, b.left); right = Math.max(right, b.right); } } return { left, right }; }, l = r(".l"), c = r(".c"), e = r(".r"); return l.right + 6 > c.left || c.right + 6 > e.left; };
-const fitBar = () => { const bar = $("bar"); for (barStep = 0; ; barStep++) { bar.className = barStep ? "n" + barStep : ""; drawClock(); if (barStep >= 3 || !barClash()) break; } barWatch?.takeRecords(); };
+const fitBar = () => { const bar = $("bar"); for (barStep = 0; ; barStep++) { bar.className = barStep ? "n" + barStep : ""; drawClock(); if (barStep >= 4 || !barClash()) break; } barWatch?.takeRecords(); };
 const drawClock = () => { const t = qtDate(new Date(), barStep ? "HH:mm" : clockFormat); if ($("clock").textContent !== t) $("clock").textContent = t; };
 const tick = () => { const before = $("clock").textContent.length; drawClock(); if ($("clock").textContent.length !== before) fitBar(); }; tick(); setInterval(tick, 1000);
 addEventListener("resize", () => fitBar()); barWatch = new MutationObserver(() => fitBar()); barWatch.observe($("bar"), { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
