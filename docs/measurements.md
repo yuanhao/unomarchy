@@ -53,3 +53,15 @@ one by one over the internet that was a long wait, so it is a second pack (`<ima
 page downloads in the background once the desktop is up; after it has arrived, opening the browser
 downloads nothing. The window itself takes 20 to 40 s to appear: that is the emulated processor
 starting Chromium, not the network.
+
+## Agents inside (2026-12-10, local relay)
+
+Installed from inside the machine with Omarchy's own packages, then started with `--version`:
+Claude Code 2.1.341, opencode 2.5.1 (28 s to install), Codex 0.175.0 (466 MB installed). The machine
+has about 1 GB of room for installed software: opencode and Codex together did not fit, each alone
+did. No agent was logged in or used for a conversation here; yoyo asks for its key on first run.
+
+## Tried, no gain
+
+Starting with the caches of an earlier start (Qt, Mesa shaders) in the home: 13.6 s, 18.8 s and
+13.8 s against 13 to 15 s without. Not worth baking into the image.
