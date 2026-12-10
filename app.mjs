@@ -79,6 +79,7 @@ async function main() {
       commands: { "clip-page": async (c) => { const parts = []; let n = 0; for await (const ch of c.stdin) { n += ch.length; if (n < 1e6) parts.push(ch); } const text = await new Blob(parts).text(); if (text) window.copiedOut?.(text); return 0; } },
       ...(keep ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
       ...(relay ? { net: { kind: "net", backend: { kind: "wisp", servers: new URL(relay, location.href.replace(/^http/, "ws")).href } } } : {}),
+      ...(q.has("profile") ? { profile: { insns: +q.get("profile") || 1000000 } } : {}),   // unkernel's guest profiler, for tools/bench.mjs
       display: { width: W, height: H }, memoryMiB: +(q.get("mem") || 2048), cpus: +(q.get("cpus") || Math.min(4, navigator.hardwareConcurrency || 2)),
     });
   } catch (e) { return fail("The machine did not start", String(e?.message || e)); }

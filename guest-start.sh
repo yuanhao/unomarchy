@@ -88,6 +88,39 @@ export WAYLAND_DISPLAY=wayland-1 HYPRLAND_INSTANCE_SIGNATURE=$(ls -t $XDG_RUNTIM
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus; (dbus-daemon --session --address=$DBUS_SESSION_BUS_ADDRESS --fork >/tmp/dbus.log 2>&1)
 env | grep -E '^(OMARCHY_PATH|PATH|XDG_RUNTIME_DIR|WAYLAND_DISPLAY|HYPRLAND_INSTANCE_SIGNATURE|DBUS_SESSION_BUS_ADDRESS|QT_QPA_PLATFORM|LANG)=' | sed 's/^/export /' > ~/.desktop-env
 (nohup quickshell -n -p $OMARCHY_PATH/shell >/tmp/qs.log 2>&1 &)
+# One terminal server. A new terminal is then a window of a program that is already running, with its
+# fonts loaded (0.1 to 0.2 s here), instead of a new program (0.6 to 1 s). `foot` goes to the server
+# unless an option asks for something only a new foot can do, or the server is gone.
+cat > ~/.unomarchy-bin/foot <<'EOX'
+#!/bin/sh
+for a in "$@"; do case "$a" in -e|--) break ;; -s|--server*|-c|--config*|-C|--check-config|-f|--font*|-p|--print-pid*|-v|--version|-h|--help) exec /usr/bin/foot "$@" ;; esac; done
+[ -S "$XDG_RUNTIME_DIR/foot-$WAYLAND_DISPLAY.sock" ] || exec /usr/bin/foot "$@"
+/usr/bin/footclient -E -a foot "$@"; rc=$?
+[ $rc -eq 220 ] && exec /usr/bin/foot "$@"   # 220: footclient could not reach the server
+exit $rc
+EOX
+chmod +x ~/.unomarchy-bin/foot
+# Omarchy's bar asks ImageMagick to sample the wallpaper behind it (omarchy-bar-text-color) at start
+# and whenever its widgets move, for instance when a window opens. Decoding the 5120x2880 wallpaper
+# takes 4 s of this processor each time, for the same answer. `magick` remembers what it wrote to
+# standard output for the same arguments and the same input file; anything else goes straight through.
+cat > ~/.unomarchy-bin/magick <<'EOX'
+#!/usr/bin/bash
+last=${!#}; in=""
+for a in "$@"; do f=${a%\[*\]}; [[ $a != -* && -f $f ]] && { in=$f; break; }; done
+[[ $# -gt 1 && $last == *:- && -n $in ]] || exec /usr/bin/magick "$@"
+dir=${XDG_CACHE_HOME:-$HOME/.cache}/unomarchy-magick; mkdir -p "$dir"
+key=$( { printf '%s\0' "$@"; stat -Lc '%s %Y' -- "$in"; } | md5sum ); out=$dir/${key%% *}
+if [[ ! -s $out ]]; then
+  # In its own session and without the caller's five-second limit: if the caller gives up, the
+  # answer is still there for the next time it asks.
+  MAGICK_TIME_LIMIT=120 setsid -w bash -c '/usr/bin/magick "$@" > "$0.$$" 2>/dev/null && mv -f "$0.$$" "$0" || rm -f "$0.$$"' "$out" "$@" </dev/null
+fi
+[[ -s $out ]] && exec cat "$out"
+exit 1
+EOX
+chmod +x ~/.unomarchy-bin/magick
+[ "${UNOMARCHY_FOOTSERVER:-1}" = 1 ] && (nohup /usr/bin/foot --server >/tmp/foot.log 2>&1 &)
 # Copy in the desktop reaches the visitor's clipboard: each new selection is handed to the page.
 (nohup wl-paste --type text --watch clip-page >/tmp/clip.log 2>&1 &)
 # yoyo reads this when started in ~/work: where it is and what it can drive.

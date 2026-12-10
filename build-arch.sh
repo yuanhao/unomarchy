@@ -52,6 +52,10 @@ elif [ "$STAGE" -ge 3 ]; then
   [ "${BROWSER:-1}" = 0 ] || ch pacman -S --noconfirm --needed chromium 2>&1 | tail -2
   # What makes Omarchy's terminal look like Omarchy's (its bashrc uses them when they are there); from omarchy-base.packages.
   ch pacman -S --noconfirm --needed starship eza fzf zoxide bat fastfetch btop 2>&1 | tail -1 || true
+  # What Omarchy's shell starts and expects from its installer's package list (omarchy-base.packages).
+  # Without python-gobject two of its helpers crash and are restarted every five seconds, which was half
+  # of all the processor work in this machine; without qt6-imageformats the wallpaper (webp) is not drawn.
+  ch pacman -S --noconfirm --needed python-gobject qt6-imageformats 2>&1 | tail -1
   # sway (a dependency of omarchy) asks for "a font" and pacman's default answer is this 320 MB CJK one,
   # even with Omarchy's own font installed first. Nothing here uses it.
   ch pacman -Rdd --noconfirm maplemono-nf-cn >/dev/null 2>&1 || true

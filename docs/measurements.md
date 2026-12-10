@@ -31,15 +31,70 @@ sizes, not as benchmarks.
 under 150 MB. Measured: 13 to 16 s, 24 to 34 s (two runs each) and 320 MB, and the requirements now carry the measured values.
 The Debian image is closer to the guesses (11 s locally, 227 MB) but is not Arch.
 
-## Responsiveness
+## Responsiveness (2026-12-10)
 
-The machine's processor is emulated (an interpreter and a JIT for aarch64 code), so what costs time
-is processor work, not drawing: graphics already run on the visitor's GPU through WebGL2.
-- Animations, blur and shadows off (the default; a switch turns them on): a terminal opens in 0.9 s
-  instead of 2.4 s.
-- The pointer on screen is the visitor's own, so it never waits for the machine.
-- For about 30 s after the desktop appears Omarchy's shell is still settling (35 to 100% of one
-  processor); after that the idle machine uses 4 to 8%.
+`node tools/bench.mjs` measures from the page's own input event to pixels on its canvas, in headless
+Chromium on the real GPU (an M2 Mac); `node tools/profile.mjs` says which programs did the work.
+
+| | Before | Now |
+| --- | ---: | ---: |
+| A key typed in the terminal reaches the screen | 33 to 46 ms | 33 to 46 ms (2 to 3 frames) |
+| A window dragged | 60 frames/s | 60 frames/s |
+| Workspace switch | 65 ms | 65 ms |
+| A terminal opens, first / later ones | 1150 / 715 ms | 910 / 450 ms |
+| The launcher opens, first / later | 1.6 s / 0.08 s | 1.5 s / 0.08 s |
+| A key typed in the launcher | 0.25 to 1.0 s | 0.25 to 1.0 s |
+| The browser opens (test suite) | 20 to 40 s | 13 s |
+| Work after the desktop appears | 25 G instructions, 30 s | 20 G, 15 s |
+| Idle | half of all work was two crashing helpers | under 1 M instructions/s |
+
+Drawing is not what costs time: graphics run on the visitor's GPU through WebGL2, the renderer never
+waited for the GPU (5 short waits a second), the page's thread had no long task, and Hyprland used a
+quarter of one processor with a terminal printing without pause. What costs time is processor work.
+
+**The processor.** Against the same programs on the same Mac (arm64 Linux in a VM):
+
+| | Native | In the tab | Slower by |
+| --- | ---: | ---: | ---: |
+| gzip, 32 MB | 0.60 s | 3.0 s | 5 |
+| sha256, 64 MB | 0.05 s | 0.38 s | 8 |
+| sort, 400 000 numbers | 0.05 s | 0.85 s | 16 |
+| jq, sum of 200 000 | 0.05 s | 1.5 s | 28 |
+| bash, 100 000 loop turns | 0.11 s | 3.2 s | 28 |
+| Python, 3 M loop turns | 0.20 s | 6.5 s | 33 |
+| `bash -c true`, 20 times | 0.01 s | 0.36 s | 36 |
+
+Tight loops are 5 times slower; interpreters (bash, Python, jq, and Qt's QML engine behaves the same)
+about 30 times, because every indirect jump and return leaves compiled code; a program that lives for
+milliseconds never reaches the compiler at all. unkernel's notes give the same figure from the other
+side (10 to 13 host cycles for each guest instruction on Perl) and list the designs its author
+measured and rejected. Omarchy is made of exactly this kind of code: its shell is QML and JavaScript,
+and nearly every action runs a chain of bash scripts. That is the ceiling, and it is an emulator
+design question, not a setting.
+
+**What was cut.**
+- The image lacked `python-gobject`, which Omarchy's installer brings. Two of the shell's helpers
+  (`screensaver.py`, `indicator.py`) crashed at import and were started again every five seconds:
+  48% of all instructions while the desktop was in use. With `qt6-imageformats` the wallpaper (webp)
+  is drawn too.
+- One terminal server (`foot --server`): a new terminal is a window of a running program.
+- `magick` remembers its answer for the same arguments and file. The bar samples the 5120x2880
+  wallpaper behind it at start and whenever its widgets move (a window opening), 4 s each time.
+- unkernel 0.3.0-261208: 6% on the Python loop, nothing else moved.
+- Animations, blur and shadows are off by default (a terminal opened in 2.4 s with them), and the
+  pointer on screen is the visitor's own, so it never waits for the machine.
+
+**What is left, and why.**
+- The launcher runs 366 shell checks at every open (which rows apply to this machine): 2.2 s on all
+  four processors. A key in it costs 115 M instructions of QML, more the more rows match.
+- Opening a terminal is five bash scripts before the terminal (20 to 40 ms each here, 0.5 ms natively).
+- After the desktop appears, Qt compiles the shell's QML for about 7 G instructions. Qt's disk cache
+  does not apply: Quickshell serves its files under its own scheme.
+
+**A new renderer for Hyprland** (Vulkan, onto WebGPU) would not help: the present path is at the
+display's rate already and nothing waits for the GPU. It would also be slower today, because guest
+Vulkan frames come back by readback. Hyprland has one renderer (OpenGL ES); a second one is a rewrite
+of that part of the compositor, months of work, for no gain here.
 
 ## Not possible with this unkernel
 
@@ -65,3 +120,6 @@ did. No agent was logged in or used for a conversation here; yoyo asks for its k
 
 Starting with the caches of an earlier start (Qt, Mesa shaders) in the home: 13.6 s, 18.8 s and
 13.8 s against 13 to 15 s without. Not worth baking into the image.
+
+QML engine settings (`QV4_FORCE_INTERPRETER`, `QV4_JIT_CALL_THRESHOLD=0`, no disk cache): a key in the
+launcher costs the same in each.

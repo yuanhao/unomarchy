@@ -44,6 +44,7 @@ Needs Node 22+, Docker (to build the image) and a Chromium-based browser, Firefo
     bash scripts/build-yoyo.sh                              # yoyo.bin (a static aarch64 build), optional
     docker run --rm --privileged --platform linux/arm64 -v $PWD:/w debian:trixie bash /w/build-arch.sh   # arch.erofs; needs 6 GB free
     node tools/make-pack.mjs                                # arch.pack, from a recorded start
+    node tools/bench.mjs                                    # how it responds: key to pixel, opens, frames
     node serve.mjs                                          # http://localhost:8790
 
 `serve.mjs` answers on localhost only and serves only the page's files.
