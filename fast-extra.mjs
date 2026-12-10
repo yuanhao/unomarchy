@@ -12,9 +12,9 @@ export function createList({ el, host }) {
   function draw() {
     const o = S.o; if (!o) return; el.querySelector(".ph").textContent = S.q ? "" : o.placeholder || o.title; el.querySelector(".txt").textContent = S.q;
     S.shown = o.filter ? o.filter(o.items, S.q) : o.items.filter((i) => !S.q || `${i.label} ${i.detail || ""}`.toLowerCase().includes(S.q.toLowerCase()));
-    S.sel = Math.max(0, Math.min(S.sel, S.shown.length - 1)); body.className = "body " + (o.grid ? "grid" : "rows");
+    S.sel = Math.max(0, Math.min(S.sel, S.shown.length - 1)); body.className = "body " + (o.grid ? "grid" : "rows") + (o.plain ? " plain" : ""); body.style.gridTemplateColumns = o.cols ? `repeat(${o.cols}, 1fr)` : "";
     body.replaceChildren(...S.shown.slice(0, o.grid ? 400 : 200).map((it, i) => { const d = document.createElement("div"); d.className = "it" + (i === S.sel && o.onPick ? " sel" : ""); d.dataset.i = i;
-      if (o.grid) d.textContent = it.label; else { if (it.glyph) { const g = document.createElement("span"); g.className = "glyph"; g.textContent = it.glyph; d.append(g); }
+      if (o.grid) { d.textContent = it.label; if (it.dim) d.classList.add("dim"); if (it.today) d.classList.add("sel"); } else { if (it.glyph) { const g = document.createElement("span"); g.className = "glyph"; g.textContent = it.glyph; d.append(g); }
         const a = document.createElement("span"); a.className = "label"; a.textContent = it.label; const b = document.createElement("span"); b.className = "detail"; b.textContent = it.detail || ""; d.append(a, b); }
       return d; }));
     el.querySelector(".note").textContent = S.shown.length ? o.note || "" : o.empty || "Nothing here.";

@@ -89,6 +89,8 @@
   #dock { position: absolute; left: 50%; bottom: 10px; transform: translate(-50%, 90px); display: flex; gap: 6px; padding: 8px 10px; background: var(--background); border: 2px solid var(--foreground); z-index: 8; opacity: 0; transition: transform .3s cubic-bezier(.23,1,.32,1), opacity .2s; pointer-events: none; }
   #dock.open { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; } #dock button { position: relative; width: 52px; height: 52px; background: none; border: 0; padding: 4px; cursor: pointer; color: var(--foreground); font: 1.6em var(--ui); }
   #dock button:hover { background: color-mix(in srgb, var(--foreground) 8%, transparent); } #dock img { width: 44px; height: 44px; object-fit: contain; } #dock button.run::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 6px; height: 3px; margin-left: -3px; background: var(--accent); }
+  #bar .c { display: flex; align-items: center; gap: 8px; } #indc button { font: inherit; font-size: 1.1em; color: #f7768e; background: none; border: 0; cursor: pointer; padding: 0 2px; }
+  #list .grid.plain .it { font: inherit; font-size: 1em; height: 40px; line-height: 40px; cursor: default; } #list .grid.plain .dim { opacity: .5; }
   #notes { position: absolute; top: calc(var(--bar) + 10px); right: 12px; width: min(360px, 80vw); display: flex; flex-direction: column; gap: 8px; z-index: 8; }
   .note { background: var(--background); border: 2px solid var(--foreground); padding: 10px 14px; cursor: pointer; animation: notein .33s cubic-bezier(.23,1,.32,1); }
   .note.crit { border-color: var(--red, #f7768e); } .note b { display: block; font-weight: 500; } .note div { margin-top: 3px; opacity: .7; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -96,7 +98,7 @@
   #toast { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--background); border: 1px solid var(--foreground); padding: 7px 14px; z-index: 10; display: none; max-width: 80vw; }
   #boot { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2; opacity: .6; pointer-events: none; } body.ready #boot { display: none; }
 </style>
-<div id="bar"><div class="l"><span id="logo" title="Omarchy menu">&#xe900;</span><span id="ws"></span></div><div id="clock"></div><div class="r"><span id="st"></span><span id="ind"></span></div></div>
+<div id="bar"><div class="l"><span id="logo" title="Omarchy menu">&#xe900;</span><span id="ws"></span></div><div class="c"><span id="indc"></span><span id="clock"></span></div><div class="r"><span id="st"></span><span id="ind"></span></div></div>
 <div id="desktop"></div>
 <div id="boot">Starting Linux…</div>
 <div id="menu"></div>

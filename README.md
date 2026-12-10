@@ -72,8 +72,12 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   browser's Web Bluetooth, so BlueZ in the machine reaches the Low Energy devices you pick in the
   browser's chooser. Chromium-based browsers only; no audio devices; the image needs `bluez`
   (`build-arch.sh` installs it).
-- Not there: Omarchy's other shell panels (clipboard, emoji, audio, network, the dock, the bar's
-  indicators) and anything else that needs Hyprland itself. Asking for one says so.
+- Also drawn by the page (`fast-extra.mjs`): emojis (Omarchy's list and search), the clipboard history of
+  this visit, the dock, a calendar, the notification history and do not disturb, and panels that say
+  what this machine has of network, display, sound and power. Programs' notifications arrive over D-Bus.
+- Not there: Omarchy's audio, network, power and agents panels as such, the weather, world clock, update
+  and tray widgets, the lock screen, screenshots and recording, sound, and anything else that needs
+  Hyprland itself. Asking for a panel that is missing says so.
 
 It is ready about 3 s after the page opens and the menu opens in about 10 ms, against 12 s and 1.5 s
 for the page that runs Hyprland (`docs/measurements.md`).

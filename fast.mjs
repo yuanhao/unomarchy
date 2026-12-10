@@ -19,7 +19,10 @@ const BAR = Math.round(26 * textPx / 12); document.documentElement.style.setProp
 const desk = $("desktop");
 const size = () => { const bar = document.body.classList.contains("full") ? 0 : BAR; desk.style.width = innerWidth + "px"; desk.style.height = innerHeight - bar + "px"; }; size(); addEventListener("resize", size);
 // The clock, in the bar's own format: Omarchy's shell.qml gives it "dddd HH:mm".
-const tick = () => { const d = new Date(); $("clock").textContent = `${d.toLocaleDateString("en", { weekday: "long" })} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; }; tick(); setInterval(tick, 5000);
+// The clock, in the two formats of Omarchy's shell.json: "dddd HH:mm" and "d MMMM 'W'ww yyyy". The right button changes between them.
+let clockAlt = false; const two = (n) => String(n).padStart(2, "0");
+const isoWeek = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
+const tick = () => { const d = new Date(); $("clock").textContent = clockAlt ? `${d.getDate()} ${d.toLocaleDateString("en", { month: "long" })} W${two(isoWeek(d))} ${d.getFullYear()}` : `${d.toLocaleDateString("en", { weekday: "long" })} ${two(d.getHours())}:${two(d.getMinutes())}`; }; tick(); setInterval(tick, 5000);
 const fail = (title, detail) => { window.bootErr = `${title}: ${detail}`; $("boot").textContent = `${title}. ${detail}`; $("boot").style.opacity = 1; console.error(title, detail); };
 
 // What Omarchy's app library reads from the desktop entries, as one list (its DesktopEntries is Qt's).
@@ -124,9 +127,13 @@ async function main() {
     }
     if (target === "omarchy.dock") { if (method === "apps") { if (menu.opened) menu.close(); grid.toggle(); } return "ok\n"; }
     if (target === "omarchy.menu") { if (method === "refresh") refreshSources(); return "ok\n"; }
-    if (target === "notifications" && /^(dismissAll|dismissOne|act)$/.test(method)) { window.dismissNotes?.(method === "dismissAll"); return "ok\n"; }
+    if (target === "notifications") { const N = window.notes9; if (!N) return 1;
+      if (/^(dismissAll|dismissOne|act)$/.test(method)) { N.dismiss(method === "dismissAll"); return "ok\n"; }
+      if (method === "isDnd") return N.dnd ? "true\n" : "false\n";
+      if (method === "toggleDnd" || method === "setDnd") { N.setDnd(method === "setDnd" ? /^(1|true|on)$/.test(rest[0] || "") : !N.dnd); return "ok\n"; }
+      if (method === "showHistory" || method === "keyboard") { N.history(); return "ok\n"; } }
     if (target === "background") return "ok\n";                 // wallpaper transitions: the page shows the new one when it is set
-    if (target === "notifications" && method === "isDnd") return "false\n";
+
     return 1;
   }
   const winAddress = (key) => "0x" + [...String(key)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7).toString(16).padStart(8, "0");
@@ -313,14 +320,16 @@ async function main() {
     "omarchy.monitor": () => list.open({ title: "Display", items: [{ glyph: "\u{f0379}", label: "This tab", detail: `${innerWidth}×${innerHeight} · scale ${devicePixelRatio}` }, { glyph: "\u{f0379}", label: "Open the version that runs Hyprland itself", detail: "slower", go: "/index.html" }], note: "The display is the browser tab: resize the window to change it.", onPick: (it) => { if (it.go) location.href = it.go; } }),
     "omarchy.audio": () => list.open({ title: "Audio", items: [], empty: "This machine has no sound device yet." }),
     "omarchy.power": () => list.open({ title: "Power", items: [], empty: "The machine runs in this tab: it has no battery or power profile of its own. Close the tab to turn it off." }),
-    "omarchy.clock": () => list.open({ title: new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), items: [{ glyph: "\u{f0954}", label: new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }), detail: Intl.DateTimeFormat().resolvedOptions().timeZone }] }),
+    "omarchy.clock": () => { const now = new Date(), y = now.getFullYear(), m = now.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();   // weeks start on Monday
+      const items = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => ({ label: d, dim: true })).concat(Array.from({ length: first }, () => ({ label: "" })), Array.from({ length: days }, (_, k) => ({ label: String(k + 1), today: k + 1 === now.getDate() })));
+      list.open({ title: now.toLocaleDateString("en", { month: "long", year: "numeric" }), grid: true, cols: 7, plain: true, items, filter: (x) => x, note: `${now.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })} · week ${isoWeek(now)} · ${Intl.DateTimeFormat().resolvedOptions().timeZone}` }); },
   };
   openPanel = (id, method) => { const f = panels[id]; if (!f) return false; const same = list.opened && list.state.o?.id === id; if (menu.opened) menu.close(); if (grid.opened) grid.close(); if (list.opened) list.close();
     if (!(same && method === "toggle")) Promise.resolve(f()).then(() => { if (list.state.o) list.state.o.id = id; }).catch((e) => toast(String(e?.message || e))); return true; };
   // ---- the bar's right side: the indicators this machine has something to say about (Omarchy's glyphs) ----
   const ind = (glyph, title, id) => { const b = document.createElement("button"); b.textContent = glyph; b.title = title; b.onclick = () => shellCall(["shell", "toggle", id]); return b; };
   $("ind").replaceChildren(ind("\u{f00af}", "Bluetooth", "omarchy.bluetooth"), ind("\u{f075f}", "Audio", "omarchy.audio"), ind(relay ? "\u{f0200}" : "\u{f092e}", "Network", "omarchy.network"), ind("\u{f0379}", "Display", "omarchy.monitor"));
-  $("clock").onclick = () => shellCall(["shell", "toggle", "omarchy.clock"]);
+  $("clock").onclick = () => shellCall(["shell", "toggle", "omarchy.clock"]); $("clock").oncontextmenu = (e) => { e.preventDefault(); clockAlt = !clockAlt; tick(); };
   // ---- the dock ----
   let pinned = []; try { pinned = JSON.parse(await out("cat ~/.config/omarchy/shell.json 2>/dev/null || cat /usr/share/omarchy/config/omarchy/shell.json")).dock?.pinned || []; } catch {}
   dock = window.dock = createDock({ el: $("dock"), host: { pinned, apps: () => allApps, iconUrl: (n) => icons[n] || "", windows: () => tiler.windows(), focus: (k) => { const w = tiler.windows().find((x) => x.key === k); if (w) { tiler.go(w.ws); tiler.focusKey(k); } }, launch: (id, name) => launchApp(id, name) } });
@@ -338,14 +347,23 @@ async function main() {
 
   // ---- notifications: shown by the page, in the theme ----
   const notes = new Map();
+  // Do not disturb, as in Omarchy: a notification is still kept in the history, only not shown (a critical one is).
+  let dnd = store.get("dnd", "0") === "1"; const noteHistory = [];
+  const drawDnd = () => { const b = $("indc"); b.replaceChildren(); if (!dnd) return; const x = document.createElement("button"); x.textContent = "\u{f009b}"; x.title = "Allow notifications"; x.onclick = () => window.notes9.setDnd(false); b.append(x); };
   function notify(n) {
     if (n.close) { notes.get(n.close)?.remove(); notes.delete(n.close); return; } notes.get(n.id)?.remove();
+    noteHistory.unshift({ summary: n.summary || "", body: String(n.body || "").replace(/<[^>]+>/g, ""), app: n.app || "", at: new Date() }); if (noteHistory.length > 100) noteHistory.pop();
+    if (dnd && n.urgency !== 2) return;
     const el = document.createElement("div"); el.className = "note" + (n.urgency === 2 ? " crit" : ""); const t = document.createElement("b"); t.textContent = n.summary || ""; el.append(t);
     if (n.body) { const b = document.createElement("div"); b.textContent = String(n.body).replace(/<[^>]+>/g, ""); el.append(b); }
     const gone = () => { el.remove(); if (notes.get(n.id) === el) notes.delete(n.id); }; el.onclick = gone; if (n.urgency !== 2) setTimeout(gone, n.timeout > 0 ? n.timeout : 5000);
     notes.set(n.id, el); $("notes").prepend(el); (window.noteLog ||= []).push(n);
   }
-  window.dismissNotes = (all) => { for (const [id, el] of [...notes].reverse()) { el.remove(); notes.delete(id); if (!all) break; } };
+  window.notes9 = { get dnd() { return dnd; }, log: noteHistory,
+    dismiss: (all) => { for (const [id, el] of [...notes].reverse()) { el.remove(); notes.delete(id); if (!all) break; } },
+    setDnd: (v) => { dnd = !!v; store.set("dnd", dnd ? "1" : "0"); drawDnd(); toast(dnd ? "Notifications are silenced." : "Notifications are allowed."); menu?.evaluateGuards?.(); },
+    history: () => list.open({ title: "Notifications", placeholder: "Search notifications…", items: noteHistory.map((h) => ({ label: h.summary || h.body, detail: `${h.body && h.summary ? h.body.slice(0, 40) + " · " : ""}${two(h.at.getHours())}:${two(h.at.getMinutes())}` })), empty: "No notifications in this visit.", note: dnd ? "Notifications are silenced." : "" }) };
+  drawDnd();
 
   // ---- copy and paste, as Omarchy's clipboard.lua does it: the chord the focused app knows ----
   const isTerminal = () => /^(foot|kitty|alacritty|ghostty)|term/i.test(tiler.windows().find((w) => w.focused)?.appId || "");
