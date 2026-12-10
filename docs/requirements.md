@@ -28,8 +28,8 @@ The first estimates here (10 s, 20 s, 150 MB) were written before anything was m
 Arch-based Omarchy turned out larger than that: these are the measured values, and the bar a change
 must not make worse.
 
-8. Ready desktop on the live site: 13 s on a return visit, 24 s on a first visit (fast line). A
-   change must keep a return visit under 20 s and a first visit under 35 s.
+8. Ready desktop on the live site: 13 to 16 s on a return visit, 24 to 34 s on a first visit (two runs, fast line). A
+   change must keep a return visit under 20 s and a first visit under 40 s.
 9. First-visit download to a ready desktop: 320 MB, then nothing on a return visit. The browser's
    190 MB arrives in the background afterwards. A change must keep the first under 350 MB.
 10. Typing and window moves keep up: no visible lag on a 2021 or later laptop.

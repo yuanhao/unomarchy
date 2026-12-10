@@ -10,8 +10,8 @@ sizes, not as benchmarks.
 | Image | 1152 MB | 544 MB |
 | Boot pack (what a first visit downloads) | 319 MB | 227 MB |
 | Ready, local server | 15 s | 11 s |
-| Ready, live site, first visit | 23.5 s | not measured with the prepared home |
-| Ready, live site, return visit | 13 s | not measured with the prepared home |
+| Ready, live site, first visit | 23.5 s and 33.8 s (two runs) | not measured with the prepared home |
+| Ready, live site, return visit | 13 to 16 s | not measured with the prepared home |
 | Downloaded on a return visit | about 2 MB | 0 (local) |
 | End-to-end test | 21 of 21 | 21 of 21 |
 
@@ -28,7 +28,7 @@ sizes, not as benchmarks.
 ## Against the first estimates
 
 `docs/requirements.md` first guessed under 10 s for a return visit, under 20 s for a first visit and
-under 150 MB. Measured: 13 s, 24 s and 320 MB, and the requirements now carry the measured values.
+under 150 MB. Measured: 13 to 16 s, 24 to 34 s (two runs each) and 320 MB, and the requirements now carry the measured values.
 The Debian image is closer to the guesses (11 s locally, 227 MB) but is not Arch.
 
 ## Responsiveness
