@@ -17,6 +17,7 @@ const keep = q.has("keep") ? q.get("keep") === "1" : store.get("keep", "0") === 
 // The screen: "sharp" draws one machine pixel per screen pixel (four times the pixels on a high-density
 // screen, with the desktop scaled 2x so everything keeps its size); "fast" draws one per CSS pixel.
 const sharp = q.has("sharp") ? q.get("sharp") === "1" : store.get("sharp", "0") === "1";
+const fx = q.has("fx") ? q.get("fx") === "1" : store.get("fx", "0") === "1";   // Omarchy's animations, blur and shadows
 const textPx = Math.min(20, Math.max(9, +(q.get("text") || store.get("text", "14")) || 14));   // Omarchy's own text size, in px (its default is 12)
 const SCALE = sharp && (window.devicePixelRatio || 1) >= 1.5 ? 2 : 1;
 let superKey = store.get("super", "alt");                                               // which key is SUPER: "alt" or "meta"
@@ -104,7 +105,7 @@ async function main() {
       else { progress(b / EXPECT); $("detail").textContent = `${(b / 1048576).toFixed(0)} MB of the system read so far`; } } catch {} }, 400);
   try {
     const script = await (await fetch("/guest-start.sh")).text();
-    await sh(`echo ${btoa(unescape(encodeURIComponent(script)))} | base64 -d > /tmp/start.sh; UNOMARCHY_NET=${relay ? 1 : 0} UNOMARCHY_KEEP=${keep ? 1 : 0} UNOMARCHY_SCALE=${SCALE} UNOMARCHY_TEXT=${textPx} bash /tmp/start.sh`, 240000);
+    await sh(`echo ${btoa(unescape(encodeURIComponent(script)))} | base64 -d > /tmp/start.sh; UNOMARCHY_NET=${relay ? 1 : 0} UNOMARCHY_KEEP=${keep ? 1 : 0} UNOMARCHY_SCALE=${SCALE} UNOMARCHY_TEXT=${textPx} UNOMARCHY_FX=${fx ? 1 : 0} bash /tmp/start.sh`, 240000);
     await waitFor(async () => (await sh(". ~/.desktop-env 2>/dev/null; hyprctl -j layers 2>/dev/null | grep -c omarchy-bar || true")).trim() !== "0", 120000);   // the bar is drawn
   } catch (e) { clearInterval(watch); return fail("Omarchy did not start", String(e?.message || e)); }
   clearInterval(watch); progress(1);
@@ -187,6 +188,7 @@ async function main() {
   $("sharp").textContent = sharp ? "Sharp" : "Fast";
   $("sharpNote").textContent = (window.devicePixelRatio || 1) < 1.5 ? "This screen has one pixel per point, so both settings look the same." : sharp ? `Drawn at this screen's full resolution (${cv.width} x ${cv.height}). Four times the pixels to draw, so the desktop responds slower. Fast is the default.` : `Drawn at half this screen's resolution (${cv.width} x ${cv.height}): the fast setting. Sharp uses every pixel and responds slower.`;
   $("text").value = String(textPx); $("text").onchange = () => { store.set("text", $("text").value); window.leaving = true; location.reload(); };
+  $("fx").textContent = fx ? "On" : "Off"; $("fx").onclick = () => { store.set("fx", fx ? "0" : "1"); window.leaving = true; location.reload(); };
   $("sharp").onclick = () => { store.set("sharp", sharp ? "0" : "1"); window.leaving = true; location.reload(); };
   $("keep").textContent = keep ? "On" : "Off";
   $("keepNote").textContent = keep ? "Files, settings and any keys you typed inside are stored in this browser, and nowhere else. Turning this off reloads and starts fresh (the stored machine stays until you wipe it)." : "Each visit starts from a clean machine. Turn this on to keep your files and settings in this browser; it reloads the page.";

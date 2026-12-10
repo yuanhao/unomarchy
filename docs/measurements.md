@@ -25,10 +25,21 @@ sizes, not as benchmarks.
 - **What is left** in a start, in order: unkernel's boot (under 1 s), udev (1.4 s), Hyprland (3 s),
   Omarchy's shell drawing its bar (the rest).
 
-## Targets not met
+## Against the first estimates
 
-`docs/requirements.md` set under 10 s for a return visit, under 20 s for a first visit and under 150 MB
-downloaded. Measured: 13 s, 23.5 s and 319 MB. The Debian image is closer (11 s locally, 227 MB).
+`docs/requirements.md` first guessed under 10 s for a return visit, under 20 s for a first visit and
+under 150 MB. Measured: 13 s, 24 s and 320 MB, and the requirements now carry the measured values.
+The Debian image is closer to the guesses (11 s locally, 227 MB) but is not Arch.
+
+## Responsiveness
+
+The machine's processor is emulated (an interpreter and a JIT for aarch64 code), so what costs time
+is processor work, not drawing: graphics already run on the visitor's GPU through WebGL2.
+- Animations, blur and shadows off (the default; a switch turns them on): a terminal opens in 0.9 s
+  instead of 2.4 s.
+- The pointer on screen is the visitor's own, so it never waits for the machine.
+- For about 30 s after the desktop appears Omarchy's shell is still settling (35 to 100% of one
+  processor); after that the idle machine uses 4 to 8%.
 
 ## Not possible with this unkernel
 

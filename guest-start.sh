@@ -74,7 +74,14 @@ omarchy-display-text-size "${UNOMARCHY_TEXT:-14}" >/tmp/text-size.log 2>&1 || tr
 # The pointer the visitor sees is their own computer's, which moves at once; the machine's would trail
 # behind it, so it is not drawn.
 grep -q 'invisible = true' ~/.config/hypr/input.lua || printf '\nhl.config({ cursor = { invisible = true } })\n' >> ~/.config/hypr/input.lua
-(nohup Hyprland >/tmp/hypr.log 2>&1 &)
+# Hyprland's own launcher where the base has it (it watches over the compositor); started bare,
+# Hyprland puts a red warning on the screen.
+# Animations, blur and shadows: each one is many frames for an emulated processor to draw (a terminal
+# opens in 0.9 s without them, 2.4 s with). Off unless the visitor turns Omarchy's own look back on.
+sed -i '/unomarchy-fx/d' ~/.config/hypr/input.lua
+[ "${UNOMARCHY_FX:-0}" = 1 ] || echo 'hl.config({ animations = { enabled = false }, decoration = { blur = { enabled = false }, shadow = { enabled = false } } }) -- unomarchy-fx' >> ~/.config/hypr/input.lua
+HYPR=Hyprland; command -v start-hyprland >/dev/null && HYPR=start-hyprland
+(nohup $HYPR >/tmp/hypr.log 2>&1 &)
 # Omarchy starts the rest through systemd units; there is no systemd session here.
 for i in $(seq 60); do [ -S $XDG_RUNTIME_DIR/wayland-1 ] && break; sleep 0.5; done
 export WAYLAND_DISPLAY=wayland-1 HYPRLAND_INSTANCE_SIGNATURE=$(ls -t $XDG_RUNTIME_DIR/hypr | head -1) QT_QPA_PLATFORM=wayland

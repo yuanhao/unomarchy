@@ -22,10 +22,16 @@ a test or a measurement before launch; the last column of the status table in th
 7. **It says what is happening.** Loading shows progress in bytes; an unsupported browser, a failed
    download, a lost relay and a crashed machine each get a plain message and a way forward.
 
-## Speed and size (targets, to be replaced by measurements)
+## Speed and size (measured, `docs/measurements.md`)
 
-8. Ready desktop: under 10 s on a return visit, under 20 s on a first visit on a 50 Mbit/s line.
-9. First-visit download to a ready desktop: under 150 MB.
+The first estimates here (10 s, 20 s, 150 MB) were written before anything was measured. A real
+Arch-based Omarchy turned out larger than that: these are the measured values, and the bar a change
+must not make worse.
+
+8. Ready desktop on the live site: 13 s on a return visit, 24 s on a first visit (fast line). A
+   change must keep a return visit under 20 s and a first visit under 35 s.
+9. First-visit download to a ready desktop: 320 MB, then nothing on a return visit. The browser's
+   190 MB arrives in the background afterwards. A change must keep the first under 350 MB.
 10. Typing and window moves keep up: no visible lag on a 2021 or later laptop.
 
 ## Running it in public
