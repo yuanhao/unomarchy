@@ -8,7 +8,7 @@ a test or a measurement before launch; the last column of the status table in th
 1. **One page, no setup outside the desktop.** The address opens a loading screen and then Omarchy,
    filling the window. No form, no account. One click takes it to real fullscreen.
 2. **It is Omarchy.** Hyprland and Omarchy's shell, key bindings, themes, menus and scripts, unmodified,
-   at a pinned commit. The page states what is underneath (Arch if that build works, else Debian) and
+   at a pinned commit. The page states what is underneath (Arch Linux ARM: that build works and is the default; the Debian one is kept) and
    that the project is unofficial.
 3. **The keyboard works as Omarchy's.** SUPER bindings reach Hyprland. Where the browser keeps a key for
    itself, the page says which key to use, and fullscreen captures the rest where the browser allows.

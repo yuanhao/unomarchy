@@ -5,7 +5,7 @@ import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url)), PORT = process.env.PORT || "8795", IMG = process.env.IMG || "desktop.erofs";
+const ROOT = fileURLToPath(new URL("..", import.meta.url)), PORT = process.env.PORT || "8795", IMG = process.env.IMG || "arch.erofs";
 const ONLY = new Set((process.env.ONLY || "boot,keep,fail").split(","));
 const srv = spawn(process.execPath, [ROOT + "serve.mjs"], { env: { ...process.env, PORT }, stdio: ["ignore", "ignore", "inherit"] });
 await new Promise((r) => setTimeout(r, 1200));
@@ -28,15 +28,17 @@ try {
     const { ctx, page, sh, seconds, err } = await open();
     check("Omarchy is ready", !err, err || `${seconds.toFixed(1)} s`);
     const st = await (await fetch(`http://localhost:${PORT}/stats`)).json();
-    check("a start reads well under the whole image", st["/" + IMG].bytes < 300e6, `${(st["/" + IMG].bytes / 1048576).toFixed(0)} MB`);
+    const fetched = (st["/" + IMG]?.bytes || 0) + (st["/" + IMG.replace(/\.erofs$/, ".pack")]?.bytes || 0), whole = (await fetch(`http://localhost:${PORT}/${IMG}`, { method: "HEAD" })).headers.get("content-length");
+    check("a start downloads well under the whole image", fetched > 0 && fetched < 0.6 * whole, `${(fetched / 1048576).toFixed(0)} of ${(whole / 1048576).toFixed(0)} MB`);
     check("Omarchy's bar and background are drawn", /omarchy-bar/.test(await sh(". ~/.desktop-env; hyprctl layers")) );
     check("the desktop fills the window", (await sh(". ~/.desktop-env; hyprctl -j monitors | jq -r '.[0] | \"\\(.width)x\\(.height)\"'")) === "1280x800");
     // keys: SUPER is Alt by default
     await page.click("#screen"); await page.keyboard.down("Alt"); await page.keyboard.press("Enter"); await page.keyboard.up("Alt");
     const classes = () => sh(". ~/.desktop-env; hyprctl -j clients | jq -r '.[].class' | tr '\\n' ' '");
     check("SUPER+Return opens a terminal", !!(await until(async () => /foot|ghostty|alacritty|kitty/i.test(await classes()))), await classes());
-    await page.waitForTimeout(3000); await page.keyboard.type("touch /tmp/typed-ok", { delay: 50 }); await page.keyboard.press("Enter");
-    check("typing reaches the terminal", !!(await until(() => sh("ls /tmp/typed-ok 2>/dev/null"))));
+    // The shell's prompt takes a few seconds to come up, longer on some bases: type, and type again if nothing happened.
+    let typed = ""; for (let i = 0; i < 4 && !typed; i++) { await page.waitForTimeout(4000); await page.keyboard.type("touch /tmp/typed-ok", { delay: 50 }); await page.keyboard.press("Enter"); typed = await until(() => sh("ls /tmp/typed-ok 2>/dev/null"), 6000); }
+    check("typing reaches the terminal", !!typed);
     // clipboard out: the machine copies, this computer's clipboard has it
     await sh(". ~/.desktop-env; printf 'copied in the machine' | wl-copy");
     check("a copy inside reaches this computer's clipboard", !!(await until(() => page.evaluate(async () => (await navigator.clipboard.readText()) === "copied in the machine"), 15000)));

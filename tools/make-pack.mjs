@@ -1,13 +1,13 @@
 // Builds the boot pack for an image: the chunks a start reads, in the order it reads them (see sw.js).
 // It boots the image in a headless browser against the local server, opens a terminal and the
 // launcher so those are in the pack too, and writes <image>.pack beside the image.
-//   node tools/make-pack.mjs [desktop.erofs]
+//   node tools/make-pack.mjs [arch.erofs]
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { openSync, readSync, writeSync, closeSync, statSync, renameSync } from "node:fs";
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url)), IMG = process.argv[2] || "desktop.erofs", PORT = process.env.PORT || "8796", CHUNK = 262144;
+const ROOT = fileURLToPath(new URL("..", import.meta.url)), IMG = process.argv[2] || "arch.erofs", PORT = process.env.PORT || "8796", CHUNK = 262144;
 const srv = spawn(process.execPath, [ROOT + "serve.mjs"], { env: { ...process.env, PORT }, stdio: ["ignore", "ignore", "inherit"] }); await new Promise((r) => setTimeout(r, 1200));
 const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 let ranges;

@@ -51,7 +51,7 @@ async function main() {
     catch { /* no relay: the desktop still starts, without the internet */ }
   }
   const W = even(innerWidth), H = even(innerHeight); cv.width = W; cv.height = H;
-  const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "desktop.erofs");
+  const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "arch.erofs");
 
   // The service worker brings the system image in one stream and keeps it in this browser (sw.js).
   // Without it everything still works, only slower from far away. ?sw=0 leaves it out.
@@ -92,7 +92,7 @@ async function main() {
 
   // ---- start Omarchy ----
   stage("Starting Omarchy…", "Hyprland, then Omarchy's shell");
-  const EXPECT = +(window.UNOMARCHY_START_BYTES || 240e6);   // what a start reads from the image, measured; for the bar only
+  const EXPECT = +(window.UNOMARCHY_START_BYTES || 330e6);   // what a start reads from the image, measured; for the bar only
   const watch = setInterval(() => { try { navigator.serviceWorker?.controller?.postMessage({ type: "stats" }); const sw = window.swStats, b = Number(vm.stats().block.bytesRead);
       if (sw?.chunks && sw.state === "arriving") { progress(sw.arrived / sw.chunks); $("detail").textContent = `downloading the system: ${(sw.arrived / 4).toFixed(0)} of ${(sw.chunks / 4).toFixed(0)} MB`; }
       else if (sw?.state === "stored") { progress(Math.min(1, b / EXPECT)); $("detail").textContent = "the system is on this computer; starting it"; }
@@ -113,12 +113,18 @@ async function main() {
   const SWAP = { AltLeft: "MetaLeft", AltRight: "MetaRight", MetaLeft: "AltLeft", MetaRight: "AltRight", OSLeft: "AltLeft", OSRight: "AltRight" };
   const linuxKey = (code) => domCodeToLinux(superKey === "alt" && SWAP[code] ? SWAP[code] : code);
   const down = new Set();
+  // Held keys: the machine's own key repeat is off (guest-start.sh), because it is busy at times and
+  // then sees a release late, which turned one tap into a row of letters. This computer's repeat is
+  // passed on instead, as a release and a new press; not while SUPER is held, so a held shortcut runs once.
+  const sendKey = (k, press) => vm.evdev.key(k, press);
+  const SUPERS = [domCodeToLinux("MetaLeft"), domCodeToLinux("MetaRight")], MODS = new Set(["ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "AltLeft", "AltRight", "MetaLeft", "MetaRight", "OSLeft", "OSRight", "CapsLock"]);
   const key = (e, press) => {
     if (document.activeElement !== cv) return;
     const k = linuxKey(e.code); if (!k || !vm.evdev?.keyboardOpen) return;
     e.preventDefault();
     if (press && isPaste(e)) return void pasteThen(() => tapChord(e));   // the visitor's clipboard goes in first
-    press ? down.add(k) : down.delete(k); vm.evdev.key(k, press);
+    if (press && e.repeat) { if (!MODS.has(e.code) && down.has(k) && !SUPERS.some((m) => down.has(m))) { sendKey(k, false); sendKey(k, true); } return; }
+    press ? down.add(k) : down.delete(k); sendKey(k, press);
   };
   cv.addEventListener("keydown", (e) => key(e, true)); cv.addEventListener("keyup", (e) => key(e, false));
   const releaseAll = () => { down.clear(); vm.evdev.releaseAll(); };
@@ -138,8 +144,8 @@ async function main() {
     send();
   }
   const tapChord = (e) => { const mods = [[e.ctrlKey, "ControlLeft"], [e.shiftKey, "ShiftLeft"], [e.altKey, "AltLeft"], [e.metaKey, "MetaLeft"]].filter(([on]) => on).map(([, c]) => linuxKey(c)), k = linuxKey(e.code);
-    for (const m of mods) if (!down.has(m)) vm.evdev.key(m, true);
-    vm.evdev.key(k, true); setTimeout(() => { vm.evdev.key(k, false); for (const m of mods) if (!down.has(m)) vm.evdev.key(m, false); }, 40); };
+    for (const m of mods) if (!down.has(m)) sendKey(m, true);
+    sendKey(k, true); sendKey(k, false); for (const m of mods) if (!down.has(m)) sendKey(m, false); };
   window.copiedOut = async (text) => { if (text === lastIn) return; lastIn = text; try { await navigator.clipboard.writeText(text); } catch { window.pendingCopy = text; } };
   cv.addEventListener("pointerdown", () => { if (window.pendingCopy) { navigator.clipboard.writeText(window.pendingCopy).catch(() => {}); window.pendingCopy = null; } });
 

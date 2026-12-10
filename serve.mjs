@@ -22,7 +22,7 @@ const server = createServer((req, res) => {
   const u = new URL(req.url, "http://x");
   // The relay's address for this visit. The public Worker checks a human here; locally there is nothing to check.
   if (u.pathname === "/session" && req.method === "POST") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", ...ISOLATE }); return res.end(JSON.stringify(process.env.NO_RELAY ? {} : { relay: "/wisp/" })); }
-  if (u.pathname === "/config.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE }); return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(process.env.IMAGE || "desktop.erofs")};`); }
+  if (u.pathname === "/config.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE }); return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(process.env.IMAGE || "arch.erofs")};`); }
   if (u.pathname === "/stats" && u.searchParams.has("order")) { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(order)); }
   if (u.pathname === "/stats") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(sent)); }
   let p; try { p = normalize(decodeURIComponent(u.pathname)); } catch { res.writeHead(400).end("bad path"); return; }

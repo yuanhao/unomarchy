@@ -19,22 +19,32 @@ exec /usr/share/omarchy/bin/omarchy-agent-usage-update "$@"
 EOU
 ;;
 esac
-# Omarchy starts programs through uwsm (a systemd session manager) and xdg-terminal-exec. Where the
-# base has neither, these two stand in: run the program, and open the terminal. A base that has them keeps its own.
-command -v uwsm-app >/dev/null || printf '#!/bin/sh\n# uwsm-app [-p PROP]... [--] command: options are for systemd, the command is run.\nwhile [ $# -gt 0 ]; do case "$1" in --) shift; break ;; -p|-u|-s|-t|-a) shift 2 ;; -*) shift ;; *) break ;; esac; done\nexec "$@"\n' > ~/.unomarchy-bin/uwsm-app
+# Omarchy starts every program through `uwsm-app -- command`, which asks a systemd user session to run
+# it. There is no such session in this machine (its first process is unkernel's), so a stand-in runs
+# the program directly; it comes before the real one on the PATH. xdg-terminal-exec gets one only
+# where the base has none.
+printf '#!/bin/sh\n# uwsm-app [-p PROP]... [--] command: options are for systemd, the command is run.\nwhile [ $# -gt 0 ]; do case "$1" in --) shift; break ;; -p|-u|-s|-t|-a) shift 2 ;; -*) shift ;; *) break ;; esac; done\nexec "$@"\n' > ~/.unomarchy-bin/uwsm-app
 command -v xdg-terminal-exec >/dev/null || cat > ~/.unomarchy-bin/xdg-terminal-exec <<'EOX'
 #!/bin/sh
 # xdg-terminal-exec [--app-id=ID] [--title=T] [--dir=D] [--] [command...]
 set --  "$@"; args=""
 while [ $# -gt 0 ]; do case "$1" in
   --app-id=*) args="$args --app-id=${1#--app-id=}" ;; --title=*) args="$args --title=${1#--title=}" ;; --dir=*) args="$args --working-directory=${1#--dir=}" ;;
+  --print-id) echo foot.desktop; exit 0 ;;   # Omarchy asks which terminal is the default
   -e|--) shift; break ;; -*) ;; *) break ;; esac; shift; done
 [ $# -gt 0 ] && exec foot $args -e "$@"; exec foot $args
 EOX
+# `browser [url]`: Chromium as a window, for bases whose image did not bring the wrapper.
+command -v browser >/dev/null || printf '#!/bin/sh\n[ -f "$HOME/.desktop-env" ] && . "$HOME/.desktop-env"\nexec setsid -f chromium --ozone-platform=wayland --no-first-run --no-default-browser-check --password-store=basic "$@" >/tmp/chromium.log 2>&1\n' > ~/.unomarchy-bin/browser
 chmod +x ~/.unomarchy-bin/* 2>/dev/null
 mkdir -p ~/.config ~/.cache/hyprland ~/.local/state/omarchy/current ~/work
-cp -rn $OMARCHY_PATH/config/* ~/.config/ 2>/dev/null
+[ -d ~/.config/hypr ] || cp -rn $OMARCHY_PATH/config/* ~/.config/ 2>/dev/null   # Omarchy's package puts it in /etc/skel; a plain copy does not
 # The canvas is 1280x720: one pixel per pixel, whatever Omarchy's auto scale would pick.
+# foot is the terminal in this image; Omarchy reads the choice from this list.
+[ -e ~/.config/xdg-terminals.list ] || echo foot.desktop > ~/.config/xdg-terminals.list
+# Key repeat comes from the visitor's computer (app.mjs), not from the machine: when the machine is
+# busy it sees a release late and repeats a key that was only tapped. Rate 0 is "no repeat" in the Wayland protocol.
+printf '\nhl.config({ input = { repeat_rate = 0, repeat_delay = 2000 } })\n' >> ~/.config/hypr/input.lua
 printf 'omarchy_monitor_panel_settings = false\nhl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })\nhl.env("GDK_SCALE", "1")\n' >> ~/.config/hypr/monitors.lua
 # No first-run welcome (Wi-Fi, keybindings, theme tips): this is not an installed laptop.
 mkdir -p ~/.local/state/omarchy/done && touch ~/.local/state/omarchy/done/first-run-user

@@ -20,7 +20,7 @@
 <h2>What this is not</h2>
 <ul>
   <li><b>Not official.</b> This project is not affiliated with, endorsed by or supported by Omarchy, its author or 37signals. Problems here are this project's, not theirs.</li>
-  <li><b>Not Arch Linux underneath.</b> A real Omarchy is installed on Arch. This machine runs Omarchy's desktop on Debian, because that is the system the browser machine ships. So <code>pacman</code>, the AUR and Omarchy's package installers are not here; <code>apt</code> is.</li>
+  <li><b>Not an Omarchy install.</b> Underneath is Arch Linux ARM with Omarchy's own package repository, and Omarchy itself is its unmodified <code>omarchy</code> package, so <code>pacman</code> and Omarchy's commands work. But Omarchy's installer did not run: only that package and what it depends on are here, not the full list of programs an installed Omarchy comes with, and there is no systemd session, so services that Omarchy starts through it (NetworkManager, its timers) do not run and programs are started directly.</li>
   <li><b>Not a whole computer.</b> No sound, no Bluetooth, no Wi-Fi settings, no suspend, one screen.</li>
 </ul>
 
@@ -38,20 +38,20 @@
 
 <h2>What is inside, and under which licences</h2>
 <table>
-  <tr><td>Omarchy</td><td>MIT. Copyright David Heinemeier Hansson. Unmodified, at a pinned commit; its themes, wallpapers and other assets belong to their authors. <a href="https://github.com/basecamp/omarchy" rel="noopener">Source</a></td></tr>
+  <tr><td>Omarchy</td><td>MIT. Copyright David Heinemeier Hansson. Unmodified, as packaged in its own repository; its themes, wallpapers and other assets belong to their authors. <a href="https://github.com/basecamp/omarchy" rel="noopener">Source</a></td></tr>
   <tr><td>Hyprland</td><td>BSD 3-Clause. <a href="https://github.com/hyprwm/Hyprland" rel="noopener">Source</a></td></tr>
   <tr><td>Quickshell</td><td>LGPL 3. <a href="https://git.outfoxxed.me/quickshell/quickshell" rel="noopener">Source</a></td></tr>
   <tr><td>foot</td><td>MIT. <a href="https://codeberg.org/dnkl/foot" rel="noopener">Source</a></td></tr>
   <tr><td>Chromium</td><td>BSD 3-Clause and others. <a href="https://www.chromium.org" rel="noopener">Source</a></td></tr>
   <tr><td>JetBrains Mono Nerd Font</td><td>SIL Open Font License 1.1. <a href="https://github.com/ryanoasis/nerd-fonts" rel="noopener">Source</a></td></tr>
-  <tr><td>Debian</td><td>The base system and every other package, each under its own licence (many under the GNU GPL and LGPL). Each package's licence text is in the machine at <code>/usr/share/doc/&lt;package&gt;/copyright</code>.</td></tr>
+  <tr><td>Arch Linux ARM</td><td>The base system and every other package, each under its own licence (many under the GNU GPL and LGPL); some packages, Hyprland, Quickshell and Chromium among them, are Omarchy's own builds. Licence texts are in the machine under <code>/usr/share/licenses</code>, and <code>pacman -Qi &lt;package&gt;</code> names each package's licence.</td></tr>
   <tr><td>unkernel</td><td>The machine itself: Linux compiled to WebAssembly, with its processor and devices. <a href="https://github.com/pithings/unkernel" rel="noopener">Source and licence</a></td></tr>
   <tr><td>yoyo</td><td>A coding agent, one of the agents you can run inside. MIT. <a href="https://github.com/yologdev/yoyo-evolve" rel="noopener">Source</a></td></tr>
   <tr><td>unomarchy</td><td>This page, the build and the relay. MIT. <a id="src" href="https://github.com/yuanhao/unomarchy" rel="noopener">Source</a></td></tr>
 </table>
 
 <h2>Source code for the image</h2>
-<p>The image is built by a script in this project's repository from unmodified Debian packages and the projects above, so the exact build is reproducible from source. The <a href="/packages.txt">list of every package, its version and its source package</a> is published with the image. The source of each Debian package at that version is available from Debian: <code>apt-get source &lt;package&gt;=&lt;version&gt;</code> inside the machine, or <a href="https://snapshot.debian.org" rel="noopener">snapshot.debian.org</a>. If you cannot get a source you are entitled to that way, open an issue on the repository and it will be provided.</p>
+<p>The image is built by a script in this project's repository from unmodified packages of Arch Linux ARM and of Omarchy's repository, and the projects above. The <a href="/packages.txt">list of every package and its version</a> is published with the image; <code>pacman -Qi &lt;package&gt;</code> inside the machine gives each one's upstream address and packager. The packages' build recipes and sources are published by <a href="https://archlinuxarm.org" rel="noopener">Arch Linux ARM</a> and by Omarchy. If you cannot get a source you are entitled to that way, open an issue on the repository and it will be provided.</p>
 
 <h2>Names</h2>
 <p class="dim">Omarchy is a project of David Heinemeier Hansson and 37signals. Hyprland, Debian, Arch Linux, Chromium and the other names here belong to their owners. They are used to say what this runs; no endorsement is implied.</p>

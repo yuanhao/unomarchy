@@ -58,7 +58,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), path = url.pathname;
     // What the page needs to know before it starts: the image to boot and how much a start reads.
-    if (path === "/config.js") return new Response(`window.UNOMARCHY_IMAGE=${JSON.stringify(env.IMAGE || "desktop.erofs")};window.UNOMARCHY_START_BYTES=${+env.START_BYTES || 240e6};`, { headers: { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE } });
+    if (path === "/config.js") return new Response(`window.UNOMARCHY_IMAGE=${JSON.stringify(env.IMAGE || "arch.erofs")};window.UNOMARCHY_START_BYTES=${+env.START_BYTES || 330e6};`, { headers: { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE } });
     if (/^\/[\w.-]+\.(erofs|pack)$/.test(path) && (request.method === "GET" || request.method === "HEAD")) return image(request, env, ctx, path.slice(1));
 
     // The human check. /check.html shows it (not isolated: the widget is another site's frame) and posts the token here.

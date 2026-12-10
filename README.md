@@ -7,15 +7,18 @@ Nothing to install, nothing to sign up for.
 It is for trying Omarchy and learning its keys before you install it.
 
 > **Unofficial.** Not affiliated with, endorsed by or supported by Omarchy, its author or 37signals.
-> **Not Arch underneath.** Omarchy's desktop runs here on Debian, the system the browser machine ships;
-> `pacman` and Omarchy's package installers are not here. `about.html` says exactly what is inside.
+> **Not an Omarchy install.** Underneath is Arch Linux ARM with Omarchy's own package repository and its
+> unmodified `omarchy` package, so `pacman` and Omarchy's commands work; Omarchy's installer did not run
+> and there is no systemd session. `about.html` says exactly what is inside.
 
 ## How it works
 
 - [unkernel](https://github.com/pithings/unkernel) runs Linux compiled to WebAssembly in the tab, with a
   processor, a GPU (WebGL) and a network card.
-- The system image (`build-image.sh`) is unkernel's Debian plus Hyprland, Quickshell, foot, Chromium and
-  Omarchy at a pinned commit (`fetch-omarchy.sh`), unmodified.
+- The system image (`build-arch.sh`) is Arch Linux ARM set up with Omarchy's own `pacman.conf`, with
+  the `omarchy` package (which brings Hyprland, Quickshell and the rest), foot and Omarchy's Chromium.
+  A lighter Debian image (`build-image.sh`: unkernel's Debian plus Omarchy's files at a pinned commit)
+  is kept as an alternative; `docs/measurements.md` compares the two.
 - The page (`index.html`, `app.mjs`) boots it, draws its screen on a canvas and sends it your keyboard,
   pointer and clipboard. It has no settings for AI: agents are set up inside the desktop, by you, and
   talk to their providers over the machine's own network. [yoyo](https://github.com/yologdev/yoyo-evolve)
@@ -39,12 +42,14 @@ Needs Node 22+, Docker (to build the image) and a Chromium-based browser, Firefo
     npm install
     bash fetch-omarchy.sh                                   # Omarchy at the pinned commit -> vendor/omarchy
     bash scripts/build-yoyo.sh                              # yoyo.bin (a static aarch64 build), optional
-    node tools/fetch-base.mjs                               # unkernel's Debian base image -> debian-base.erofs
-    docker run --rm --privileged --platform linux/arm64 -v $PWD:/w debian:trixie bash /w/build-image.sh
-    node tools/make-pack.mjs                                # desktop.pack, from a recorded start
+    docker run --rm --privileged --platform linux/arm64 -v $PWD:/w debian:trixie bash /w/build-arch.sh   # arch.erofs; needs 6 GB free
+    node tools/make-pack.mjs                                # arch.pack, from a recorded start
     node serve.mjs                                          # http://localhost:8790
 
 `serve.mjs` answers on localhost only and serves only the page's files.
+
+The Debian image instead: `node tools/fetch-base.mjs`, the same `docker run` with `build-image.sh`,
+`node tools/make-pack.mjs desktop.erofs`, then open `/?image=desktop.erofs`.
 
 ## Test
 

@@ -1,0 +1,60 @@
+#!/bin/bash
+# unkernel: PID 1 of the Debian image.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+if [ $$ != 1 ]; then
+	echo "kw-init: not PID 1" >&2
+	exit 1
+fi
+/usr/lib/kw/rc
+/usr/lib/kw/welcome
+/usr/lib/kw/net background
+
+rc() { echo "$1 $2" > /run/kw-runlevel; }   # no service manager in this image
+rc N 2
+
+action=
+trap 'action=poweroff' USR1
+trap 'action=reboot' USR2
+: > /run/kw-init
+export HOME=/root
+cd /root
+declare -A role started
+# The console's login shell (kwtty login: the user's, with its groups and
+# environment, in its home) in a session of its own with hvc0 as its
+# controlling terminal (job control, ^C), respawned like busybox init's
+# "respawn".
+console() { setsid -c /usr/bin/kwbox tty login <>/dev/hvc0 >&0 2>&0 & role[$!]=console; started[$!]=$SECONDS; }
+# kwtty sleeps in pause() when there is no vsock device, so it is not
+# respawned in a loop.
+kwtty() { { /usr/lib/kw/net wait 2>/dev/null; exec /usr/bin/kwbox tty serve; } </dev/null & role[$!]=kwtty; started[$!]=$SECONDS; }
+console
+kwtty
+# D-Bus's machine id, once per machine (the image has none, else every
+# machine would share it): dbus-daemon's postinst makes it on a Debian
+# system. A second later: made here at once, it delays the prompt by 15 ms
+# (2026-11-25).
+if [ ! -s /etc/machine-id ]; then
+	{ sleep 1; read -r id < /proc/sys/kernel/random/uuid && echo "${id//-/}" > /etc/machine-id; } </dev/null &
+fi
+while [ -z "$action" ]; do
+	pid=
+	# Returns for one of our children, or when a trapped signal arrives.
+	# Orphans that end up here are reaped by bash itself.
+	wait -n -p pid || true
+	[ -n "$pid" ] && [ -n "${role[$pid]-}" ] || continue
+	r=${role[$pid]}
+	# Throttle a program that dies at once.
+	[ $((SECONDS - started[$pid])) -ge 1 ] || sleep 1
+	unset "role[$pid]" "started[$pid]"
+	[ -n "$action" ] || $r
+done
+
+trap '' USR1 USR2
+if [ "$action" = reboot ]; then rc 2 6; else rc 2 0; fi
+exec 3>&2 2>/dev/null   # no "Killed" notices for the children
+kill -TERM -1
+sleep 0.2
+kill -KILL -1
+wait
+/usr/lib/kw/shutdown 2>&3
+exec /run/kw-lower/bin/busybox "$action" -f 2>&3
