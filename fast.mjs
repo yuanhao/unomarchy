@@ -349,7 +349,14 @@ async function main() {
   const notes = new Map();
   // Do not disturb, as in Omarchy: a notification is still kept in the history, only not shown (a critical one is).
   let dnd = store.get("dnd", "0") === "1"; const noteHistory = [];
-  const drawDnd = () => { const b = $("indc"); b.replaceChildren(); if (!dnd) return; const x = document.createElement("button"); x.textContent = "\u{f009b}"; x.title = "Allow notifications"; x.onclick = () => window.notes9.setDnd(false); b.append(x); };
+  // The indicators left of the clock, as Omarchy's bar has them: shown only while their state is on.
+  // Passwordless sudo: Omarchy's own check and Omarchy's own switch (omarchy-sudo-passwordless), with its own words when the switch fails.
+  let sudoOpen = false; const refreshSudo = () => out("omarchy-sudo-passwordless --active >/dev/null 2>&1 && echo yes || echo no").then((o) => { sudoOpen = o.trim() === "yes"; drawDnd(); }, () => {});
+  const drawDnd = () => { const b = $("indc"), add = (glyph, title, fn) => { const x = document.createElement("button"); x.textContent = glyph; x.title = title; x.onclick = fn; b.append(x); }; b.replaceChildren();
+    if (sudoOpen) add("\u{f07f5}", tr("bar.disablePasswordlessSudo", "Disable Passwordless Sudo"), async () => { const still = (await out("omarchy-sudo-passwordless --disable >/dev/null 2>&1; sudo -n true 2>/dev/null && echo yes || echo no", 60000)).trim() === "yes";
+      if (still) notify({ id: "sudo-indicator", summary: tr("bar.passwordlessSudoDisableFailed", "Could not disable passwordless sudo"), body: tr("bar.passwordlessSudoDisableFailedBody", "Check the sudo configuration and try again."), urgency: 1, timeout: 6000 }); refreshSudo(); });
+    if (dnd) add("\u{f009b}", tr("bar.allowNotifications", "Allow notifications"), () => window.notes9.setDnd(false)); };
+  setTimeout(refreshSudo, 4000);
   function notify(n) {
     if (n.close) { notes.get(n.close)?.remove(); notes.delete(n.close); return; } notes.get(n.id)?.remove();
     noteHistory.unshift({ summary: n.summary || "", body: String(n.body || "").replace(/<[^>]+>/g, ""), app: n.app || "", at: new Date() }); if (noteHistory.length > 100) noteHistory.pop();
