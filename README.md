@@ -96,7 +96,8 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   emoji font), the clipboard card, the dock (pinned apps from `shell.json`, Omarchy's "first-app"
   visibility and right-click menu), notification cards (glyph, image, actions, sticky, do not disturb,
   history), the clock's formats, the tray (a StatusNotifierWatcher in the machine, icons in the bar),
-  the update mark and the passwordless-sudo mark.
+  the update mark and the passwordless-sudo mark. The update mark's check is off unless the page is opened with `?updates=1`:
+  it downloads the package lists and competes with whatever is starting.
 - Omarchy's quick toggles sit unseen left of the clock and show under the pointer: Screen Recording (the
   browser's capture of this tab, saved as a download), Reminder (Omarchy's prompt and `omarchy-reminder`;
   `guest-fast.sh` stands in for the systemd user timers it needs), Night Light (a warm tint over the page),

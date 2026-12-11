@@ -439,7 +439,9 @@ async function main() {
   $("wid").replaceChildren(ind("\u{f01e7}", tr("elsewhen.title", "World Clock"), "omarchy.elsewhen"), wxBtn, upBtn);
   const drawWeather = async (force) => { const w = await weather(force); wxBtn.style.display = w?.icon ? "" : "none"; if (w?.icon) wxBtn.textContent = w.icon; }; window.drawWeather = drawWeather;
   setTimeout(drawWeather, 1500); setInterval(() => drawWeather(true), 15 * 60000);
-  if (relay) { const check = () => out("omarchy-update-available >/dev/null 2>&1 && echo yes || echo no", 120000).then((o) => { upBtn.style.display = o.trim() === "yes" ? "" : "none"; }, () => {}); setTimeout(check, 45000); setInterval(check, 6 * 3600000); }
+  // Off unless asked for (?updates=1): the check downloads the package lists and took about a tenth of the machine while a
+  // browser was starting, and an update installed in a tab is gone with the tab. Update > Omarchy in the menu still works.
+  if (relay && q.get("updates") === "1") { const check = () => out("omarchy-update-available >/dev/null 2>&1 && echo yes || echo no", 120000).then((o) => { upBtn.style.display = o.trim() === "yes" ? "" : "none"; }, () => {}); setTimeout(check, 45000); setInterval(check, 6 * 3600000); }
   try { const P = `${OM}/shell/plugins/panels/clock/Model.js`, M = qmlLib(utf8((await readFiles([P]))[P])); clockRing = M.clockFormatRing(cfg.clock?.format || "dddd HH:mm", cfg.clock?.formatAlt || "d MMMM 'W'ww yyyy", M.clockFormats(false)); } catch (e) { console.warn("clock", e); }
   $("clock").onclick = () => shellCall(["shell", "toggle", "omarchy.clock"]); $("clock").oncontextmenu = (e) => { e.preventDefault(); clockFormat = clockRing[(clockRing.indexOf(clockFormat) + 1) % clockRing.length]; store.set("clock", clockFormat); tick(); };
   // ---- the dock ----
