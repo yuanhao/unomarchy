@@ -21,12 +21,12 @@ export function createList({ el, host }) {
     if (o.pane) { const it = S.shown[S.sel]; el.querySelector(".prev").textContent = it ? it.value : ""; el.querySelector(".blank span").textContent = o.items.length ? (o.noMatch || "").replace("%1", S.q) : o.empty || "";
       el.querySelector('[data-a="copy"] span').textContent = o.copyLabel || "Copy"; el.querySelector('[data-a="open"] span').textContent = o.openLabel || "Open"; el.querySelector('[data-a="open"]').style.display = it && o.canOpen?.(it) ? "" : "none"; }
     el.classList.toggle("none", !S.shown.length);
-    el.querySelector(".note").textContent = o.pane ? "" : S.shown.length ? o.note || "" : o.empty || "Nothing here.";
+    el.querySelector(".note").textContent = o.pane ? "" : o.ask ? o.note || "" : S.shown.length ? o.note || "" : o.empty || "Nothing here.";
     body.querySelector(".sel")?.scrollIntoView({ block: "nearest" });
   }
   const cols = () => { const k = body.children; if (!S.o?.grid || k.length < 2) return 1; let n = 1; while (n < k.length && k[n].offsetTop === k[0].offsetTop) n++; return n; };
   function pick(shift) { const it = S.shown[S.sel], o = S.o; if (!it || !o.onPick) return; close(); o.onPick(it, { shift }); }
-  function open(o) { S.o = o; S.q = ""; S.sel = 0; S.opened = true; el.classList.add("open"); el.classList.toggle("wide", !!o.grid); el.classList.toggle("pane", !!o.pane); el.classList.toggle("ask", !!o.ask); host.takeFocus(); draw(); }
+  function open(o) { S.o = o; S.q = ""; S.sel = 0; S.opened = true; el.classList.add("open"); el.classList.toggle("wide", !!o.grid); el.classList.toggle("pane", !!o.pane); el.classList.toggle("ask", !!o.ask); el.classList.toggle("why", !!(o.ask && o.note)); host.takeFocus(); draw(); }
   function close() { if (!S.opened) return; S.opened = false; el.classList.remove("open"); host.restoreFocus(); }
   function key(e) { const c = cols();
     if (e.key === "Escape") { if (S.q) { S.q = ""; S.sel = 0; draw(); } else close(); }

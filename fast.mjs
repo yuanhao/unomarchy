@@ -358,7 +358,7 @@ async function main() {
       wxState.data = { M, place, current, icon: M.currentIcon(current, ""), days: M.openMeteoForecastDays(rep, today), imperial: M.shouldUseImperial(cfg.weather?.units || "", locale, place.country) }; wxState.at = Date.now(); return wxState.data; } catch (e) { console.warn("weather", e); return wxState.data; } }
   // This screen is the browser's tab: its scale is the display's pixel ratio times the browser's zoom, and only the browser can change it.
   const setScale = () => toast(`The browser's zoom is this screen's scale: ${/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl"} with + or \u2212.`);
-  const pops = window.pops = createPanels({ root: $("pop"), host: { OM, tr, toast, sh: (cmd, ms) => out(cmd, ms || 30000).catch(() => ""), readText: async (paths) => { const r = await readFiles(paths), o = {}; for (const p of paths) o[p] = utf8(r[p]); return o; },
+  const pops = window.pops = createPanels({ root: $("pop"), host: { tray: () => window.tray9, OM, tr, toast, sh: (cmd, ms) => out(cmd, ms || 30000).catch(() => ""), readText: async (paths) => { const r = await readFiles(paths), o = {}; for (const p of paths) o[p] = utf8(r[p]); return o; },
     takeFocus: () => wl.input.blur(), restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, terminal: inTerminal, store, cache: {}, weather, imperial: () => /^[a-z]{2,3}[_-](US|LR|MM)/i.test(locale),
     weekStart: () => ({ sunday: 0, monday: 1, saturday: 6 })[String(cfg.clock?.weekStartDay || "").toLowerCase()] ?? (/^[a-z]{2,3}[_-](US|CA|MX|JP|IL|BR|AU|IN)/i.test(locale) ? 0 : 1),
     monitor: () => ({ title: "unkernel", width: Math.round(innerWidth * devicePixelRatio), height: Math.round(innerHeight * devicePixelRatio), hz: 60, scale: devicePixelRatio }), setScale,
@@ -430,7 +430,9 @@ echo done`;
     const finish = async (pw) => { let r = ""; try { r = await out(`omarchy-sudo-passwordless --disable >/dev/null 2>&1; sudo -n bash -c ${sq(SUDO_OFF)} <<'UNOMARCHY_PW'\n${pw}\nUNOMARCHY_PW\nsudo -k; sudo -n true 2>/dev/null && echo still || echo off`, 60000); } catch {}
       if (!/off\s*$/.test(r)) fail(); else notify({ id: "sudo-indicator", glyph: "\u{f07f5}", summary: "Passwordless sudo is disabled", body: "Sudo asks for your password now. Reloading the page starts the machine afresh.", timeout: 7000 }); refreshSudo(); };
     if (hasPassword) return finish("");
-    const ask = (placeholder, onSubmit) => list.open({ id: "sudo-password", title: "Password", ask: true, mask: true, items: [], placeholder, onSubmit });
+    // A password is asked for out of the blue, so the prompt says why, where it goes and how long it lasts.
+    const WHY = "Sudo here needs no password because this machine's account has none. To turn that off, the account first needs a password: choose one now.\n\nIt is set inside the Linux machine in this browser tab and is not sent anywhere. Reloading the page starts the machine afresh, without it. Escape cancels.";
+    const ask = (placeholder, onSubmit) => list.open({ id: "sudo-password", title: "Password", ask: true, mask: true, items: [], placeholder, onSubmit, note: WHY });
     ask("New password for sudo...", (first) => { if (!first) return; if (/[\n\r]/.test(first)) return "stay";
       ask("Repeat the password...", (second) => { if (second !== first) { notify({ id: "sudo-indicator", summary: "The passwords differ", body: "Nothing was changed. Try again.", timeout: 5000 }); return; } finish(first); }); return "stay"; }); };
   // Omarchy's indicators (plugins/bar/indicators), in its order: the ones that are on stay by the clock, the rest wait unseen
@@ -466,12 +468,22 @@ echo done`;
   { const box = $("indc"); let t = 0; box.addEventListener("pointerenter", () => { clearTimeout(t); box.classList.add("hold"); }); box.addEventListener("pointerleave", () => { clearTimeout(t); t = setTimeout(() => box.classList.remove("hold"), 350); }); }
   setTimeout(refreshSudo, 4000);
   // The tray, as Omarchy's bar draws it: the items wait in a drawer behind a chevron and come out while the pointer is on it.
-  const trayIcons = {}; const drawTray = async (items) => { const t = $("tray"); window.trayItems = items; if (!items.length) return t.replaceChildren();
+  // Pinned icons stay in the bar beside the drawer, hidden ones never show, and the chevron opens "Tray icons", where each is
+  // pinned or hidden (Tray.qml). Omarchy keeps the two lists in shell.json; here they are kept by the browser, by the item's id.
+  const trayIcons = {}, trayList = (k) => { try { const v = JSON.parse(store.get(k, "[]")); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const tray = window.tray9 = { items: [], pinned: trayList("trayPinned"), hidden: trayList("trayHidden"), icon: (n) => trayIcons[n] || "",
+    name: (it) => (it.title || "").trim() || it.id.split("/").pop() || tr("tray.unknown", "Unknown"),
+    toggle(kind, id) { const a = kind === "pin" ? this.pinned : this.hidden, b = kind === "pin" ? this.hidden : this.pinned, i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else { a.push(id); const k = b.indexOf(id); if (k >= 0) b.splice(k, 1); }
+      store.set("trayPinned", JSON.stringify(this.pinned)); store.set("trayHidden", JSON.stringify(this.hidden)); drawTray(this.items); } };
+  const drawTray = async (items) => { const t = $("tray"); items = items.filter((i) => i.status !== "Passive"); tray.items = window.trayItems = items; if (!items.length) { if (window.pops?.id === "omarchy.tray") pops.close(); return t.replaceChildren(); }
     const want = items.map((i) => i.icon).filter((n) => n && !(n in trayIcons)); if (want.length) { try { Object.assign(trayIcons, Object.fromEntries(want.map((n) => [n, ""])), JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(want))}`, 60000))); } catch {} }
-    const drawer = document.createElement("span"); drawer.className = "drawer"; for (const it of items) { const b = document.createElement("button"); b.className = "w"; const u = trayIcons[it.icon]; if (u) b.append(Object.assign(document.createElement("img"), { src: u, alt: "" })); else b.textContent = (it.title || it.id || "?").slice(0, 1).toUpperCase();
-      window.pops?.hint(b, it.title || it.id); const call = (m) => out(`gdbus call --session --dest ${sq(it.name)} --object-path ${sq(it.path)} --method org.kde.StatusNotifierItem.${m} 0 0 >/dev/null 2>&1`).catch(() => {});
-      b.onclick = () => call(it.menuOnly ? "ContextMenu" : "Activate"); b.oncontextmenu = (e) => { e.preventDefault(); call("ContextMenu"); }; drawer.append(b); }
-    const chev = document.createElement("button"); chev.className = "w chev"; chev.textContent = "\u{f053}"; t.replaceChildren(chev, drawer); };
+    const button = (it) => { const b = document.createElement("button"); b.className = "w"; const u = trayIcons[it.icon]; if (u) b.append(Object.assign(document.createElement("img"), { src: u, alt: "" })); else b.textContent = tray.name(it).slice(0, 1).toUpperCase();
+      window.pops?.hint(b, tray.name(it)); const call = (m) => out(`gdbus call --session --dest ${sq(it.name)} --object-path ${sq(it.path)} --method org.kde.StatusNotifierItem.${m} 0 0 >/dev/null 2>&1`).catch(() => {});
+      b.onclick = () => call(it.menuOnly ? "ContextMenu" : "Activate"); b.oncontextmenu = (e) => { e.preventDefault(); call("ContextMenu"); }; return b; };
+    const drawer = document.createElement("span"), pins = document.createElement("span"); drawer.className = "drawer"; pins.className = "pins";
+    for (const it of items) { if (tray.hidden.includes(it.id)) continue; (tray.pinned.includes(it.id) ? pins : drawer).append(button(it)); }
+    const chev = document.createElement("button"); chev.className = "w chev"; chev.textContent = "\u{f053}"; barButtons["omarchy.tray"] = t; chev.onclick = chev.oncontextmenu = (e) => { e.preventDefault(); pops.toggle("omarchy.tray", t); };
+    t.replaceChildren(chev, drawer, pins); if (window.pops?.id === "omarchy.tray") pops.redraw?.(); };
   function notify(n) {
     if (n.tray) return void drawTray(n.tray);
     if (n.close) { notes.get(n.close)?.remove(); notes.delete(n.close); return; } notes.get(n.id)?.remove();

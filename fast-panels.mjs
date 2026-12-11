@@ -10,6 +10,9 @@ const CSS = `
 #pop.open { display: block; }
 #pop .col { display: flex; flex-direction: column; gap: var(--gap); }
 #pop .sep { height: 1px; background: color-mix(in srgb, var(--foreground) 12%, transparent); }
+#pop.ty { display: none; } #pop.ty.open { display: flex; flex-direction: column; gap: calc(8px * var(--k)); max-height: calc(456px * var(--k)); overflow-y: auto; scrollbar-width: none; } #pop .ty-t { font-size: var(--f-body); font-weight: 700; line-height: 1.3; } #pop .ty-h { font-size: var(--f-caption); line-height: 1.45; padding-bottom: 1px; color: var(--dim); }
+#pop .ty-row { display: flex; align-items: center; height: 28px; flex: none; } #pop .ty-row img, #pop .ty-ic { width: 16px; height: 16px; flex: none; object-fit: contain; text-align: center; font-size: 12px; line-height: 16px; } #pop .ty-row .nm { flex: 1; min-width: 0; margin: 0 calc(8px * var(--k)) 0 calc(10px * var(--k)); font-size: var(--f-body-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pop .ty-row button { font: inherit; font-size: var(--f-body-small); color: var(--foreground); background: none; border: 0; padding: 3px 8px; margin-left: calc(6px * var(--k)); cursor: pointer; display: flex; align-items: center; gap: calc(9px * var(--k)); } #pop .ty-row button:hover { background: var(--hover); } #pop .ty-row i { font-style: normal; margin-right: calc(5px * var(--k)); }
 #pop .hero { display: flex; align-items: center; min-height: calc(40px * var(--k)); }
 #pop .hero .hi { flex: none; width: var(--hero-slot); font-size: var(--f-display); line-height: 1; }
 #pop .hero .ht { flex: 1; min-width: 0; margin-left: var(--sp14); display: flex; flex-direction: column; gap: calc(5px * var(--k)); }
@@ -108,7 +111,7 @@ export function createPanels({ root, host }) {
   // A screen narrower than the panel shrinks the whole panel to fit (the panel keeps Omarchy's proportions), and a zoomed element's own left and top are zoomed with it.
   const place = () => { if (!S.id) return; const g = Math.round(4 * host.textPx() / 12), full = el.offsetWidth, top = document.getElementById("bar").offsetHeight + g, z = Math.min(1, (innerWidth - 2 * g) / full, (innerHeight - top - g) / el.offsetHeight); el.style.zoom = z < 1 ? String(z) : ""; const w = full * z, a = S.anchor?.getBoundingClientRect(), c = a ? (a.left + a.right) / 2 : innerWidth / 2;
     el.style.left = Math.round(Math.max(g, Math.min(innerWidth - g - w, c - w / 2)) / z) + "px"; el.style.top = z < 1 ? Math.round((document.getElementById("bar").offsetHeight + g) / z) + "px" : ""; };
-  const close = () => { if (!S.id) return; S.timers.forEach(clearInterval); S.timers = []; S.anchor?.classList.remove("on"); S.id = S.anchor = S.onKey = null; el.classList.remove("open"); el.replaceChildren(); host.restoreFocus?.(); };
+  const close = () => { if (!S.id) return; S.timers.forEach(clearInterval); S.timers = []; S.anchor?.classList.remove("on"); S.id = S.anchor = S.onKey = S.redraw = null; el.classList.remove("open"); el.replaceChildren(); host.restoreFocus?.(); };
   // One panel is built at a time: a second open waits for the first to finish drawing, so two never end up in the same box.
   let building = Promise.resolve(); const open = (id, anchor, o = {}) => (building = building.then(() => open1(id, anchor, o), () => open1(id, anchor, o)));
   const open1 = async (id, anchor, o = {}) => { const same = S.id === id; close(); if (same && o.toggle) return; const build = BUILD[id]; if (!build) return false;
@@ -230,6 +233,12 @@ export function createPanels({ root, host }) {
           h("b", "", M.formatTemp(imp ? cur.FeelsLikeF : cur.FeelsLikeC, imp)), h("b", "", imp ? `${cur.windspeedMiles} mph` : `${cur.windspeedKmph} km/h`), h("b", "", cur.humidity + "%")])])]), sep(),
         h("div", "wx-days", D.days.map((d) => h("div", "wx-day", [h("span", "g", M.dayIcon(d)), h("div", "", [h("div", "n", M.dayName(d.date).toUpperCase()), h("div", "t", [M.bareTempForDay(d, "max", imp), h("i", "", M.bareTempForDay(d, "min", imp))])])])))); },
 
+    // ---- tray icons: Omarchy's list behind the chevron, each icon pinned to the bar or hidden from it ----
+    "omarchy.tray"() { W(300); el.className = "ty"; const T = host.tray(); const draw = () => { const rows = T.items.map((it) => { const u = T.icon(it.icon), pinned = T.pinned.includes(it.id), hidden = T.hidden.includes(it.id);
+        const btn = (glyph, label, kind) => { const b = h("button", "", [h("i", "", glyph), label]); b.onclick = () => T.toggle(kind, it.id); return b; };
+        return h("div", "ty-row", [u ? Object.assign(h("img"), { src: u, alt: "" }) : h("span", "ty-ic", T.name(it).slice(0, 1).toUpperCase()), h("span", "nm", T.name(it)), btn("\u{f06e}", hidden ? tr("tray.show", "Show") : tr("tray.hide", "Hide"), "hide"), btn("\u{f08d}", pinned ? tr("tray.unpin", "Unpin") : tr("tray.pin", "Pin"), "pin")]); });
+      el.replaceChildren(h("b", "ty-t", tr("tray.title", "Tray icons")), h("div", "ty-h", tr("tray.help", "Pinned icons stay visible. Hidden icons never show.")), ...(rows.length ? rows : [h("div", "ty-h", h("i", "", tr("tray.empty", "No tray items reporting.")))])); place(); };
+      S.redraw = draw; draw(); },
     // ---- agents: with no account yet, Omarchy's "set up your agent" choice; signing in is Omarchy's own command, in a terminal ----
     async "omarchy.agents"() { W(380); const accounts = await host.agents();
       const subs = [["claude", "Claude"], ["codex", "Codex"], ["grok", "Grok"], ["agy", "Gemini"], ["muse", "Muse"], ["cursor", "Cursor"], ["copilot", "Copilot"]], pay = [["fireworks", "Fireworks"], ["opencode", "OpenCode"], ["openrouter", "OpenRouter"]];
@@ -243,6 +252,6 @@ export function createPanels({ root, host }) {
       else col.append(Object.assign(hero("\u{f06a9}", tr("agents.setUpTitle", "Set up your agent"), tr("agents.firstBecomesDefault", "The first one is your default").toUpperCase()), { className: "hero tall" }), sep(), sec(tr("agents.blockSubscriptions", "USE A SUBSCRIPTION")), g1, sep(), Object.assign(sec(tr("agents.blockProviders", "USE PAY AS YOU GO")), { className: "sec up" }), g2); },
   };
 
-  return { open, close, hint, toggle: (id, anchor) => open(id, anchor, { toggle: true }), has: (id) => !!BUILD[id], get opened() { return !!S.id; }, get id() { return S.id; },
+  return { open, close, hint, toggle: (id, anchor) => open(id, anchor, { toggle: true }), redraw: () => S.redraw?.(), has: (id) => !!BUILD[id], get opened() { return !!S.id; }, get id() { return S.id; },
     key(e) { if (!S.id) return false; if (e.key === "Escape") { close(); return true; } return S.onKey ? S.onKey(e) !== false || true : true; } };
 }

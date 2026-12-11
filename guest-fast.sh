@@ -171,7 +171,7 @@ cat > ~/.unomarchy-fast-bin/unomarchy-tray-test <<'TRAY'
 #!/usr/bin/python3
 import sys
 from gi.repository import Gio, GLib
-name = sys.argv[1] if len(sys.argv) > 1 else "Tray test"; icon = sys.argv[2] if len(sys.argv) > 2 else "org.gnome.Calculator"; secs = int(sys.argv[3]) if len(sys.argv) > 3 else 120
+name = sys.argv[1] if len(sys.argv) > 1 else "Tray test"; icon = sys.argv[2] if len(sys.argv) > 2 else "chromium"; secs = int(sys.argv[3]) if len(sys.argv) > 3 else 120
 XML = """<node><interface name="org.kde.StatusNotifierItem"><method name="Activate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method><method name="ContextMenu"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
 <property name="Id" type="s" access="read"/><property name="Title" type="s" access="read"/><property name="IconName" type="s" access="read"/><property name="Status" type="s" access="read"/></interface></node>"""
 def call(conn, sender, path, iface, method, args, inv): print(name + ": " + ("clicked" if method == "Activate" else "right-clicked"), flush=True); inv.return_value(None)

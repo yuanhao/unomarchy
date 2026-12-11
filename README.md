@@ -86,7 +86,7 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   browser's capture of this tab, saved as a download), Reminder (Omarchy's prompt and `omarchy-reminder`;
   `guest-fast.sh` stands in for the systemd user timers it needs), Night Light (a warm tint over the page),
   Silence Notifications, and Stay Awake (the browser's wake lock). `unomarchy-tray-test` in a terminal
-  puts a test icon in the tray.
+  puts a test icon in the tray; the chevron opens "Tray icons", where an icon is pinned to the bar or hidden.
 - The red passwordless-sudo mark really switches it off. The image's account has no password, so the page
   asks for one (twice), sets it, removes Omarchy's grant with `omarchy-sudo-passwordless --disable` and the
   image's own rule, and keeps only the exact root commands the page still runs. It lasts until the page is
