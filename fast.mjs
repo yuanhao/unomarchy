@@ -407,7 +407,7 @@ sync; echo carried`;
   let lowSaid = false; const lowDisk = window.lowDisk = async () => { try { const mb = +(await out("df -m --output=avail / | tail -1")).trim(); if (!(mb < 300) || lowSaid) return mb; lowSaid = true;
       window.notify9?.({ id: "disk-low", summary: "The machine's disk is almost full", body: `${mb} MB left. Remove software you do not need (sudo pacman -Rns NAME), or start clean with System > Reset This Machine.`, urgency: 2, timeout: 0 }); return mb; } catch { return NaN; } };
   setInterval(lowDisk, 60000);
-  window.soundUp = (async () => { if (!(await out("[ -x /usr/bin/pipewire-pulse ] && [ -e /usr/lib/libva.so.2 ] && echo y").catch(() => "")).trim()) { const r = await fetch("/addon.txz"); if (!r.ok) return false;
+  window.soundUp = (async () => { if (!(await out("[ -x /usr/bin/pipewire-pulse ] && [ -e /usr/lib/libva.so.2 ] && [ -e /usr/share/fonts/wenquanyi/wqy-microhei/wqy-microhei.ttc ] && echo y").catch(() => "")).trim()) { const r = await fetch("/addon.txz"); if (!r.ok) return false;
       await vm.exec("bash", ["-c", ENV + "sudo tar -xJ -C / --keep-directory-symlink"], { input: new Uint8Array(await r.arrayBuffer()), signal: AbortSignal.timeout(180000) }); }
     await started; await out("~/.unomarchy-fast-bin/unomarchy-sound-up; for i in $(seq 30); do pactl info >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -q Volume && break; sleep 0.5; done", 60000); mark.sound = Math.round(performance.now() - t0); return true; })().catch((e) => (console.warn("sound", e), false));
   const filesRead = readFiles(Object.values(F));
