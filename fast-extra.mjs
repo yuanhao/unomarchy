@@ -26,7 +26,7 @@ export function createList({ el, host }) {
   }
   const cols = () => { const k = body.children; if (!S.o?.grid || k.length < 2) return 1; let n = 1; while (n < k.length && k[n].offsetTop === k[0].offsetTop) n++; return n; };
   function pick(shift) { const it = S.shown[S.sel], o = S.o; if (!it || !o.onPick) return; close(); o.onPick(it, { shift }); }
-  function open(o) { S.o = o; S.q = ""; S.sel = 0; S.opened = true; el.classList.add("open"); el.classList.toggle("wide", !!o.grid); el.classList.toggle("pane", !!o.pane); host.takeFocus(); draw(); }
+  function open(o) { S.o = o; S.q = ""; S.sel = 0; S.opened = true; el.classList.add("open"); el.classList.toggle("wide", !!o.grid); el.classList.toggle("pane", !!o.pane); el.classList.toggle("ask", !!o.ask); host.takeFocus(); draw(); }
   function close() { if (!S.opened) return; S.opened = false; el.classList.remove("open"); host.restoreFocus(); }
   function key(e) { const c = cols();
     if (e.key === "Escape") { if (S.q) { S.q = ""; S.sel = 0; draw(); } else close(); }
@@ -34,6 +34,7 @@ export function createList({ el, host }) {
     else if (e.key === "ArrowRight" && S.o.grid) { S.sel++; draw(); } else if (e.key === "ArrowLeft" && S.o.grid) { S.sel--; draw(); }
     else if (e.key === "Delete" && S.o.onDelete) { const it = S.shown[S.sel]; if (it) { S.o.onDelete(it); draw(); } }
     else if (e.key === "Home") { S.sel = 0; draw(); } else if (e.key === "End") { S.sel = S.shown.length - 1; draw(); } else if (e.key === "PageDown") { S.sel += 8; draw(); } else if (e.key === "PageUp") { S.sel -= 8; draw(); }
+    else if (e.key === "Enter" && S.o.ask) { const o = S.o, q = S.q; if (o.onSubmit(q) !== "stay") { if (S.o === o) close(); } }
     else if (e.key === "Enter") pick(e.shiftKey); else if (e.key === "Backspace") { S.q = S.q.slice(0, -1); S.sel = 0; draw(); }
     else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { S.q += e.key; S.sel = 0; draw(); } }
   el.addEventListener("click", (e) => { const a = e.target.closest("[data-a]"), it = S.shown[S.sel]; if (a && it) { if (a.dataset.a === "copy") pick(true); else { close(); S.o.onOpen?.(it); } return; }

@@ -91,7 +91,7 @@ const CSS = `
 #pop .ag .lg { height: calc(48px * var(--k)); width: calc(48px * var(--k)); display: flex; align-items: center; justify-content: center; font-size: calc(50px * var(--k)); line-height: 1; } #pop .ag img { width: 100%; height: 100%; object-fit: contain; }
 #pop .ag span { font-weight: 600; } #pop .ag:hover span, #pop .ag.cur span { color: var(--accent); }
 #pop .ag-list { display: flex; flex-direction: column; gap: var(--sp6); } #pop .ag-row { display: flex; align-items: center; gap: var(--sp10); } #pop .ag-row img { width: 22px; height: 22px; } #pop .ag-row b { flex: 1; font-weight: 600; } #pop .ag-row span { color: var(--dim); }
-.tip { position: absolute; z-index: 12; box-sizing: border-box; border: 1px solid var(--foreground); background: var(--background); color: var(--foreground); font-size: var(--f-body-small); padding: calc(7px * var(--s) / 1.1667) calc(12px * var(--s) / 1.1667); white-space: nowrap; pointer-events: none; display: none; }
+.tip { position: absolute; z-index: 12; box-sizing: border-box; border: 1px solid var(--foreground); background: var(--background); color: var(--foreground); font-size: var(--f-body); line-height: 1.3; padding: calc(5px * var(--s)) calc(7.8px * var(--s)); white-space: nowrap; pointer-events: none; display: none; }
 `;
 
 const h = (tag, cls, kids) => { const e = document.createElement(tag); if (cls) e.className = cls; if (kids != null) for (const k of [].concat(kids)) if (k != null && k !== false) e.append(k); return e; };

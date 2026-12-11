@@ -33,7 +33,7 @@ const qtDate = (d, f) => { const ap = /AP|ap/.test(f.replace(/'[^']*'/g, "")), L
 let clockFormat = store.get("clock", "dddd HH:mm"), clockRing = ["dddd HH:mm", "d MMMM 'W'ww yyyy"];
 // A narrow screen cannot hold Omarchy's bar as it is: the three groups would run into each other. fitBar gives up the least
 // needed first, step by step, until they clear: the start-up text and the long clock, the widgets by the clock, the empty workspaces, then every workspace but the one shown.
-let barStep = 0, barWatch = null; const barClash = () => { const r = (q) => { let left = Infinity, right = -Infinity; for (const n of document.querySelectorAll(`#bar ${q} button`)) { const b = n.getBoundingClientRect(); if (b.width) { left = Math.min(left, b.left); right = Math.max(right, b.right); } } return { left, right }; }, l = r(".l"), c = r(".c"), e = r(".r"); return l.right + 6 > c.left || c.right + 6 > e.left; };
+let barStep = 0, barWatch = null; const barClash = () => { const r = (q) => { let left = Infinity, right = -Infinity; for (const n of document.querySelectorAll(`#bar ${q} button`)) { if (n.closest(".off")) continue; const b = n.getBoundingClientRect(); if (b.width) { left = Math.min(left, b.left); right = Math.max(right, b.right); } } return { left, right }; }, l = r(".l"), c = r(".c"), e = r(".r"); return l.right + 6 > c.left || c.right + 6 > e.left; };
 const fitBar = () => { const bar = $("bar"); for (barStep = 0; ; barStep++) { bar.className = barStep ? "n" + barStep : ""; drawClock(); if (barStep >= 4 || !barClash()) break; } barWatch?.takeRecords(); };
 const drawClock = () => { const t = qtDate(new Date(), barStep ? "HH:mm" : clockFormat); if ($("clock").textContent !== t) $("clock").textContent = t; };
 const tick = () => { const before = $("clock").textContent.length; drawClock(); if ($("clock").textContent.length !== before) fitBar(); }; tick(); setInterval(tick, 1000);
@@ -127,6 +127,7 @@ async function main() {
     const [target, method, ...rest] = args; shellLog.push(args.join(" ").slice(0, 300)); if (shellLog.length > 400) shellLog.shift();
     if (!menu) return 1;
     if (/theme|background|style|reload/i.test(args.join(" "))) themeSoon();
+    if (target === "omarchy.indicators") { window.refreshReminder?.(); window.refreshSudo?.(); return "ok\n"; }
     if (target === "shell") {
       if (method === "ping") return "ok\n";
       if (method === "applyTheme") { try { window.applyColors?.(atob(rest[0] || "")); } catch {} return "ok\n"; }   // omarchy-theme-set hands the new colours over
@@ -331,6 +332,11 @@ async function main() {
   const panels = {
     "omarchy.emojis": async () => { if (!emojis) { const P = `${OM}/shell/plugins/emojis/`, r = await readFiles([P + "emojis.json", P + "EmojiSearch.js"]); emojiSearch = new Function(utf8(r[P + "EmojiSearch.js"]) + "\nreturn { parseEmojis, filterEmojis };")(); emojis = emojiSearch.parseEmojis(utf8(r[P + "emojis.json"])).map((e) => ({ label: e.e, e: e.e, k: e.k })); }
       emojiFont(); list.open({ title: "Emojis", placeholder: tr("emojis.search", "Search emojis…"), grid: true, items: emojis, filter: (items, qy) => emojiSearch.filterEmojis(items, qy, 400), empty: "No emoji matches.", onPick: (it) => setTimeout(() => { keepClip(it.e); pasteText(it.e); }, 60) }); },
+    // Omarchy's reminder flow (plugins/reminders): the minutes, then the message, then omarchy-reminder itself.
+    "omarchy.reminders": () => { const ask = (placeholder, onSubmit) => list.open({ id: "omarchy.reminders", title: "Reminder", ask: true, items: [], placeholder, onSubmit });
+      ask(tr("reminders.minutesPrompt", "Remind in minutes..."), (text) => { if (!text.trim()) return; const minutes = /^[0-9]+$/.test(text.trim()) && +text > 0 ? text.trim() : "";
+        if (!minutes) { detach(`omarchy-notification-send ${sq(tr("reminders.invalidTitle", "Invalid reminder"))} ${sq(tr("reminders.invalidBody", "Enter the number of minutes"))}`); return "stay"; }
+        ask(tr("reminders.messagePrompt", "Reminder message..."), (message) => { detach(`omarchy-reminder ${minutes}${message ? " " + sq(message) : ""}`); setTimeout(() => window.refreshReminder?.(), 2500); }); return "stay"; }); },
     "omarchy.clipboard": () => { const isLink = (t) => /^(https?:\/\/|www\.)\S+$/i.test(t.trim()); const items = () => clips.map((t) => ({ label: t.replace(/\s+/g, " ").trim(), value: t }));
       const o = { id: "omarchy.clipboard", title: "Clipboard", pane: true, placeholder: tr("clipboard.search", "Search clipboard…"), items: items(), empty: tr("clipboard.empty", "Clipboard is empty"), noMatch: tr("common.noMatchesFor", "No matches for “%1”"), copyLabel: tr("common.copy", "Copy"), openLabel: tr("common.open", "Open"),
         canOpen: (it) => isLink(it.value), onOpen: (it) => window.open(it.value.trim().replace(/^www\./i, "https://www."), "_blank", "noopener"), onDelete: (it) => { const k = clips.indexOf(it.value); if (k >= 0) clips.splice(k, 1); o.items = items(); },
@@ -402,11 +408,39 @@ async function main() {
   let dnd = store.get("dnd", "0") === "1"; const noteHistory = [];
   // The indicators left of the clock, as Omarchy's bar has them: shown only while their state is on.
   // Passwordless sudo: Omarchy's own check and Omarchy's own switch (omarchy-sudo-passwordless), with its own words when the switch fails.
-  let sudoOpen = false; const refreshSudo = () => out("omarchy-sudo-passwordless --active >/dev/null 2>&1 && echo yes || echo no").then((o) => { sudoOpen = o.trim() === "yes"; drawDnd(); }, () => {});
-  const drawDnd = () => { const b = $("indc"), add = (glyph, title, fn, plain) => { const x = document.createElement("button"); x.textContent = glyph; if (plain) x.className = "plain"; window.pops?.hint(x, title); x.onclick = fn; b.append(x); }; b.replaceChildren();
-    if (sudoOpen) add("\u{f07f5}", tr("bar.disablePasswordlessSudo", "Disable Passwordless Sudo"), async () => { const still = (await out("omarchy-sudo-passwordless --disable >/dev/null 2>&1; sudo -n true 2>/dev/null && echo yes || echo no", 60000)).trim() === "yes";
-      if (still) notify({ id: "sudo-indicator", summary: tr("bar.passwordlessSudoDisableFailed", "Could not disable passwordless sudo"), body: tr("bar.passwordlessSudoDisableFailedBody", "Check the sudo configuration and try again."), urgency: 1, timeout: 6000 }); refreshSudo(); });
-    if (dnd) add("\u{f009b}", tr("bar.allowNotifications", "Allow notifications"), () => window.notes9.setDnd(false), true); };
+  let sudoOpen = false; const refreshSudo = window.refreshSudo = () => out("omarchy-sudo-passwordless --active >/dev/null 2>&1 && echo yes || echo no").then((o) => { sudoOpen = o.trim() === "yes"; drawDnd(); }, () => {});
+  // Omarchy's indicators (plugins/bar/indicators), in its order: the ones that are on stay by the clock, the rest wait unseen
+  // beside them and show, dimmed, while the pointer is there. Each does here what it does in Omarchy, with the browser's means
+  // where Omarchy's needs Hyprland: the recording is the browser's screen capture, night light is a warm tint over the page,
+  // and stay awake is the browser's wake lock.
+  const marks = { rec: null, night: store.get("night", "0") === "1", wake: null, reminders: 0, reminderTip: "" };
+  const stamp = () => { const d = new Date(), z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}-${z(d.getSeconds())}`; };
+  const recToggle = async () => { if (marks.rec) return marks.rec.stop();
+    // With the sound when the browser gives it, and without when it cannot (NotReadableError: no audio source); a refusal is the visitor's own and says nothing.
+    let stream; const want = (audio) => navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: "browser" }, audio, preferCurrentTab: true, selfBrowserSurface: "include" });   // this tab is the desktop
+    try { stream = await want(true); } catch (e) { if (e?.name === "NotAllowedError") return; try { stream = await want(false); } catch (e2) { if (e2?.name !== "NotAllowedError") toast("This browser cannot record the screen."); return; } }
+    const chunks = [], r = new MediaRecorder(stream); r.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    r.onstop = () => { stream.getTracks().forEach((t) => t.stop()); marks.rec = null; drawDnd(); if (!chunks.length) return; const a = document.createElement("a"), name = `screenrecording-${stamp()}.webm`; a.href = URL.createObjectURL(new Blob(chunks, { type: r.mimeType || "video/webm" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      notify({ id: "screenrecording", glyph: "\u{f0ec2}", summary: "Screen recording saved", body: `${name}, in your browser's downloads`, timeout: 6000 }); };
+    stream.getVideoTracks()[0]?.addEventListener("ended", () => { if (r.state !== "inactive") r.stop(); }); r.start(1000); marks.rec = r; drawDnd(); };
+  const setNight = (on) => { marks.night = !!on; store.set("night", on ? "1" : "0"); $("night").style.display = on ? "block" : "none"; drawDnd(); }; $("night").style.display = marks.night ? "block" : "none";
+  const wakeToggle = async () => { if (marks.wake) { const w = marks.wake; marks.wake = null; try { await w.release(); } catch {} return drawDnd(); }
+    try { marks.wake = await navigator.wakeLock.request("screen"); } catch { return toast("This browser cannot keep the screen awake."); } drawDnd(); };
+  document.addEventListener("visibilitychange", async () => { if (marks.wake && document.visibilityState === "visible") { try { marks.wake = await navigator.wakeLock.request("screen"); } catch {} } });
+  const refreshReminder = window.refreshReminder = () => out("omarchy-reminder show --json 2>/dev/null").then((t) => { const d = parseJson(t) || {}; marks.reminders = +d.count || 0; marks.reminderTip = String(d.tooltip || ""); drawDnd(); }, () => {});
+  setTimeout(refreshReminder, 5000); setInterval(refreshReminder, 30000);
+  const drawDnd = () => { const box = $("indc"), off = document.createElement("span"), on = document.createElement("span"); off.className = "off"; on.className = "lit";
+    const add = (active, glyph, title, fn, o = {}) => { if (!active && o.activeOnly) return; const x = document.createElement("button"); x.textContent = glyph; x.className = (o.urgent ? "urgent" : "") + (o.font ? " omf" : ""); window.pops?.hint(x, title); x.onclick = fn; (active ? on : off).append(x); };
+    add(!!marks.rec, "\u{f0ec2}", marks.rec ? tr("bar.stopRecording", "Stop recording") : tr("bar.screenRecording", "Screen Recording"), recToggle);
+    add(marks.reminders > 0, "\u{f088c}", () => marks.reminderTip || "Set Reminder", () => { if (marks.reminders > 0) detach("omarchy-reminder show"); else detach("omarchy-reminder -i"); setTimeout(refreshReminder, 1500); setTimeout(refreshReminder, 20000); });
+    add(marks.night, "\u{f050e}", marks.night ? tr("bar.dayLight", "Day Light") : tr("bar.nightLight", "Night Light"), () => setNight(!marks.night));
+    add(dnd, "\u{f009b}", dnd ? tr("bar.allowNotifications", "Allow Notifications") : tr("bar.silenceNotifications", "Silence Notifications"), () => window.notes9.setDnd(!dnd));
+    add(!!marks.wake, "\u{ef59}", marks.wake ? tr("bar.allowIdleLock", "Allow Idle Lock & Screensaver") : tr("bar.stayAwake", "Stay Awake"), wakeToggle);
+    add(sudoOpen, "\u{f07f5}", tr("bar.disablePasswordlessSudo", "Disable Passwordless Sudo"), async () => { const still = (await out("omarchy-sudo-passwordless --disable >/dev/null 2>&1; sudo -n true 2>/dev/null && echo yes || echo no", 60000)).trim() === "yes";
+      if (still) notify({ id: "sudo-indicator", summary: tr("bar.passwordlessSudoDisableFailed", "Could not disable passwordless sudo"), body: tr("bar.passwordlessSudoDisableFailedBody", "Check the sudo configuration and try again."), urgency: 1, timeout: 6000 }); refreshSudo(); }, { activeOnly: true, urgent: true });
+    box.replaceChildren(off, on); };
+  // The dimmed ones stay a moment after the pointer leaves, as in Omarchy, so moving between icons does not flicker them.
+  { const box = $("indc"); let t = 0; box.addEventListener("pointerenter", () => { clearTimeout(t); box.classList.add("hold"); }); box.addEventListener("pointerleave", () => { clearTimeout(t); t = setTimeout(() => box.classList.remove("hold"), 350); }); }
   setTimeout(refreshSudo, 4000);
   // The tray, as Omarchy's bar draws it: the items wait in a drawer behind a chevron and come out while the pointer is on it.
   const trayIcons = {}; const drawTray = async (items) => { const t = $("tray"); window.trayItems = items; if (!items.length) return t.replaceChildren();
@@ -414,7 +448,7 @@ async function main() {
     const drawer = document.createElement("span"); drawer.className = "drawer"; for (const it of items) { const b = document.createElement("button"); b.className = "w"; const u = trayIcons[it.icon]; if (u) b.append(Object.assign(document.createElement("img"), { src: u, alt: "" })); else b.textContent = (it.title || it.id || "?").slice(0, 1).toUpperCase();
       window.pops?.hint(b, it.title || it.id); const call = (m) => out(`gdbus call --session --dest ${sq(it.name)} --object-path ${sq(it.path)} --method org.kde.StatusNotifierItem.${m} 0 0 >/dev/null 2>&1`).catch(() => {});
       b.onclick = () => call(it.menuOnly ? "ContextMenu" : "Activate"); b.oncontextmenu = (e) => { e.preventDefault(); call("ContextMenu"); }; drawer.append(b); }
-    const chev = document.createElement("button"); chev.className = "w chev"; chev.textContent = "\u{f053}"; t.replaceChildren(drawer, chev); };
+    const chev = document.createElement("button"); chev.className = "w chev"; chev.textContent = "\u{f053}"; t.replaceChildren(chev, drawer); };
   function notify(n) {
     if (n.tray) return void drawTray(n.tray);
     if (n.close) { notes.get(n.close)?.remove(); notes.delete(n.close); return; } notes.get(n.id)?.remove();

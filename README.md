@@ -82,6 +82,11 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   visibility and right-click menu), notification cards (glyph, image, actions, sticky, do not disturb,
   history), the clock's formats, the tray (a StatusNotifierWatcher in the machine, icons in the bar),
   the update mark and the passwordless-sudo mark.
+- Omarchy's quick toggles sit unseen left of the clock and show under the pointer: Screen Recording (the
+  browser's capture of this tab, saved as a download), Reminder (Omarchy's prompt and `omarchy-reminder`;
+  `guest-fast.sh` stands in for the systemd user timers it needs), Night Light (a warm tint over the page),
+  Silence Notifications, and Stay Awake (the browser's wake lock). `unomarchy-tray-test` in a terminal
+  puts a test icon in the tray.
 - Where it differs from Omarchy: the weather's place comes from the visitor's address (`/geo`), because
   the machine's own address is the relay's. The clipboard keeps the text copied in this visit, not
   images or files. Display scale is the browser's zoom, so the scale buttons only say so. The agents

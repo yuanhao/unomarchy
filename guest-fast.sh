@@ -41,6 +41,34 @@ fi
 [ $rc -eq 220 ] && exec /usr/bin/foot "$@"
 exit $rc
 EOX
+# Timers without a systemd user session (there is none here): Omarchy's reminders are `systemd-run --user --on-active=<n>m
+# --unit=<name> <command>`, listed and stopped with `systemctl --user`. These two keep such timers as sleeping processes
+# under $XDG_RUNTIME_DIR/unomarchy-timers and pass everything else to the real programs.
+cat > $B/systemd-run <<'EOX'
+#!/bin/bash
+user=0; delay=""; unit=""; args=()
+while [ $# -gt 0 ]; do case $1 in
+  --user) user=1 ;; --quiet|--collect|--no-block) ;; --on-active=*) delay=${1#*=} ;; --unit=*) unit=${1#*=} ;;
+  --) shift; args=("$@"); break ;; -*) [ $user = 1 ] || exec /usr/bin/systemd-run "$@" ;; *) args=("$@"); break ;; esac; shift; done
+[ $user = 1 ] && [ -n "$delay" ] && [ ${#args[@]} -gt 0 ] || { echo "systemd-run: only --user --on-active timers work on this page" >&2; exit 1; }
+case $delay in *m) secs=$(( ${delay%m} * 60 )) ;; *h) secs=$(( ${delay%h} * 3600 )) ;; *s) secs=${delay%s} ;; *) secs=$delay ;; esac
+D=$XDG_RUNTIME_DIR/unomarchy-timers; mkdir -p "$D"; unit=${unit:-run-$$}; f="$D/$unit.timer"
+setsid -f bash -c 'f=$1; shift; secs=$1; shift; echo "$$ $(( $(date +%s) + secs ))" > "$f"; sleep "$secs"; rm -f "$f"; exec "$@"' _ "$f" "$secs" "${args[@]}" >/dev/null 2>&1 </dev/null
+for i in 1 2 3 4 5 6 7 8 9 10; do [ -s "$f" ] && break; sleep 0.05; done
+EOX
+cat > $B/systemctl <<'EOX'
+#!/bin/bash
+[ "$1" = --user ] || exec /usr/bin/systemctl "$@"
+D=$XDG_RUNTIME_DIR/unomarchy-timers; shift; cmd=$1; shift
+live() { for f in "$D"/*.timer; do [ -s "$f" ] || continue; read -r pid at < "$f"; kill -0 "$pid" 2>/dev/null || { rm -f "$f"; continue; }; echo "$(basename "$f") $pid $at"; done; }
+case $cmd in
+  list-timers) json=0; pat="*"; for a in "$@"; do case $a in --output=json) json=1 ;; -*) ;; *) pat=$a ;; esac; done
+    if [ $json = 1 ]; then live | while read -r u pid at; do case $u in $pat) printf '{"unit":"%s","next":%s000000}\n' "$u" "$at" ;; esac; done | jq -s .
+    else live | while read -r u pid at; do case $u in $pat) echo "$(date -d @$at '+%a %Y-%m-%d %H:%M:%S %Z') - - - $u ${u%.timer}.service" ;; esac; done; fi ;;
+  stop) for u in "$@"; do f="$D/${u%.service}"; f="${f%.timer}.timer"; [ -s "$f" ] && { read -r pid at < "$f"; kill -- -"$pid" 2>/dev/null || kill "$pid" 2>/dev/null; rm -f "$f"; }; done ;;
+  *) exec /usr/bin/systemctl --user "$cmd" "$@" ;;
+esac
+EOX
 chmod +x $B/*
 export WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland HYPRLAND_INSTANCE_SIGNATURE=unomarchy-page
 export QT_QPA_PLATFORM=wayland GDK_BACKEND=wayland,x11 MOZ_ENABLE_WAYLAND=1 ELECTRON_OZONE_PLATFORM_HINT=wayland OZONE_PLATFORM=wayland
@@ -137,6 +165,22 @@ Gio.bus_own_name(Gio.BusType.SESSION, "org.freedesktop.Notifications", Gio.BusNa
 GLib.MainLoop().run()
 NOTE
 chmod +x ~/.unomarchy-fast-bin/unomarchy-notifyd
+
+# A tray icon to try the tray with: `unomarchy-tray-test [name] [icon] [seconds]` puts one in the bar and says when it is clicked.
+cat > ~/.unomarchy-fast-bin/unomarchy-tray-test <<'TRAY'
+#!/usr/bin/python3
+import sys
+from gi.repository import Gio, GLib
+name = sys.argv[1] if len(sys.argv) > 1 else "Tray test"; icon = sys.argv[2] if len(sys.argv) > 2 else "org.gnome.Calculator"; secs = int(sys.argv[3]) if len(sys.argv) > 3 else 120
+XML = """<node><interface name="org.kde.StatusNotifierItem"><method name="Activate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method><method name="ContextMenu"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+<property name="Id" type="s" access="read"/><property name="Title" type="s" access="read"/><property name="IconName" type="s" access="read"/><property name="Status" type="s" access="read"/></interface></node>"""
+def call(conn, sender, path, iface, method, args, inv): print(name + ": " + ("clicked" if method == "Activate" else "right-clicked"), flush=True); inv.return_value(None)
+def get(conn, sender, path, iface, prop): return GLib.Variant("s", {"Id": name.lower().replace(" ", "-"), "Title": name, "IconName": icon, "Status": "Active"}[prop])
+conn = Gio.bus_get_sync(Gio.BusType.SESSION); conn.register_object("/StatusNotifierItem", Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], call, get, None)
+conn.call_sync("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher", "RegisterStatusNotifierItem", GLib.Variant("(s)", ("/StatusNotifierItem",)), None, 0, 5000, None)
+print(f"{name}: in the tray for {secs} s (Ctrl+C takes it out)", flush=True); loop = GLib.MainLoop(); GLib.timeout_add_seconds(secs, loop.quit); loop.run()
+TRAY
+chmod +x ~/.unomarchy-fast-bin/unomarchy-tray-test
 (setsid -f ~/.unomarchy-fast-bin/unomarchy-notifyd >/tmp/notifyd.log 2>&1 </dev/null)
 # Chromium asks a keyring for its passwords and shows a prompt when there is none: it keeps them itself here.
 grep -qs password-store ~/.config/chromium-flags.conf || { mkdir -p ~/.config; echo "--password-store=basic" >> ~/.config/chromium-flags.conf; }

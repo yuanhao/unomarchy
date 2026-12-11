@@ -21,8 +21,9 @@
   #bar #logo { font-family: "omarchy"; font-size: var(--f-bar-icon); } #ws { display: flex; height: 100%; }
   #ws button { width: calc(20.6px * var(--s)); color: color-mix(in srgb, var(--foreground) 45%, transparent); } #ws button.occ { color: var(--foreground); } #ws button.cur { color: var(--foreground); font-size: calc(15.5px * var(--s)); }
   #clock { padding: 0; white-space: pre; } #clock.on::after { left: 0; width: 100%; margin: 0; }
-  #indc, #wid { position: absolute; top: 0; height: 100%; display: flex; align-items: center; } #indc { right: 100%; margin-right: calc(8.8px * var(--s)); flex-direction: row-reverse; } #wid { left: 100%; margin-left: calc(9px * var(--s)); }
-  #indc button { width: calc(21px * var(--s)); font-size: var(--f-bar-icon); color: var(--urgent, #f7768e); } #indc button.plain { color: var(--foreground); } #wid .w { width: calc(21.6px * var(--s)); }
+  #indc, #wid { position: absolute; top: 0; height: 100%; display: flex; align-items: center; } #indc { right: 100%; margin-right: calc(8.8px * var(--s)); } #indc span { display: flex; height: 100%; } #indc .off { opacity: 0; transition: opacity .12s; } #indc.hold .off { opacity: 1; } #indc .off button { color: color-mix(in srgb, var(--foreground) 42%, transparent); pointer-events: none; } #indc.hold .off button { pointer-events: auto; } #bar[class^="n"] #indc .off { display: none; } #wid { left: 100%; margin-left: calc(9px * var(--s)); }
+  #indc button { width: calc(21.4px * var(--s)); font-size: var(--f-bar-icon); color: var(--foreground); } #indc button.urgent { color: var(--urgent, #f7768e); }
+  #night { position: fixed; inset: 0; z-index: 99; pointer-events: none; display: none; background: rgb(255, 206, 158); mix-blend-mode: multiply; } #wid .w { width: calc(21.6px * var(--s)); }
   #st { opacity: .6; margin-right: 10px; white-space: nowrap; } #tray, #ind { display: flex; height: 100%; }
   #tray .drawer { display: flex; height: 100%; overflow: hidden; max-width: 0; transition: max-width .18s ease-out; } #tray:hover .drawer { max-width: 400px; } #tray .chev { font-size: calc(9px * var(--s)); width: calc(18px * var(--s)); color: color-mix(in srgb, var(--foreground) 70%, transparent); }
   #desktop { position: absolute; left: 0; top: var(--bar); }
@@ -98,6 +99,7 @@
   #list .body { overflow-y: auto; scrollbar-width: none; min-height: 0; } #list .body.grid { display: grid; grid-template-columns: repeat(auto-fill, 51px); justify-content: center; }
   #list .grid .it { height: 51px; line-height: 51px; text-align: center; font-size: 1.9em; cursor: pointer; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; } #list .rows .it { display: flex; gap: 10px; align-items: baseline; padding: 14px 10px; cursor: default; }
   #list .it.sel { background: color-mix(in srgb, var(--foreground) 8%, transparent); color: var(--accent); cursor: pointer; } #list .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #list .detail { opacity: .55; white-space: nowrap; } #list .glyph { width: 1.4em; }
+  #list.ask .card { width: min(calc(300px * var(--s)), calc(100vw - 20px)); padding: var(--pad, 21px); } #list.ask .head { height: calc(34px * var(--s)); line-height: calc(34px * var(--s)); font-size: var(--f-heading); padding: 0; } #list.ask .main, #list.ask .note, #list.ask .blank { display: none !important; }
   #list .main { display: flex; flex: 1; min-height: 0; } #list .main .body { flex: 1; } #list .side, #list .trash, #list .blank { display: none; }
   #list.pane .card { width: min(calc(875px * var(--s)), calc(100vw - 20px)); height: min(calc(600px * var(--s)), calc(100vh - 20px)); max-height: none; padding: var(--pad, 21px); box-sizing: border-box; border-width: 2px; }
   #list.pane .head { height: calc(34px * var(--s)); line-height: calc(34px * var(--s)); padding: 0 calc(2px * var(--s)); font-size: var(--f-heading); position: relative; margin-bottom: calc(8px * var(--s)); }
@@ -132,6 +134,7 @@
 <div id="bar"><div class="l"><button id="logo" class="w">&#xe900;</button><span id="ws"></span></div><div class="c"><span id="indc"></span><button id="clock"></button><span id="wid"></span></div><div class="r"><span id="st"></span><span id="tray"></span><span id="ind"></span></div></div>
 <div id="desktop"></div>
 <div id="dockgrip"></div>
+<div id="night"></div>
 <div id="boot">Starting Linux…</div>
 <div id="menu"></div>
 <div id="appgrid"></div>
