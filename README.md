@@ -103,6 +103,10 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   history), the clock's formats, the tray (a StatusNotifierWatcher in the machine, icons in the bar),
   the update mark and the passwordless-sudo mark. The update mark's check is off unless the page is opened with `?updates=1`:
   it downloads the package lists and competes with whatever is starting.
+- **A browser kept warm.** Once the desktop has settled, a Chromium without a window is started and stays (about
+  150 MB of the machine's memory): the first browser window then takes about 4 s where it took 7 to 8, later ones
+  about 2. `?warm=0` turns it off. A content blocker was tried and left out: it made the first start 7 s slower and
+  the pages measured no lighter (`docs/measurements.md`).
 - **The machine is kept between visits.** Its disk is stored in this browser (unkernel's data disk, in OPFS), so the
   home folder, installed software, `/etc` and the downloaded add-ons are there at the next visit, and `/` has 4 GB instead
   of the 1 GB of a machine in memory. Nothing leaves the browser. A second tab, or a browser that gives no storage, gets

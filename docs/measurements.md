@@ -182,3 +182,29 @@ Starting with the caches of an earlier start (Qt, Mesa shaders) in the home: 13.
 
 QML engine settings (`QV4_FORCE_INTERPRETER`, `QV4_JIT_CALL_THRESHOLD=0`, no disk cache): a key in the
 launcher costs the same in each.
+
+## Browsers, a warm Chromium, a content blocker (2026-12-11)
+
+Fast page, machine in memory, local relay, one run each. "Page" is the time until the window's title is the page's.
+
+| | Window | Page |
+|---|---|---|
+| Chromium, first launch | 7 to 8 s | 8 to 9 s (example.com), about 10 s (a Wikipedia article) |
+| Chromium, second launch (its files in the page cache) | 5.5 to 6.5 s | 6 to 7 s |
+| Chromium, with a windowless process already running | 3.4 to 3.9 s | 3.4 to 3.9 s |
+| the same, a later window | 2.1 to 2.3 s | 2.4 to 2.7 s |
+| Firefox, first launch | 20.3 s | 27.4 s |
+| Epiphany (WebKitGTK) | 8 to 12 s | not in 90 s cold; 81 s warm |
+
+The windowless process (`chromium --no-startup-window --keep-alive-for-test`) took about 150 MB of available memory and no
+measurable processor time once idle. It is started 2 s after the app icons are read, at nice 10, and reniced when up.
+
+uBlock Origin Lite (2026.1210.1510, loaded unpacked with its cookie-notice list enabled by policy): the first launch
+went from 6.8 s to 14.0 s (it indexes its rules), and theverge.com and youtube.com took the same processor time to
+settle with it as without (about 130 s and 140 s of Chromium's processor time each). From an EU address both sites show
+a consent wall first and load their ads only after it, so there was little for it to remove. Not shipped. It also
+needs its folder writable by the user, or Chromium refuses it with "Internal error while parsing rules".
+
+youtube.com: placeholders for 45 to 80 s, then the consent dialog; after "Accept all" the home page is YouTube's own
+empty one for a visitor without history ("Try searching to get started"); a search shows results within 50 s and a
+video plays with sound at about 16% of the machine's processors.
