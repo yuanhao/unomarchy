@@ -110,6 +110,10 @@ display's rate already and nothing waits for the GPU. It would also be slower to
 Vulkan frames come back by readback. Hyprland has one renderer (OpenGL ES); a second one is a rewrite
 of that part of the compositor, months of work, for no gain here.
 
+Where the Hyprland page's time goes (2026-12-11, Hyprland 0.57.2, 36 s after the start): Hyprland had used 6 s of
+processor time and 160 MB, Xwayland 1 s and 64 MB, Quickshell 35 s and 240 MB. With Quickshell stopped the machine
+was 0.5% busy. So Hyprland is cheap here; Omarchy's shell is the cost, and that is the part the fast page draws itself.
+
 ## Not possible with this unkernel
 
 Restoring a snapshot of a running desktop would make a start near instant. `vm.snapshot()` refuses
