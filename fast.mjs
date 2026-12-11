@@ -18,6 +18,11 @@ const store = { get: (k, d) => { try { return localStorage.getItem("unomarchy." 
 const keep = q.has("keep") ? q.get("keep") === "1" : store.get("keep", "1") === "1"; let kept = keep, keptWhy = "", slow = 0;
 let textPx = Math.min(20, Math.max(9, +(q.get("text") || store.get("text", "14")) || 14));   // Omarchy's own text size (its default is 12)
 const metaSuper = (q.get("super") || store.get("super", "alt")) === "meta";                     // which key is SUPER: Alt/Option (default) or Meta/Cmd
+// A page handed to the visitor's own browser (a new tab, at that browser's speed). Asked from the machine, so the browser may refuse
+// the new tab as a pop-up: then the address is offered as a link to click.
+const openOutside = (url) => { url = /^https?:\/\//i.test(url || "") ? url : "about:blank"; let w = null; try { w = window.open(url, "_blank"); if (w) w.opener = null; } catch {} (window.opened9 ||= []).push({ url, tab: !!w }); if (w) return true;
+  const t = $("toast"), a = Object.assign(document.createElement("a"), { href: url, target: "_blank", rel: "noopener noreferrer", textContent: url === "about:blank" ? "a new tab" : url.replace(/^https?:\/\//, "").slice(0, 60) }); a.style.color = "var(--accent)"; a.onclick = () => (t.style.display = "none");
+  t.replaceChildren("Your browser held the new tab back. Open ", a); t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), 20000); return false; };
 const toast = (m, ms = 3200) => { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), ms); };
 const sq = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
 // Omarchy's sizes all follow the text size: Style.space(px) is px * size / 12 and each font token is a rounded multiple of the size.
@@ -155,6 +160,7 @@ async function main() {
       if (method === "record") { if (rest[0] === "status") return u.recording() ? "recording\n" : "idle\n"; if (rest[0] !== "stop" || u.recording()) u.record(); return "ok\n"; }
       if (method === "screensaver") { u.screensaver(rest[0] === "force"); return "ok\n"; }
       if (method === "reset") { u.reset(); return "ok\n"; }
+      if (method === "open") { openOutside(rest[0] || ""); return "ok\n"; }
       if (method === "shot") { u.shot(); return "ok\n"; } if (method === "pick") { u.pick(); return "ok\n"; } return 1; }
     if (target === "omarchy.bar" && method === "syncHidden") { window.syncBarHidden?.(); return "ok\n"; }
     if (target === "omarchy.indicators") { window.refreshReminder?.(); window.refreshSudo?.(); return "ok\n"; }
@@ -679,6 +685,7 @@ echo done`;
   window.notify9 = (n) => (notify(n), true);
   function notify(n) {
     if (n.tray) return void drawTray(n.tray);
+    if (n.open) return void openOutside(String(n.open));
     if (n.close) { notes.get(n.close)?.remove(); notes.delete(n.close); return; } notes.get(n.id)?.remove();
     if (!n.replay && !n.info) { noteHistory.unshift({ summary: n.summary || "", body: String(n.body || "").replace(/<[^>]+>/g, ""), app: n.app || "", at: new Date(), n }); if (noteHistory.length > 100) noteHistory.pop(); }
     if (dnd && n.urgency !== 2 && !n.replay && !n.info) return;

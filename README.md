@@ -109,6 +109,11 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   the pages measured no lighter (`docs/measurements.md`).
 - `?vk=1` turns on Vulkan for the machine's programs, drawn by the browser's WebGPU (OpenGL is always on). With it a
   small language model ran on the GPU at 13 to 17 tokens a second against 4 to 5 on the processor (`docs/measurements.md`).
+- **A page can be handed to your own browser.** A site that is heavy on an emulated processor opens at full speed in a tab
+  of the browser this desktop runs in: in Chromium, right click > "Open in my own browser" (a page or a link), or
+  Alt+Shift+O; `unomarchy-open ADDRESS` in a terminal; or the app "My Own Browser", which can also be made the default
+  browser (`xdg-settings set default-web-browser unomarchy-own-browser.desktop`). If the browser holds the new tab back
+  as a pop-up, the address is offered as a link.
 - **The machine is kept between visits.** Its disk is stored in this browser (unkernel's data disk, in OPFS), so the
   home folder, installed software, `/etc` and the downloaded add-ons are there at the next visit, and `/` has 4 GB instead
   of the 1 GB of a machine in memory. Nothing leaves the browser. A second tab, or a browser that gives no storage, gets

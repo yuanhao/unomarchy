@@ -126,7 +126,7 @@ chmod +x ~/.unomarchy-fast-bin/unomarchy-bluetooth-up
 # hands each one to the page, which draws it. Omarchy's own notifications reach the page through omarchy-shell.
 cat > ~/.unomarchy-fast-bin/unomarchy-notifyd <<'NOTE'
 #!/usr/bin/python3
-import json, subprocess
+import json, os, subprocess, urllib.parse
 from gi.repository import Gio, GLib
 XML = """<node><interface name="org.freedesktop.Notifications">
 <method name="Notify"><arg type="s" direction="in"/><arg type="u" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="as" direction="in"/><arg type="a{sv}" direction="in"/><arg type="i" direction="in"/><arg type="u" direction="out"/></method>
@@ -195,6 +195,20 @@ def tray_get(conn, sender, path, iface, prop):
     return GLib.Variant("i", 0)
 def tray_acquired(conn, name): conn.register_object("/StatusNotifierWatcher", Gio.DBusNodeInfo.new_for_xml(TRAY_XML).interfaces[0], tray_call, tray_get, None)
 Gio.bus_own_name(Gio.BusType.SESSION, "org.kde.StatusNotifierWatcher", Gio.BusNameOwnerFlags.NONE, tray_acquired, None, None)
+# "Open in my own browser": the Chromium extension written at start asks here (this machine only, with the token it was given),
+# and the page opens the address in a tab of the visitor's own browser.
+OPEN_TOKEN = os.environ.get("UNOMARCHY_OPEN_TOKEN", "")
+def open_outside(svc, conn, src):
+    try:
+        line = conn.get_input_stream().read_bytes(8192, None).get_data().decode("utf-8", "replace").split("\r\n")[0]; u = urllib.parse.urlparse(line.split(" ")[1])
+        addr = urllib.parse.parse_qs(u.query).get("u", [""])[0]; ok = bool(OPEN_TOKEN) and u.path == "/open/" + OPEN_TOKEN and addr.startswith(("http://", "https://"))
+        conn.get_output_stream().write_all(("HTTP/1.1 %s\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" % ("204 No Content" if ok else "403 Forbidden")).encode(), None)
+        if ok: page({"open": addr})
+    except Exception: pass
+    return True
+try:
+    opener = Gio.SocketService(); opener.add_address(Gio.InetSocketAddress.new_from_string("127.0.0.1", 7391), Gio.SocketType.STREAM, Gio.SocketProtocol.TCP, None); opener.connect("incoming", open_outside); opener.start()
+except Exception as e: print("open-outside listener:", e, flush=True)
 def acquired(conn, name): conn.register_object("/org/freedesktop/Notifications", Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], call, None, None)
 Gio.bus_own_name(Gio.BusType.SESSION, "org.freedesktop.Notifications", Gio.BusNameOwnerFlags.NONE, acquired, None, None)
 GLib.MainLoop().run()
@@ -244,7 +258,40 @@ conn.call_sync("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher", "org.k
 print(f"{name}: in the tray for {secs} s (Ctrl+C takes it out)", flush=True); loop = GLib.MainLoop(); GLib.timeout_add_seconds(secs, loop.quit); loop.run()
 TRAY
 chmod +x ~/.unomarchy-fast-bin/unomarchy-tray-test
-(setsid -f ~/.unomarchy-fast-bin/unomarchy-notifyd >/tmp/notifyd.log 2>&1 </dev/null)
+# The visitor's own browser, at its own speed: a site that is heavy on an emulated processor can be opened in a tab of the browser this
+# page runs in. Three ways in: `unomarchy-open [address]`, the app "My Own Browser" (it can be made the default browser), and in Chromium a
+# right click ("Open in my own browser", on a page or a link), the extension's button, or Alt+Shift+O.
+OX=~/.local/share/unomarchy/open-outside; OT=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n'); mkdir -p $OX ~/.local/share/applications
+cat > ~/.unomarchy-fast-bin/unomarchy-open <<'EOX'
+#!/bin/sh
+u=""; for a in "$@"; do case "$a" in http://*|https://*) u="$a"; break ;; esac; done
+exec shell-page unomarchy open "$u" >/dev/null
+EOX
+chmod +x ~/.unomarchy-fast-bin/unomarchy-open
+cat > ~/.local/share/applications/unomarchy-own-browser.desktop <<'EOX'
+[Desktop Entry]
+Type=Application
+Name=My Own Browser
+Comment=Open pages in the browser this desktop runs in, at its full speed
+Exec=unomarchy-open %U
+Icon=applications-internet
+Categories=Network;WebBrowser;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;
+EOX
+cat > $OX/manifest.json <<'EOX'
+{ "manifest_version": 3, "name": "Open in my own browser", "version": "1.0", "description": "unomarchy: opens this page, or a link, in the browser this desktop runs in.",
+  "permissions": ["activeTab", "contextMenus"], "host_permissions": ["http://127.0.0.1:7391/*"], "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Open in my own browser" }, "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+O" } } } }
+EOX
+cat > $OX/background.js <<EOX
+const send = (u) => { if (/^https?:/.test(u || "")) fetch("http://127.0.0.1:7391/open/$OT?u=" + encodeURIComponent(u)).catch(() => {}); };
+chrome.action.onClicked.addListener((tab) => send(tab.url));
+chrome.runtime.onInstalled.addListener(() => chrome.contextMenus.create({ id: "out", title: "Open in my own browser", contexts: ["page", "link"] }));
+chrome.contextMenus.onClicked.addListener((info, tab) => send(info.linkUrl || info.pageUrl || (tab && tab.url)));
+EOX
+CF=~/.config/chromium-flags.conf; touch $CF; sed -i "s#,$OX##g; \\#^--load-extension=$OX\$#d" $CF
+if grep -q '^--load-extension=' $CF; then sed -i "s#^\(--load-extension=.*\)\$#\1,$OX#" $CF; else echo "--load-extension=$OX" >> $CF; fi
+(UNOMARCHY_OPEN_TOKEN=$OT setsid -f ~/.unomarchy-fast-bin/unomarchy-notifyd >/tmp/notifyd.log 2>&1 </dev/null)
 (~/.unomarchy-fast-bin/unomarchy-sound-up >/dev/null 2>&1 &)
 # pacman keeps every package file it downloads. On a disk of 4 GB that is kept between visits, that is space lost for
 # good (666 MB after one game): the downloads are deleted after each install, and whatever is left from before, now.
