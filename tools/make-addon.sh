@@ -15,5 +15,5 @@ while read -r u; do [ -n "$u" ] || continue; f="$D/pkg/$(basename "$u")"
 done < "$ROOT/tools/$LIST"
 COPYFILE_DISABLE=1 tar -cJf "$ROOT/$OUT" --no-xattrs --uid 0 --gid 0 --uname root --gname root -C "$D/root" $(cd "$D/root" && ls -d usr etc 2>/dev/null)
 # A host that caps a file at 25 MiB (Workers assets) gets it in 20 MB parts, which the page joins: NAME.0, NAME.1, …
-rm -f "$ROOT/$OUT".[0-9]; [ $(wc -c < "$ROOT/$OUT") -gt 20000000 ] && (cd "$ROOT" && split -b 20000000 -d -a 1 "$OUT" "$OUT.")
+rm -f "$ROOT/$OUT".[0-9]; [ -n "$N" ] && (cd "$ROOT" && split -b 20000000 -d -a 1 "$OUT" "$OUT.")
 ls -l "$ROOT/$OUT"*

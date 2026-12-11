@@ -18,7 +18,7 @@ const rows = () => page.evaluate(() => window.menu.state.rows.map((r) => r.label
 const pick = async (label) => { const i = (await rows()).indexOf(label); if (i < 0) return false; await page.evaluate((i) => { const S = window.menu.state; S.sel = i; S.cursorActive = true; }, i); await page.keyboard.press("Enter"); await sleep(250); return true; };
 const windows = () => page.evaluate(() => window.tiler.windows().length);
 try {
-  let t = Date.now(); await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0`);
+  let t = Date.now(); await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0&idle=0`);
   await wait(() => window.bootErr || window.readyMs, null, 180000); const err = await page.evaluate(() => window.bootErr || "");
   check("starts", !err, err || `ready ${(await page.evaluate(() => window.readyMs / 1000)).toFixed(1)} s after the page opened`); if (err) throw new Error("no start");
   check("no compositor and no Omarchy shell run in the machine", (await sh("pgrep -c 'Hyprland|quickshell' || true")) === "0");
@@ -139,6 +139,24 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   const zg = await sh("date +%Z"); await sh(`sudo timedatectl set-timezone ${z0} && omarchy-shell -q omarchy.clock refresh`); await sleep(800);
   check("the machine starts in the browser's zone, and a chosen zone moves the clock", z0 === browserZone && ck2 && zg === "IST", z0 + " " + browserZone + " " + ck2 + " " + zg);
   check("the recorder's status is answered", (await sh("omarchy-capture-screenrecording --status; echo rc=$?")) === "rc=1");
+  // The screensaver and the lock: Omarchy's commands bring them up; a key ends the first, Enter the second while no password is set.
+  await sh("omarchy-launch-screensaver force"); await sleep(1500); const sv1 = await page.evaluate(() => window.locker.saving && getComputedStyle(document.getElementById("saver")).display === "block");
+  await page.keyboard.press("a"); await sleep(400); const sv2 = await page.evaluate(() => window.locker.saving);
+  check("the screensaver comes up and a key ends it", sv1 && !sv2, sv1 + " " + sv2);
+  await sh("omarchy-system-lock"); await sleep(2000); const lockA = await page.evaluate(() => ({ on: window.locker.locked, ph: document.querySelector("#lock .ph").textContent }));
+  await page.keyboard.type("xy"); const lkDots = await page.evaluate(() => document.querySelector("#lock .dots").textContent.length), lkWins = await page.evaluate(() => window.tiler.windows().length);
+  await page.keyboard.press("Enter"); await sleep(600); const lockB = await page.evaluate(() => window.locker.locked);
+  check("the lock comes up, takes the keys, and opens on Enter while no password is set", lockA.on && /No password/.test(lockA.ph) && lkDots === 2 && !lockB, JSON.stringify(lockA) + " " + lkDots + " " + lockB);
+  await sh("echo 'user:lock me 7' | sudo chpasswd; omarchy-system-lock"); await sleep(2000); await page.keyboard.type("nope"); await page.keyboard.press("Enter"); await sleep(4000);
+  const lockC = await page.evaluate(() => ({ on: window.locker.locked, ph: document.querySelector("#lock .ph").textContent })); await page.keyboard.type("lock me 7"); await page.keyboard.press("Enter"); await sleep(4000);
+  const lockD = await page.evaluate(() => window.locker.locked); await sh("sudo passwd -d user >/dev/null; sudo passwd -l user >/dev/null");
+  check("with a password set, a wrong one is refused and the right one opens", lockC.on && /failed \(1\)/.test(lockC.ph) && !lockD, JSON.stringify(lockC) + " " + lockD);
+  // Capture > Text: drag a region over a terminal, and its words are on the clipboard (tesseract comes as an add-on).
+  await sh("setsid -f foot -a ocrtest -e bash -c 'clear; echo; echo; echo \"   HELLO UNOMARCHY 12345\"; echo; sleep 300' >/dev/null 2>&1"); await sleep(5000); await sh("setsid -f omarchy-capture-text >/dev/null 2>&1 </dev/null"); await sleep(2500);
+  const ocrBox = await page.evaluate(() => { const c = [...document.querySelectorAll("#desktop canvas")].pop().getBoundingClientRect(); return { x: c.left, y: c.top }; });
+  await page.mouse.move(ocrBox.x + 4, ocrBox.y + 20); await page.mouse.down(); await page.mouse.move(ocrBox.x + 300, ocrBox.y + 60, { steps: 4 }); await page.mouse.move(ocrBox.x + 620, ocrBox.y + 120, { steps: 4 }); await page.mouse.up();
+  let ocr = ""; for (let i = 0; i < 40 && !/HELLO/.test(ocr); i++) { await sleep(2000); ocr = await sh("wl-paste -n 2>/dev/null | head -c 100").catch(() => ""); }
+  check("Capture > Text reads a dragged region into the clipboard", /HELLO UNOMARCHY 12345/.test(ocr), ocr); await sh("pkill -f 'sleep 300'; true");
   // Last, because it takes the machine's passwordless sudo away: the red mark asks for a password and then sudo needs it.
   await page.mouse.click(await page.evaluate(() => { const r = document.querySelector("#indc .lit button").getBoundingClientRect(); return (r.left + r.right) / 2; }), 15); await sleep(900); const asks = await page.evaluate(() => document.querySelector("#list.ask .ph")?.textContent);
   for (let i = 0; i < 2; i++) { await page.keyboard.type("try me 42"); await page.keyboard.press("Enter"); await sleep(400); } await wait(() => !document.querySelector("#indc .lit button"), null, 20000);

@@ -7,6 +7,7 @@ import { createAppGrid } from "/fast-apps.mjs";
 import { createPicker } from "/fast-picker.mjs";
 import { createBluetooth } from "/fast-bt.mjs";
 import { createList, createDock } from "/fast-extra.mjs";
+import { createLock } from "/fast-lock.mjs";
 import { createPanels, qmlLib } from "/fast-panels.mjs";
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), t0 = performance.now(), mark = window.mark = {};
@@ -133,10 +134,12 @@ async function main() {
     if (!menu) return 1;
     if (/theme|background|style|reload/i.test(args.join(" "))) themeSoon();
     if (target === "nightlight" && method === "refresh") return "ok\n";
+    if (target === "lock" && method === "lock") { window.unomarchy?.lock(); return "ok\n"; }
     if (target === "omarchy.clock" && method === "refresh") { window.unomarchy?.zone(); return "ok\n"; }
     // The page's own stand-ins for programs that are not here (guest-fast.sh): the screen recorder, omasnap, hyprpicker.
     if (target === "unomarchy") { const u = window.unomarchy; if (!u) return 1;
       if (method === "record") { if (rest[0] === "status") return u.recording() ? "recording\n" : "idle\n"; if (rest[0] !== "stop" || u.recording()) u.record(); return "ok\n"; }
+      if (method === "screensaver") { u.screensaver(rest[0] === "force"); return "ok\n"; }
       if (method === "shot") { u.shot(); return "ok\n"; } if (method === "pick") { u.pick(); return "ok\n"; } return 1; }
     if (target === "omarchy.bar" && method === "syncHidden") { window.syncBarHidden?.(); return "ok\n"; }
     if (target === "omarchy.indicators") { window.refreshReminder?.(); window.refreshSudo?.(); return "ok\n"; }
@@ -258,10 +261,12 @@ async function main() {
       ...(q.get("gpu") !== "0" ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
       commands: { "shell-page": (c) => called("shell", c.args, shellCall(c.args)), "hypr-page": (c) => called("hypr", c.args, hyprCall(c.args)),
         // An add-on the image lacks, fetched on first use and unpacked over / (tools/make-addon.sh NAME; the guest's ffmpeg stand-in asks).
-        "addon-page": async (c) => { const name = c.args[0]; if (!["ffmpeg"].includes(name)) return 1; try { const parts = [];
+        "addon-page": async (c) => { const name = c.args[0]; if (!["ffmpeg", "capture", "mise"].includes(name)) return 1; try { const parts = [];
             for (let i = 0; i < 9; i++) { const r = await fetch(`/addon-${name}.txz.${i}`); if (!r.ok || /html/.test(r.headers.get("content-type") || "")) break; parts.push(new Uint8Array(await r.arrayBuffer())); }
             if (!parts.length) return 1; const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; }
             const r = await vm.exec("bash", ["-c", ENV + "sudo tar -xJ -C / --keep-directory-symlink && sudo ldconfig"], { input: all }); return r?.code ?? r?.exitCode ?? 0; } catch (e) { console.warn("add-on " + name + ":", e); return 1; } },
+        // slurp's and grim's work (above): "region" prints the dragged rectangle, "grab GEOMETRY FILE" writes it as a PNG.
+        "capture-page": async (c) => { try { const k = window.capture9; if (!k) return 1; if (c.args[0] === "region") { const r = await k.region(); return r ? r + "\n" : 1; } if (c.args[0] === "grab" && /^\/tmp\/[\w.-]+$/.test(c.args[2] || "")) { await k.grab(c.args[1], c.args[2]); return 0; } } catch (e) { console.warn("capture", e); } return 1; },
         "notify-page": async (c) => { const parts = []; for await (const ch of c.stdin) parts.push(ch); try { notify(JSON.parse(await new Blob(parts).text())); } catch {} return 0; } },
       ...(keep ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
       ...(relay ? { net: { kind: "net", backend: { kind: "wisp", servers: new URL(relay, location.href.replace(/^http/, "ws")).href } } } : {}),
@@ -498,19 +503,41 @@ echo done`;
   const setNight = (on) => { marks.night = !!on; store.set("night", on ? "1" : "0"); $("night").style.display = on ? "block" : "none"; drawDnd(); }; $("night").style.display = marks.night ? "block" : "none";
   // A screenshot is the wallpaper and the windows of this workspace, drawn together (the bar and dock are the page's own and stay out).
   // It lands in ~/Pictures and on both clipboards, as Omarchy's does.
-  const shot = async () => { try { const c = document.createElement("canvas"), k = devicePixelRatio || 1, r0 = desk.getBoundingClientRect(); c.width = Math.round(innerWidth * k); c.height = Math.round(innerHeight * k); const g = c.getContext("2d"); g.scale(k, k);
+  const compose = async () => { const c = document.createElement("canvas"), k = devicePixelRatio || 1, r0 = desk.getBoundingClientRect(); c.width = Math.round(innerWidth * k); c.height = Math.round(innerHeight * k); const g = c.getContext("2d"); g.scale(k, k);
       const bg = /url\("([^"]+)"\)/.exec(getComputedStyle(document.body).backgroundImage)?.[1]; if (bg) { try { const im = new Image(); im.src = bg; await im.decode(); const s = Math.max(innerWidth / im.width, innerHeight / im.height); g.drawImage(im, (innerWidth - im.width * s) / 2, (innerHeight - im.height * s) / 2, im.width * s, im.height * s); } catch {} }
       else { g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, innerWidth, innerHeight); }
       for (const cv of desk.querySelectorAll("canvas")) { const r = cv.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(cv).visibility !== "hidden" && r.right > r0.left && r.left < r0.right) g.drawImage(cv, r.left, r.top, r.width, r.height); }
+      return c; };
+  const shot = async () => { try { const c = await compose();
       const blob = await new Promise((ok) => c.toBlob(ok, "image/png")), name = `screenshot-${stamp()}.png`, path = `$HOME/Pictures/${name}`;
       await vm.exec("bash", ["-c", ENV + `mkdir -p "$HOME/Pictures"; cat > "${path}"; wl-copy --type image/png < "${path}" 2>/dev/null &`], { input: new Uint8Array(await blob.arrayBuffer()) });
       try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); } catch {}
       notify({ id: "screenshot", glyph: "\u{f0100}", summary: "Screenshot saved", body: `~/Pictures/${name}, and copied`, timeout: 5000 }); window.lastShot = name;
     } catch (e) { console.warn("screenshot", e); toast("The screenshot could not be taken."); } };
+  // A region of the screen, picked by dragging (slurp's part), and that region as a PNG in the machine (grim's part):
+  // Omarchy's text and QR capture run unchanged on these two.
+  const region = () => new Promise((done) => { const v = document.createElement("div"), box = document.createElement("div"); v.style.cssText = "position:fixed;inset:0;z-index:200;cursor:crosshair;background:rgba(0,0,0,.25)"; box.style.cssText = "position:absolute;border:1px solid var(--accent);background:color-mix(in srgb, var(--accent) 18%, transparent);display:none";
+    v.append(box); document.body.append(v); v.id = "region"; let x0 = 0, y0 = 0, on = false; const end = (r) => { removeEventListener("keydown", key, true); v.remove(); done(r); }, key = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(""); } };
+    const rect = (e) => ({ x: Math.min(x0, e.clientX), y: Math.min(y0, e.clientY), w: Math.abs(e.clientX - x0), h: Math.abs(e.clientY - y0) });
+    v.onpointerdown = (e) => { on = true; x0 = e.clientX; y0 = e.clientY; v.setPointerCapture(e.pointerId); }; v.onpointermove = (e) => { if (!on) return; const r = rect(e); box.style.display = "block"; box.style.left = r.x + "px"; box.style.top = r.y + "px"; box.style.width = r.w + "px"; box.style.height = r.h + "px"; };
+    v.onpointerup = (e) => { if (!on) return; const r = rect(e); end(r.w > 3 && r.h > 3 ? `${r.x},${r.y} ${r.w}x${r.h}` : ""); }; addEventListener("keydown", key, true); });
+  const grab = async (geom, path) => { const m = /^(-?\d+),(-?\d+) (\d+)x(\d+)$/.exec(geom || ""), c = await compose(), k = c.width / innerWidth, [x, y, w, h] = m ? m.slice(1).map(Number) : [0, 0, innerWidth, innerHeight];
+    const o = document.createElement("canvas"); o.width = Math.max(1, Math.round(w * k)); o.height = Math.max(1, Math.round(h * k)); o.getContext("2d").drawImage(c, x * k, y * k, w * k, h * k, 0, 0, o.width, o.height);
+    const blob = await new Promise((ok) => o.toBlob(ok, "image/png")); await vm.exec("bash", ["-c", `cat > ${sq(path)}`], { input: new Uint8Array(await blob.arrayBuffer()) }); };
+  window.capture9 = { region, grab };
   // The colour picker is the browser's own eyedropper; the colour goes to both clipboards as #rrggbb, as hyprpicker -a does.
   const pick = async () => { if (!window.EyeDropper) return toast("This browser has no colour picker."); try { const { sRGBHex } = await new EyeDropper().open(); try { await navigator.clipboard.writeText(sRGBHex); } catch {} out(`printf %s ${sq(sRGBHex)} | wl-copy 2>/dev/null`).catch(() => {}); notify({ id: "colour", glyph: "\u{f0266}", summary: sRGBHex, body: "Copied", timeout: 4000 }); } catch (e) { if (e?.name !== "AbortError") toast("The colour picker needs a click first: pick it from the menu again."); } };
   const zone = async () => { try { const z = (await out("readlink /etc/localtime")).trim().replace(/^.*zoneinfo\//, ""); if (z) { clockZone = z === browserZone ? "" : z; store.set("zone", clockZone); tick(); } } catch {} };
-  window.unomarchy = { record: () => recToggle(), recording: () => !!marks.rec, night: (on) => { setNight(on); menu?.evaluateGuards?.(); }, nightOn: () => marks.night, shot, pick, zone };
+  // The lock screen and the screensaver (fast-lock.mjs). The password is checked by the machine: sudo's own check where sudo
+  // asks for one, and PAM's unix_chkpwd where sudo is open; a user with no password at all (passwd -S says L or NP) has nothing to check.
+  const CHECK = `read -r pw; if sudo -n true 2>/dev/null; then printf '%s\\0' "$pw" | sudo -n unix_chkpwd "$(id -un)" nullok 2>/dev/null && echo ok; else printf '%s\\n' "$pw" | sudo -S -k -p '' true 2>/dev/null && echo ok; fi`;
+  const locker = window.locker = createLock({ host: { t: tr, store, wallpaper: () => document.body.style.backgroundImage,
+    hasPassword: async () => (await out(`sudo -n true 2>/dev/null && sudo -n passwd -S "$(id -un)" | awk '{print $2}' || echo P`)).trim() === "P",
+    checkPassword: async (pw) => /ok/.test(str((await vm.exec("bash", ["-c", ENV + CHECK], { input: new TextEncoder().encode(pw.replace(/\n/g, "") + "\n"), signal: AbortSignal.timeout(20000) })).stdout)),
+    logo: () => out("cat ~/.config/omarchy/branding/screensaver.txt 2>/dev/null || cat /usr/share/omarchy/logo.txt"), saverOff: async () => (await out("omarchy-toggle-enabled screensaver-off && echo 1 || echo 0")).trim() === "1",
+    idle: () => (q.get("idle") === "0" ? { screensaver: 0, lock: 0 } : { screensaver: +cfg.idle?.screensaver || 0, lock: +cfg.idle?.lock || 0 }),   // ?idle=0: never on its own (the tests)
+    awake: async () => !!marks.wake || !!window.audio9?.playing || !!marks.rec || (await out("[ -f ~/.local/state/omarchy/indicators/stay-awake ] && echo 1 || echo 0")).trim() === "1" } });
+  window.unomarchy = { record: () => recToggle(), recording: () => !!marks.rec, night: (on) => { setNight(on); menu?.evaluateGuards?.(); }, nightOn: () => marks.night, shot, pick, zone, lock: () => locker.lock(), screensaver: (force) => locker.screensaver(force) };
   const wakeToggle = async () => { if (marks.wake) { const w = marks.wake; marks.wake = null; try { await w.release(); } catch {} return drawDnd(); }
     try { marks.wake = await navigator.wakeLock.request("screen"); } catch { return toast("This browser cannot keep the screen awake."); } drawDnd(); };
   document.addEventListener("visibilitychange", async () => { if (marks.wake && document.visibilityState === "visible") { try { marks.wake = await navigator.wakeLock.request("screen"); } catch {} } });

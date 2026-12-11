@@ -23,6 +23,15 @@
   #clock { padding: 0; white-space: pre; } #clock.on::after { left: 0; width: 100%; margin: 0; }
   #indc, #wid { position: absolute; top: 0; height: 100%; display: flex; align-items: center; } #indc { right: 100%; margin-right: calc(8.8px * var(--s)); } #indc span { display: flex; height: 100%; } #indc .off { opacity: 0; transition: opacity .12s; } #indc.hold .off { opacity: 1; } #indc .off button { color: color-mix(in srgb, var(--foreground) 42%, transparent); pointer-events: none; } #indc.hold .off button { pointer-events: auto; } #bar[class^="n"] #indc .off { display: none; } #wid { left: 100%; margin-left: calc(9px * var(--s)); }
   #indc button { width: calc(21.4px * var(--s)); font-size: var(--f-bar-icon); color: var(--foreground); } #indc button.urgent { color: var(--urgent, #f7768e); }
+  /* The lock (plugins/lock/LockView.qml) and the screensaver (fast-lock.mjs). */
+  #lock { position: fixed; inset: 0; z-index: 300; display: none; background: var(--background); overflow: hidden; } #lock.on { display: block; }
+  #lock .bg { position: absolute; inset: -80px; background-size: cover; background-position: center; filter: blur(48px) contrast(.92); }
+  #lock .field { position: absolute; left: 50%; top: 50%; width: 381px; height: 67px; margin: -33.5px 0 0 -190.5px; box-sizing: border-box; border: 3px solid var(--accent); border-radius: calc(6px * var(--s)); background: color-mix(in srgb, var(--background) 82%, transparent);
+    display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--foreground); font: var(--f-heading, 20px) var(--ui); }
+  #lock .field.err { border-color: var(--color1, #f7768e); } #lock .ph { opacity: .6; font-size: 1.125em; } #lock .ph.err { color: var(--color1, #f7768e); font-style: italic; opacity: 1; } #lock .ph.busy { opacity: 1; }
+  #lock .dots { font-size: 1.33em; letter-spacing: .19em; white-space: nowrap; }
+  #lock .field.shake { animation: lockshake .25s; } @keyframes lockshake { 18% { transform: translateX(-14px); } 44% { transform: translateX(12px); } 66% { transform: translateX(-8px); } 84% { transform: translateX(4px); } 100% { transform: none; } }
+  #saver { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 310; display: none; background: #000; cursor: none; } #saver.on { display: block; }
   #night { position: fixed; inset: 0; z-index: 99; pointer-events: none; display: none; background: rgb(255, 206, 158); mix-blend-mode: multiply; } #wid .w { width: calc(21.6px * var(--s)); }
   #st { opacity: .6; margin-right: 10px; white-space: nowrap; } #tray, #ind { display: flex; height: 100%; }
   #tray { position: relative; } #tray .drawer, #tray .pins { display: flex; height: 100%; } #tray .drawer { overflow: hidden; max-width: 0; transition: max-width .2s ease-out; } #tray:hover .drawer, #tray.on .drawer { max-width: 640px; } #tray .w img { width: calc(12px * var(--s)); height: calc(12px * var(--s)); }

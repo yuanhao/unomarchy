@@ -228,8 +228,10 @@ if [ ! -f $E ] && ! command -v plain >/dev/null && ! command -v nvim >/dev/null;
 # Programs Omarchy's Capture and Toggle rows call that are not here; the page does their work (fast.mjs, window.unomarchy):
 # omasnap takes the screenshot, hyprpicker picks a colour, the screen recorder is the browser's, hyprsunset is the page's warm filter.
 printf '#!/bin/sh\nexec shell-page unomarchy shot "$@" >/dev/null\n' > $B/omasnap
-printf '#!/bin/sh\nexec shell-page unomarchy pick >/dev/null\n' > $B/hyprpicker
+printf '#!/bin/sh\ncase " $* " in *" -z "*|*" -r "*) exec sleep 600 ;; esac\nexec shell-page unomarchy pick >/dev/null\n' > $B/hyprpicker
 printf '#!/bin/bash\nwhile :; do sleep 3600; done\n' > $B/hyprsunset
+# Omarchy's screensaver is a layer-shell program and this display has no layer shell: the page draws one (fast-lock.mjs).
+printf '#!/bin/sh\nexec shell-page unomarchy screensaver "$@" >/dev/null\n' > $B/omarchy-launch-screensaver; chmod +x $B/omarchy-launch-screensaver
 cat > $B/omarchy-capture-screenrecording <<'EOF'
 #!/bin/bash
 case " $* " in
@@ -256,19 +258,44 @@ EOF
 chmod +x $B/omasnap $B/hyprpicker $B/hyprsunset $B/omarchy-capture-screenrecording $B/timedatectl
 # sudo keeps its own PATH: where it would not find the stand-in, `sudo timedatectl` is pointed at it.
 sudo sh -c "[ -e /etc/sudoers.d/unomarchy-path ] || echo 'Defaults secure_path=\"$B:/usr/local/sbin:/usr/local/bin:/usr/bin\"' > /etc/sudoers.d/unomarchy-path" 2>/dev/null
-# ffmpeg is not in this image (53 packages, 30 MB packed). The first call fetches it through the page and unpacks it;
-# after that the stand-in only hands over. Omarchy's Transcode and screen recorder call ffmpeg by name.
-for f in ffmpeg ffprobe; do [ -x /usr/bin/$f ] || { cat > $B/$f <<'EOF'
+# Programs that are not in this image come as add-ons, fetched through the page on first use and unpacked over / (tools/make-addon.sh):
+# ffmpeg (53 packages, 30 MB) for Transcode; tesseract and zbarimg (17 MB) for Capture > Text and QR Code. After that the
+# stand-in only hands over. One add-on is fetched once per session.
+for pair in ffmpeg:ffmpeg ffprobe:ffmpeg tesseract:capture zbarimg:capture; do f=${pair%%:*}; [ -x /usr/bin/$f ] || { sed "s/@ADDON@/${pair##*:}/g" > $B/$f <<'EOF'
 #!/bin/bash
 me=${0##*/}
 if [ ! -x /usr/bin/$me ]; then
-  notify-send -t 60000 'Getting ffmpeg' 'A 30 MB download, once per session.' 2>/dev/null
-  ( flock 9; [ -x /usr/bin/$me ] || addon-page ffmpeg ) 9>/tmp/.unomarchy-ffmpeg.lock
-  [ -x /usr/bin/$me ] || { echo "$me: could not be fetched" >&2; notify-send 'ffmpeg could not be fetched' 2>/dev/null; exit 127; }
+  notify-send -t 60000 "Getting $me" 'A download of a few seconds, once per session.' 2>/dev/null
+  ( flock 9; [ -x /usr/bin/$me ] || addon-page @ADDON@ ) 9>/tmp/.unomarchy-addon-@ADDON@.lock
+  [ -x /usr/bin/$me ] || { echo "$me: could not be fetched" >&2; notify-send "$me could not be fetched" 2>/dev/null; exit 127; }
 fi
 exec /usr/bin/$me "$@"
 EOF
 chmod +x $B/$f; }; done
+# Capture > Text and QR Code freeze the screen (hyprpicker -r -z), ask for a region (slurp) and read it (grim -g): the page
+# answers the last two, and the freeze is a wait.
+printf '#!/bin/sh\nexec capture-page region\n' > $B/slurp
+cat > $B/grim <<'EOF'
+#!/bin/bash
+g=""; out=""; while [ $# -gt 0 ]; do case "$1" in -g) g=$2; shift ;; -*) ;; *) out=$1 ;; esac; shift; done
+t=/tmp/unomarchy-grab-$$.png; capture-page grab "$g" $t || exit 1
+if [ -z "$out" ] || [ "$out" = - ]; then cat $t; rm -f $t; else mv $t "$out"; fi
+EOF
+chmod +x $B/slurp $B/grim
+# Omarchy's file chooser is the desktop portal's, which is not here: the same question is asked through Omarchy's own list,
+# over the files (or folders) in the home folder.
+cat > $B/omarchy-file-select <<'EOF'
+#!/bin/bash
+title="Select file"; dir=0; exts=""
+while [ $# -gt 0 ]; do case "$1" in --title) title=$2; shift ;; --directory) dir=1 ;; --extensions) exts=$2; shift ;; --multiple) ;; *) echo "omarchy-file-select: unknown option $1" >&2; exit 2 ;; esac; shift; done
+cd ~ || exit 2
+if [ $dir = 1 ]; then list=$(find . -mindepth 1 -maxdepth 3 -type d -not -path '*/.*' | sort)
+else rx='.*'; [ -n "$exts" ] && rx=".*\.\(${exts// /\\|}\)"; list=$(find . -maxdepth 4 -type f -not -path '*/.*' -iregex "$rx" | sort); fi
+[ -n "$list" ] || { notify-send "Nothing to choose from" "No matching files in your home folder." 2>/dev/null; exit 1; }
+pick=$(printf '%s\n' "$list" | sed 's|^\./||' | omarchy-menu-select "$title" -- --width 520 --maxheight 520) || exit 1
+[ -n "$pick" ] && echo "$HOME/$pick"
+EOF
+chmod +x $B/omarchy-file-select
 # The home folders programs expect (Transcode and the screen recorder read ~/Pictures and ~/Videos).
 if command -v xdg-user-dirs-update >/dev/null; then xdg-user-dirs-update 2>/dev/null; else mkdir -p ~/Desktop ~/Documents ~/Downloads ~/Music ~/Pictures ~/Videos; fi; mkdir -p ~/Pictures ~/Videos
 # The Wayland relay (unkernel's wland): it links the apps' windows to the page.
