@@ -191,6 +191,14 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   await page.reload(); await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 240000 });
   const back = (await sh("cat /etc/unomarchy-test 2>/dev/null || echo none; cat ~/unomarchy-test.txt 2>/dev/null || echo none; sudo -n true 2>/dev/null && echo root || echo noroot; passwd -S user 2>/dev/null | cut -d' ' -f2")).replace(/\s+/g, " ");
   check("after a reload the machine is as it was left, and the page has root", back === "kept mine root P" && (await page.evaluate(() => window.kept().kept)), back);
+  // Reset This Machine is in Omarchy's System menu, and a start that fails with a stored machine offers the two ways out.
+  await page.evaluate(() => window.menu.open({ menu: "system" })); await sleep(700); const sysRows = await page.evaluate(() => [...document.querySelectorAll("#menu .row .lb")].map((r) => r.textContent)); await page.evaluate(() => window.menu.close());
+  check("System has Reset This Machine", sysRows.includes("Reset This Machine") && sysRows.includes("Lock"), sysRows.join(", "));
+  await sh("echo 'try me 42' | sudo -S -k rm -f /usr/share/omarchy/shell/plugins/menu/MenuModel.js; sync"); await sleep(2500); await page.reload(); await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 240000 }); await sleep(300);
+  const outs = await page.evaluate(() => ({ err: !!window.bootErr, b: [...document.querySelectorAll("#boot button")].map((b) => b.textContent) })); check("a stored machine that fails to start offers a visit without it and its deletion", outs.err && outs.b.length === 2, JSON.stringify(outs));
+  page.once("dialog", (d) => d.accept()); await page.evaluate(() => document.querySelectorAll("#boot button")[1].click()); await sleep(2500); await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 240000 });
+  const clean = (await sh("[ -e /usr/share/omarchy/shell/plugins/menu/MenuModel.js ] && echo model; cat /etc/unomarchy-test 2>/dev/null || echo none; sudo -n true && echo root")).replace(/\s+/g, " ");
+  check("deleting it starts a clean machine", clean === "model none root" && !(await page.evaluate(() => window.bootErr)), clean);
   await page.evaluate(() => window.menu.close());
   // Appearance > Top Bar and Dock apply at once; the editor rows have an editor; the home folders are there.
   const look = () => page.evaluate(() => ({ bg: document.getElementById("bar").dataset.bg, bar: getComputedStyle(document.getElementById("bar")).display !== "none", dock: window.dock.opened, h: document.getElementById("desktop").offsetHeight }));

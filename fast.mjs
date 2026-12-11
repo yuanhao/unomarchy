@@ -15,7 +15,7 @@ const store = { get: (k, d) => { try { return localStorage.getItem("unomarchy." 
 // The machine's disk is stored in this browser (OPFS) and comes back at the next visit: the home folder, what was installed,
 // /etc, the add-ons. ?keep=0: a machine in memory, for this visit. ?wipe=1, or
 // `unomarchy-reset` inside: the stored disk is deleted before the start.
-const keep = q.has("keep") ? q.get("keep") === "1" : store.get("keep", "1") === "1"; let kept = keep, keptWhy = "";
+const keep = q.has("keep") ? q.get("keep") === "1" : store.get("keep", "1") === "1"; let kept = keep, keptWhy = "", slow = 0;
 let textPx = Math.min(20, Math.max(9, +(q.get("text") || store.get("text", "14")) || 14));   // Omarchy's own text size (its default is 12)
 const metaSuper = (q.get("super") || store.get("super", "alt")) === "meta";                     // which key is SUPER: Alt/Option (default) or Meta/Cmd
 const toast = (m, ms = 3200) => { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), ms); };
@@ -48,7 +48,15 @@ const zoneNow = () => { if (!clockZone || clockZone === browserZone) return new 
 const drawClock = () => { const t = qtDate(zoneNow(), barUp() ? clockVertical : barStep ? "HH:mm" : clockFormat); if ($("clock").textContent !== t) $("clock").textContent = t; };
 const tick = () => { const before = $("clock").textContent.length; drawClock(); if ($("clock").textContent.length !== before) fitBar(); }; tick(); setInterval(tick, 1000);
 addEventListener("resize", () => fitBar()); barWatch = new MutationObserver(() => fitBar()); barWatch.observe($("bar"), { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
-const fail = (title, detail) => { window.bootErr = `${title}: ${detail}`; $("boot").textContent = `${title}. ${detail}`; $("boot").style.opacity = 1; console.error(title, detail); };
+const fail = (title, detail) => { window.bootErr = `${title}: ${detail}`; const b = $("boot"); b.textContent = `${title}. ${detail}`; b.style.opacity = 1; console.error(title, detail); rescue(); };
+// A stored machine can be the reason a start fails or hangs (something inside was broken, or an update did not sit well with
+// it). The way out is offered on the spot: one visit without it, or deleting it.
+const rescue = (why) => { const b = $("boot"); if (!keep || b.querySelector("button") || document.body.classList.contains("ready")) return; b.style.pointerEvents = "auto"; b.style.flexDirection = "column"; b.style.gap = "14px"; b.style.opacity = 1;
+  if (why) { const p = document.createElement("div"); p.textContent = why; b.append(p); }
+  const row = document.createElement("div"); row.style.cssText = "display:flex;gap:10px"; const btn = (label, fn) => { const x = document.createElement("button"); x.textContent = label; x.style.cssText = "font:inherit;color:inherit;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:6px 12px;cursor:pointer"; x.onclick = fn; row.append(x); };
+  btn("Start without the stored machine", () => { window.leaving = true; const u = new URL(location.href); u.searchParams.set("keep", "0"); location.href = u.href; });
+  btn("Delete the stored machine and start clean", () => { if (!confirm("Delete this machine as stored in this browser (files, settings, installed software)?")) return; store.set("wipe", "1"); window.leaving = true; const u = new URL(location.href); u.searchParams.delete("keep"); location.href = u.href; });
+  b.append(row); };
 
 // What Omarchy's app library reads from the desktop entries, as one list (its DesktopEntries is Qt's).
 const APPS_PY = String.raw`
@@ -265,6 +273,7 @@ async function main() {
   let vm;
   try {
     if (q.get("wipe") === "1" || store.get("wipe", "0") === "1") { try { await (await navigator.storage.getDirectory()).removeEntry("kwdisk", { recursive: true }); } catch (e) { if (e?.name !== "NotFoundError") console.warn("wipe", e); } store.set("wipe", "0"); }
+    slow = setTimeout(() => rescue("This is taking longer than it should."), +(q.get("slow") || 75) * 1000);
     const boot = (disk) => createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
       ...(q.get("gpu") !== "0" ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
       commands: { "shell-page": (c) => called("shell", c.args, shellCall(c.args)), "hypr-page": (c) => called("hypr", c.args, hyprCall(c.args)),
@@ -291,7 +300,18 @@ async function main() {
   // The stored disk brings back every change to the machine, the home folder's too. The page needs root at each start, so the
   // image's passwordless sudo comes back if it was taken away (the password that was set stays).
   const ROOT_BACK = "if [ -e /var/lib/unomarchy/kw-user.off ]; then mv -f /var/lib/unomarchy/kw-user.off /etc/sudoers.d/kw-user; rm -f /etc/sudoers.d/unomarchy-page; fi";
-  if (keep) { try { await vm.exec("bash", ["-c", ROOT_BACK], { user: "root" }); if (kept && !/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}); } catch (e) { console.warn("root back:", e); } }
+  // A new image under the stored changes: what was changed in the old system (packages, libraries, /etc) may not fit the new
+  // one, so only the home folder is carried over. The changes are a plain tree on the data disk; the rest of it is removed
+  // there and the machine is started again, once (unkernel notes the update in /run/kw-overlay.note, and only on that boot).
+  const NEW_IMAGE = String.raw`grep -qs 'image updated' /run/kw-overlay.note || exit 0
+u=/data/distros/$(cat /usr/lib/kw-distro)/upper; [ -d "$u" ] || exit 0
+find "$u" -mindepth 1 -maxdepth 1 ! -name home -exec rm -rf {} +
+sync; echo carried`;
+  if (kept) { try { const r = await vm.exec("bash", ["-c", NEW_IMAGE], { user: "root" }); if (/carried/.test(str(r?.stdout || "")) && sessionStorage.getItem("unomarchy-carried") !== "1") { sessionStorage.setItem("unomarchy-carried", "1"); store.set("updated", "1");
+        $("boot").textContent = "Updating Omarchy…"; await vm.requestSync?.(); await new Promise((r) => setTimeout(r, 1500)); window.leaving = true; location.reload(); return; } } catch (e) { console.warn("new image:", e); } }
+  sessionStorage.removeItem("unomarchy-carried"); if (store.get("updated", "0") === "1") { store.set("updated", "0"); setTimeout(() => toast("Omarchy was updated. Your home folder was kept; software installed into the system was not.", 9000), 7000); }
+  // unkernel's safe mode: the stored changes would not boot (a broken shell or C library), so it started the plain image in memory and left them alone.
+  if (keep) { try { const r = await vm.exec("bash", ["-c", ROOT_BACK + "; kw-overlay status 2>/dev/null | head -1"], { user: "root" }); if (kept && /safe mode/.test(str(r?.stdout || ""))) { kept = false; keptWhy = "The stored machine could not start, so this is a clean one for this visit. System > Reset This Machine deletes the stored one."; } if (kept && !/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}); } catch (e) { console.warn("root back:", e); } }
   window.kept = () => ({ kept, why: keptWhy }); if (keptWhy) setTimeout(() => toast(keptWhy, 8000), 6000);
   // out(cmd): a command's standard output. sh(cmd): output and errors together, for tests.
   // Every command the page runs in the machine, with when and how long (window.execLog): what the start costs is read from here.
@@ -483,10 +503,12 @@ async function main() {
   const fakeBt = q.get("bt") === "fake" ? { id: "fake-hr", name: "Heart Sensor", rssi: -50, services: [{ uuid: 0x180d, characteristics: [{ uuid: 0x2a38, properties: ["read"], value: new Uint8Array([1]) }] }] } : null;
   bt = window.bt = createBluetooth({ el: $("bt"), host: { vm, unkernel: () => import("/vendor/unkernel/web.mjs"), sh: (cmd, ms) => out(cmd, ms), toast, fake: fakeBt, restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, takeFocus: () => wl.input.blur() } });
   picker = window.picker = createPicker({ el: $("picker"), host: { sh: (cmd) => out(cmd, 120000), bytes: async (path) => (await readFiles([path]))[path], detach, toast, restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, takeFocus: () => wl.input.blur() } });
-  menu = window.menu = createMenu({ el: $("menu"), model, sources: { defaults: file("menu"), user: file("user") || "", catalog: parseJson(file("catalog")), strings },
+  // Reset This Machine: the page's one row in Omarchy's menu, under System, added to Omarchy's own list as its extension file would.
+  const withReset = (text) => { const i = String(text || "").lastIndexOf("}"); return i < 0 || !keep ? text : text.slice(0, i).replace(/,?\s*$/, "") + ',\n  "system.reset": {"icon":"\u{f0453}","label":"Reset This Machine","description":"Delete what this browser stored","aliases":["reset","wipe"],"action":"unomarchy-reset"}\n}'; };
+  menu = window.menu = createMenu({ el: $("menu"), model, sources: { defaults: withReset(file("menu")), user: file("user") || "", catalog: parseJson(file("catalog")), strings },
     host: { textSize: textPx, sh: (cmd) => out(cmd, 120000), detach: run, launchApp, apps: async () => apps, iconUrl: (n) => icons[n] || "",
       summon: (id, payload) => { if (shellCall(["shell", "summon", id, typeof payload === "string" ? payload : JSON.stringify(payload || {})]) === 1) notInFast(id); return true; }, restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, takeFocus: () => wl.input.blur(), altHeld: (e) => (metaSuper ? e.altKey : e.metaKey) } });
-  async function refreshSources() { try { const r = await readFiles([F.menu, F.user, F.colors]); applyColors(utf8(r[F.colors])); menu.loadSources({ defaults: utf8(r[F.menu]), user: utf8(r[F.user]) }); } catch (e) { console.warn("refresh", e); } }
+  async function refreshSources() { try { const r = await readFiles([F.menu, F.user, F.colors]); applyColors(utf8(r[F.colors])); menu.loadSources({ defaults: withReset(utf8(r[F.menu])), user: utf8(r[F.user]) }); } catch (e) { console.warn("refresh", e); } }
   window.refreshSources = refreshSources;
   $("logo").onclick = () => menu.toggle({ menu: "root" });
 
@@ -696,7 +718,7 @@ echo done`;
   addEventListener("keyup", (e) => { if (grid.opened || picker.opened || bt.opened || list.opened) e.stopImmediatePropagation(); if (menu.opened) { e.stopImmediatePropagation(); menu.keyup(e); } }, true);
 
   try { await started; } catch (e) { return fail("Omarchy did not start", String(e?.message || e)); }
-  mark.ready = window.readyMs = Math.round(performance.now() - t0); document.body.classList.add("ready"); clearInterval(arriving);
+  clearTimeout(slow); mark.ready = window.readyMs = Math.round(performance.now() - t0); document.body.classList.add("ready"); clearInterval(arriving);
   setTimeout(moreFonts, 400);
   $("st").textContent = `ready in ${(mark.ready / 1000).toFixed(1)} s`; setTimeout(() => ($("st").textContent = ""), 8000);
   menu.evaluateGuards(); loadApps().catch((e) => console.warn("apps", e)); fontsRead.then(() => {});

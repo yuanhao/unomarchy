@@ -102,7 +102,9 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   home folder, installed software, `/etc` and the downloaded add-ons are there at the next visit, and `/` has 4 GB instead
   of the 1 GB of a machine in memory. Nothing leaves the browser. A second tab, or a browser that gives no storage, gets
   a machine in memory and says so. `?keep=0` asks for that; `unomarchy-reset` in a terminal, or `?wipe=1`, deletes the
-  stored disk. The browser may still evict it when short of space.
+  stored disk, and so does System > Reset This Machine. A start that fails or takes too long with a stored
+  machine offers a visit without it, or its deletion. Under a new image only the home folder is carried over: what
+  was changed in the old system is dropped, with one extra start. The browser may still evict it when short of space.
 - Omarchy's quick toggles sit unseen left of the clock and show under the pointer: Screen Recording (the
   browser's capture of this tab, saved as a download), Reminder (Omarchy's prompt and `omarchy-reminder`;
   `guest-fast.sh` stands in for the systemd user timers it needs), Night Light (a warm tint over the page),
