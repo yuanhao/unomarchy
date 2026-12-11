@@ -124,7 +124,13 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   await page.click("#tray .chev"); await wait(() => window.pops.id === "omarchy.tray" && document.querySelector("#pop .ty-row"), null, 8000); const row = await page.evaluate(() => document.querySelector("#pop .ty-row").textContent);
   await page.click("#pop .ty-row button:last-child"); await sleep(400); const pinned = await page.evaluate(() => document.querySelectorAll("#tray .pins button").length + "/" + document.querySelectorAll("#tray .drawer button").length); await page.keyboard.press("Escape"); await page.mouse.move(700, 400); await sleep(400);
   await page.click("#tray .pins button"); await sleep(700); const clicked = await sh("grep -c clicked /tmp/tray-test.log");
-  check("a tray icon waits behind the chevron, pins to the bar, and a click reaches its app", inTray && /Tray test.*Hide.*Pin/.test(row) && pinned === "1/0" && clicked === "1", `${row}; pinned/drawer ${pinned}; clicked ${clicked}`); await page.evaluate(() => window.tray9.toggle("pin", "tray-test")); await sh("pkill -f unomarchy-tray-test || true");
+  check("a tray icon waits behind the chevron, pins to the bar, and a click reaches its app", inTray && /Tray test.*Hide.*Pin/.test(row) && pinned === "1/0" && clicked === "1", `${row}; pinned/drawer ${pinned}; clicked ${clicked}`);
+  // A right click shows the item's own menu (dbusmenu), with its tick, separator and greyed row; a row's click goes back to the app.
+  await page.click("#tray .pins button", { button: "right" }); await wait(() => document.querySelectorAll("#traymenu button").length > 0, null, 10000);
+  const trayRows = await page.evaluate(() => [...document.querySelectorAll("#traymenu > *")].map((e) => e.tagName === "HR" ? "---" : (e.querySelector(".tk").textContent ? "v " : "") + e.textContent.replace(/^[^\w]+/, "") + (e.disabled ? " (off)" : "")).join("|"));
+  await page.evaluate(() => [...document.querySelectorAll("#traymenu button")].find((b) => /Quit/.test(b.textContent)).click()); const rowSent = await sh("for i in $(seq 40); do grep -q 'menu row 5 clicked' /tmp/tray-test.log && break; sleep 0.25; done; grep -c 'menu row 5 clicked' /tmp/tray-test.log || true", 30000);
+  check("a right click on a tray icon shows the app's own menu and a row reaches the app", trayRows === "Open|v Mute|---|Off today (off)|Quit" && rowSent === "1" && (await page.evaluate(() => document.getElementById("traymenu").style.display === "none")), `${trayRows}; sent ${rowSent}`);
+  await page.evaluate(() => window.tray9.toggle("pin", "tray-test")); await sh("pkill -f unomarchy-tray-test || true");
   // Capture, night light, clock format and timezone: Omarchy's own commands, answered by the page.
   await sh("omarchy-capture-screenshot"); await sleep(3500); const pic = await sh("file ~/Pictures/screenshot-*.png | head -1");
   check("a screenshot lands in ~/Pictures", /PNG image data, \d+ x \d+/.test(pic), pic.slice(0, 160));

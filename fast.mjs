@@ -641,11 +641,23 @@ echo done`;
     name: (it) => (it.title || "").trim() || it.id.split("/").pop() || tr("tray.unknown", "Unknown"),
     toggle(kind, id) { const a = kind === "pin" ? this.pinned : this.hidden, b = kind === "pin" ? this.hidden : this.pinned, i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else { a.push(id); const k = b.indexOf(id); if (k >= 0) b.splice(k, 1); }
       store.set("trayPinned", JSON.stringify(this.pinned)); store.set("trayHidden", JSON.stringify(this.hidden)); drawTray(this.items); } };
+  // An item's own menu (right click), read from the app and drawn here as Omarchy's bar draws it: a list by the icon, with
+  // separators, ticks and greyed rows; a row with rows under it shows them indented. A click goes back to the app as that row's "clicked".
+  const trayMenu = async (it, b) => { const m = $("traymenu"); let rows; try { rows = JSON.parse(await out(`unomarchy-tray-menu ${sq(it.name)} ${sq(it.menu)}`, 8000)); } catch { rows = []; } if (!rows.length) return;
+    const close = () => { m.style.display = "none"; removeEventListener("pointerdown", away, true); removeEventListener("keydown", esc, true); }, away = (e) => { if (!m.contains(e.target)) close(); }, esc = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
+    const add = (list, depth) => { for (const r of list) { if (!r.shown) continue; if (r.sep) { m.append(Object.assign(document.createElement("hr"))); continue; }
+        const x = document.createElement("button"); x.style.paddingLeft = 12 + depth * 14 + "px"; x.disabled = !r.on; const tick = document.createElement("span"); tick.className = "tk"; tick.textContent = r.toggle && r.state === 1 ? "\u{f00c}" : ""; x.append(tick, r.label || " ");
+        if (!r.rows.length) x.onclick = () => { close(); out(`unomarchy-tray-menu ${sq(it.name)} ${sq(it.menu)} click ${+r.id}`, 8000).catch(() => {}); }; else x.classList.add("head");
+        m.append(x); if (r.rows.length) add(r.rows, depth + 1); } };
+    m.replaceChildren(); add(rows, 0); m.style.display = "block"; const r = b.getBoundingClientRect(), w = m.offsetWidth, hgt = m.offsetHeight, side = document.body.dataset.bar || "top";
+    let x = side === "left" ? r.right + 6 : side === "right" ? r.left - w - 6 : r.left + r.width / 2 - w / 2, y = side === "bottom" ? r.top - hgt - 6 : side === "top" ? r.bottom + 6 : r.top;
+    m.style.left = Math.max(6, Math.min(innerWidth - w - 6, x)) + "px"; m.style.top = Math.max(6, Math.min(innerHeight - hgt - 6, y)) + "px"; window.trayMenuRows = rows;
+    setTimeout(() => { addEventListener("pointerdown", away, true); addEventListener("keydown", esc, true); }, 0); };
   const drawTray = async (items) => { const t = $("tray"); items = items.filter((i) => i.status !== "Passive"); tray.items = window.trayItems = items; if (!items.length) { if (window.pops?.id === "omarchy.tray") pops.close(); return t.replaceChildren(); }
     const want = items.map((i) => i.icon).filter((n) => n && !(n in trayIcons)); if (want.length) { try { Object.assign(trayIcons, Object.fromEntries(want.map((n) => [n, ""])), JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(want))}`, 60000))); } catch {} }
     const button = (it) => { const b = document.createElement("button"); b.className = "w"; const u = trayIcons[it.icon]; if (u) b.append(Object.assign(document.createElement("img"), { src: u, alt: "" })); else b.textContent = tray.name(it).slice(0, 1).toUpperCase();
       window.pops?.hint(b, tray.name(it)); const call = (m) => out(`gdbus call --session --dest ${sq(it.name)} --object-path ${sq(it.path)} --method org.kde.StatusNotifierItem.${m} 0 0 >/dev/null 2>&1`).catch(() => {});
-      b.onclick = () => call(it.menuOnly ? "ContextMenu" : "Activate"); b.oncontextmenu = (e) => { e.preventDefault(); call("ContextMenu"); }; return b; };
+      b.onclick = () => call(it.menuOnly ? "ContextMenu" : "Activate"); b.oncontextmenu = (e) => { e.preventDefault(); if (it.menu && it.menu !== "/") trayMenu(it, b); else call("ContextMenu"); }; return b; };
     const drawer = document.createElement("span"), pins = document.createElement("span"); drawer.className = "drawer"; pins.className = "pins";
     for (const it of items) { if (tray.hidden.includes(it.id)) continue; (tray.pinned.includes(it.id) ? pins : drawer).append(button(it)); }
     const chev = document.createElement("button"); chev.className = "w chev"; chev.textContent = "\u{f053}"; barButtons["omarchy.tray"] = t; chev.onclick = chev.oncontextmenu = (e) => { e.preventDefault(); pops.toggle("omarchy.tray", t); };

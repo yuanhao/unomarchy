@@ -156,6 +156,10 @@
   .note.info { align-self: flex-end; padding: calc(10px * var(--s)) calc(14px * var(--s)); } .note.info .g { width: auto; height: auto; margin: 0 calc(8px * var(--s)) 0 0; font-size: var(--f-body); }
   .note .acts { display: flex; gap: 6px; margin-top: 8px; } .note .acts button { font: inherit; color: var(--foreground); background: none; border: 1px solid color-mix(in srgb, var(--foreground) 40%, transparent); padding: 4px 10px; cursor: pointer; }
   @keyframes notein { from { transform: translateX(30px); opacity: 0; } }
+  #traymenu { position: absolute; display: none; z-index: 9; min-width: 170px; max-width: 340px; max-height: 80vh; overflow: auto; padding: 5px 0; background: var(--background); border: 1px solid color-mix(in srgb, var(--foreground) 45%, transparent); font: var(--text) var(--ui); }
+  #traymenu button { display: flex; gap: 6px; width: 100%; padding: 5px 14px 5px 12px; border: 0; background: none; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; white-space: nowrap; }
+  #traymenu button:hover:not(:disabled):not(.head) { background: color-mix(in srgb, var(--accent) 28%, transparent); } #traymenu button:disabled { opacity: .45; cursor: default; } #traymenu button.head { cursor: default; opacity: .8; }
+  #traymenu .tk { width: 1.1em; flex: none; color: var(--accent); } #traymenu hr { border: 0; border-top: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent); margin: 4px 0; }
   #toast { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--background); border: 1px solid var(--foreground); padding: 7px 14px; z-index: 10; display: none; max-width: 80vw; }
   #boot { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2; opacity: .6; pointer-events: none; } body.ready #boot { display: none; }
 </style>
@@ -163,6 +167,7 @@
 <div id="desktop"></div>
 <div id="dockgrip"></div>
 <div id="night"></div>
+<div id="traymenu"></div>
 <div id="boot">Starting Linux…</div>
 <div id="menu"></div>
 <div id="appgrid"></div>

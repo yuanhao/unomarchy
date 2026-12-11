@@ -176,7 +176,7 @@ def tray_state(conn):
         try: r = conn.call_sync(name, path, "org.freedesktop.DBus.Properties", "GetAll", GLib.Variant("(s)", ("org.kde.StatusNotifierItem",)), None, 0, 2000, None).unpack()[0]
         except Exception: continue
         tip = r.get("ToolTip"); title = r.get("Title") or (tip[2] if tip and len(tip) > 2 else "") or r.get("Id", "")
-        out.append({"key": key, "name": name, "path": path, "id": str(r.get("Id", "")), "title": str(title), "icon": str(r.get("IconName", "")), "status": str(r.get("Status", "Active")), "menuOnly": bool(r.get("ItemIsMenu", False))})
+        out.append({"key": key, "name": name, "path": path, "id": str(r.get("Id", "")), "title": str(title), "icon": str(r.get("IconName", "")), "status": str(r.get("Status", "Active")), "menuOnly": bool(r.get("ItemIsMenu", False)), "menu": str(r.get("Menu", "") or "")})
     page({"tray": out})
 def tray_gone(conn, key):
     if key in items: Gio.bus_unwatch_name(items.pop(key)); tray_state(conn)
@@ -201,6 +201,26 @@ GLib.MainLoop().run()
 NOTE
 chmod +x ~/.unomarchy-fast-bin/unomarchy-notifyd
 
+# A tray item's own menu (com.canonical.dbusmenu, at the path its Menu property names): `unomarchy-tray-menu NAME PATH` prints
+# it as JSON for the page to draw, `... click ID` tells the app which row was chosen.
+cat > ~/.unomarchy-fast-bin/unomarchy-tray-menu <<'TRAYMENU'
+#!/usr/bin/python3
+import json, sys, time
+from gi.repository import Gio, GLib
+name, path = sys.argv[1], sys.argv[2]; conn = Gio.bus_get_sync(Gio.BusType.SESSION); I = "com.canonical.dbusmenu"
+if len(sys.argv) > 4 and sys.argv[3] == "click":
+    conn.call_sync(name, path, I, "Event", GLib.Variant("(isvu)", (int(sys.argv[4]), "clicked", GLib.Variant("i", 0), int(time.time()) & 0xffffffff)), None, 0, 3000, None); sys.exit(0)
+try: conn.call_sync(name, path, I, "AboutToShow", GLib.Variant("(i)", (0,)), None, 0, 2000, None)
+except Exception: pass
+rev, root = conn.call_sync(name, path, I, "GetLayout", GLib.Variant("(iias)", (0, -1, [])), None, 0, 4000, None).unpack()
+def row(n):
+    i, p, kids = n; label = str(p.get("label", "")).replace("__", "\0").replace("_", "").replace("\0", "_")
+    return {"id": i, "label": label, "sep": p.get("type") == "separator", "on": bool(p.get("enabled", True)), "shown": bool(p.get("visible", True)),
+            "toggle": str(p.get("toggle-type", "")), "state": int(p.get("toggle-state", -1)), "rows": [row(k) for k in kids]}
+print(json.dumps(row(root)["rows"]))
+TRAYMENU
+chmod +x ~/.unomarchy-fast-bin/unomarchy-tray-menu
+
 # A tray icon to try the tray with: `unomarchy-tray-test [name] [icon] [seconds]` puts one in the bar and says when it is clicked.
 cat > ~/.unomarchy-fast-bin/unomarchy-tray-test <<'TRAY'
 #!/usr/bin/python3
@@ -208,10 +228,18 @@ import sys
 from gi.repository import Gio, GLib
 name = sys.argv[1] if len(sys.argv) > 1 else "Tray test"; icon = sys.argv[2] if len(sys.argv) > 2 else "chromium"; secs = int(sys.argv[3]) if len(sys.argv) > 3 else 120
 XML = """<node><interface name="org.kde.StatusNotifierItem"><method name="Activate"><arg type="i" direction="in"/><arg type="i" direction="in"/></method><method name="ContextMenu"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
-<property name="Id" type="s" access="read"/><property name="Title" type="s" access="read"/><property name="IconName" type="s" access="read"/><property name="Status" type="s" access="read"/></interface></node>"""
+<property name="Id" type="s" access="read"/><property name="Title" type="s" access="read"/><property name="IconName" type="s" access="read"/><property name="Status" type="s" access="read"/><property name="Menu" type="o" access="read"/></interface></node>"""
+MENU = """<node><interface name="com.canonical.dbusmenu"><method name="GetLayout"><arg type="i" direction="in"/><arg type="i" direction="in"/><arg type="as" direction="in"/><arg type="u" direction="out"/><arg type="(ia{sv}av)" direction="out"/></method>
+<method name="Event"><arg type="i" direction="in"/><arg type="s" direction="in"/><arg type="v" direction="in"/><arg type="u" direction="in"/></method><method name="AboutToShow"><arg type="i" direction="in"/><arg type="b" direction="out"/></method></interface></node>"""
+ROWS = [(1, {"label": GLib.Variant("s", "_Open")}), (2, {"label": GLib.Variant("s", "Mute"), "toggle-type": GLib.Variant("s", "checkmark"), "toggle-state": GLib.Variant("i", 1)}), (3, {"type": GLib.Variant("s", "separator")}), (4, {"label": GLib.Variant("s", "Off today"), "enabled": GLib.Variant("b", False)}), (5, {"label": GLib.Variant("s", "Quit")})]
+def menu_call(conn, sender, path, iface, method, args, inv):
+    if method == "GetLayout": inv.return_value(GLib.Variant("(u(ia{sv}av))", (1, (0, {}, [GLib.Variant("(ia{sv}av)", (i, p, [])) for i, p in ROWS]))))
+    elif method == "AboutToShow": inv.return_value(GLib.Variant("(b)", (False,)))
+    else: a = args.unpack(); print(name + ": menu row " + str(a[0]) + " " + a[1], flush=True); inv.return_value(None)
 def call(conn, sender, path, iface, method, args, inv): print(name + ": " + ("clicked" if method == "Activate" else "right-clicked"), flush=True); inv.return_value(None)
-def get(conn, sender, path, iface, prop): return GLib.Variant("s", {"Id": name.lower().replace(" ", "-"), "Title": name, "IconName": icon, "Status": "Active"}[prop])
+def get(conn, sender, path, iface, prop): return GLib.Variant("o", "/MenuBar") if prop == "Menu" else GLib.Variant("s", {"Id": name.lower().replace(" ", "-"), "Title": name, "IconName": icon, "Status": "Active"}[prop])
 conn = Gio.bus_get_sync(Gio.BusType.SESSION); conn.register_object("/StatusNotifierItem", Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], call, get, None)
+conn.register_object("/MenuBar", Gio.DBusNodeInfo.new_for_xml(MENU).interfaces[0], menu_call, None, None)
 conn.call_sync("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher", "RegisterStatusNotifierItem", GLib.Variant("(s)", ("/StatusNotifierItem",)), None, 0, 5000, None)
 print(f"{name}: in the tray for {secs} s (Ctrl+C takes it out)", flush=True); loop = GLib.MainLoop(); GLib.timeout_add_seconds(secs, loop.quit); loop.run()
 TRAY
