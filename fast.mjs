@@ -383,6 +383,15 @@ sync; echo carried`;
   const started = (async () => { const script = await (await fetch("/guest-fast.sh")).text(); await put("/tmp/fast-start.sh", script); const tz = /^[\w+\-\/]+$/.test(clockZone || browserZone) ? clockZone || browserZone : "UTC"; const log = await sh(`UNOMARCHY_TEXT=${textPx} UNOMARCHY_TZ=${tz} bash /tmp/fast-start.sh`, 180000); if (!log.includes("unomarchy-fast-started")) throw new Error(log.slice(-400)); mark.started = Math.round(performance.now() - t0); })();
   // Sound: the card is unkernel's, played by Web Audio. An image built without PipeWire's sound halves gets them (and libva) from
   // addon.txz (tools/make-addon.sh), unpacked beside the start, and the sound server is started once both are done.
+  // An add-on unpacked before 2026-12-11 left its files unknown to pacman, and a stored machine still has them that way: any
+  // install that brings the same library then stops with "exists in filesystem". Where an add-on's files are here without
+  // their package records, the records alone are unpacked from it.
+  const fixRecords = window.fixRecords = async () => { for (const [file, has, rec] of [["addon.txz", "/usr/bin/pipewire-pulse", "pipewire-pulse-"], ["addon-ffmpeg.txz", "/usr/lib/libvpx.so", "libvpx-"], ["addon-capture.txz", "/usr/bin/tesseract", "tesseract-5"]]) { try {
+      if ((await out(`ls ${has}* >/dev/null 2>&1 && ! ls -d /var/lib/pacman/local/${rec}* >/dev/null 2>&1 && echo y`)).trim() !== "y") continue; const parts = [], ok = (r) => r.ok && !/html/.test(r.headers.get("content-type") || "");
+      const whole = await fetch("/" + file); if (ok(whole)) parts.push(new Uint8Array(await whole.arrayBuffer())); else for (let i = 0; i < 9; i++) { const r = await fetch(`/${file}.${i}`); if (!ok(r)) break; parts.push(new Uint8Array(await r.arrayBuffer())); }
+      if (!parts.length) continue; const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; }
+      await vm.exec("bash", ["-c", ENV + "sudo tar -xJ -C / --keep-directory-symlink var"], { input: all, signal: AbortSignal.timeout(180000) }); } catch (e) { console.warn("add-on records " + file + ":", e); } } };
+  setTimeout(fixRecords, 20000);
   window.soundUp = (async () => { if (!(await out("[ -x /usr/bin/pipewire-pulse ] && [ -e /usr/lib/libva.so.2 ] && echo y").catch(() => "")).trim()) { const r = await fetch("/addon.txz"); if (!r.ok) return false;
       await vm.exec("bash", ["-c", ENV + "sudo tar -xJ -C / --keep-directory-symlink"], { input: new Uint8Array(await r.arrayBuffer()), signal: AbortSignal.timeout(180000) }); }
     await started; await out("~/.unomarchy-fast-bin/unomarchy-sound-up; for i in $(seq 30); do pactl info >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -q Volume && break; sleep 0.5; done", 60000); mark.sound = Math.round(performance.now() - t0); return true; })().catch((e) => (console.warn("sound", e), false));

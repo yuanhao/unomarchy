@@ -12,7 +12,8 @@ export const UNAVAILABLE = {
   "setup.security.sudoless-docker": "Docker does not run here", "install.development.docker-dbs": "Docker does not run here",
   "setup.network.dns": "Handled by the page", "setup.network.hostname": SYSD, "update.time": "Uses your browser's clock",
   "update.firmware": "No firmware here", "update.password": "No encrypted drive here", "update.hardware": HW,
-  "install.gaming": "Needs a real graphics card", "install.aur": "Needs the AUR helper",
+  ...Object.fromEntries(["steam", "battlenet", "lutris", "heroic", "geforce-now"].map((k) => ["install.gaming." + k, "Made for Intel processors"])), "install.gaming.xbox-controllers": HW,
+  "install.aur": "Needs the AUR helper",
   "install.service.tailscale": SYSD, "install.service.nordvpn": SYSD, "install.service.once": SYSD,
 };
 export const unavailable = (id) => { for (let k = String(id || ""); k; k = k.includes(".") ? k.slice(0, k.lastIndexOf(".")) : "") if (UNAVAILABLE[k]) return UNAVAILABLE[k]; return ""; };
