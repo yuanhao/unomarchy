@@ -95,7 +95,8 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   the machine's own address is the relay's. The clipboard keeps the text copied in this visit, not
   images or files. Display scale is the browser's zoom, so the scale buttons only say so. The agents
   panel is the set-up view; signing in runs in a terminal. A Bluetooth icon shows when the browser has
-  Web Bluetooth. Sound plays through the browser (unkernel's sound card, PipeWire inside); an image built
+  Web Bluetooth. Programs that draw with GL (Chromium, GTK 4) do so on the page's WebGL2 through unkernel's
+  renderer, and their windows arrive as GPU images (`?gpu=0` keeps everything in software). Sound plays through the browser (unkernel's sound card, PipeWire inside); an image built
   before `build-arch.sh` installed PipeWire's sound halves gets them from `sound.txz` (`tools/make-sound.sh`).
 - Not there: the lock screen, screenshots and recording, the camera, power and keyboard panels, and
   anything else that needs Hyprland itself. Asking for a panel that is missing says so.

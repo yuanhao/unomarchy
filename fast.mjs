@@ -237,6 +237,7 @@ async function main() {
   let vm;
   try {
     vm = await createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
+      ...(q.get("gpu") !== "0" ? { gl: true, gpu: true } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
       commands: { "shell-page": (c) => shellCall(c.args), "hypr-page": (c) => hyprCall(c.args),
         "notify-page": async (c) => { const parts = []; for await (const ch of c.stdin) parts.push(ch); try { notify(JSON.parse(await new Blob(parts).text())); } catch {} return 0; } },
       ...(keep ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
@@ -269,10 +270,15 @@ async function main() {
     document.body.classList.toggle("full", desk.classList.contains("fullscreen")); size();
     if (!mark.window && tiler.windows().length) mark.window = Math.round(performance.now() - t0); };
   tiler = window.tiler = createTiler({ container: desk, onChange: renderBar, superHeld: (e) => (metaSuper ? e.metaKey : e.altKey) });
+  const gpuStat = window.gpuStat = { commits: 0, images: 0, ms: 0 };
   wl = window.wl = await createWland({ container: desk, link: createStreamLink(vm.vsock.listen(1023)), decorations: "server", autoFocus: false, manageDisplay: false,
     mount: (w) => tiler.mount(w), unmount: (w) => tiler.unmount(w), shortcuts: { keys: false, drag: false },   // the keys and the drags are the tiler's
     buffers: { open: (h) => vm.shm.openId(h.id), view(f, off, len) { try { return f.inPlace ? f.views(off, len) : null; } catch { return null; } },
-      read: async (f, off, dst) => dst.set(await f.read(off, dst.length)), close: (f) => void f.close() } });
+      read: async (f, off, dst) => dst.set(await f.read(off, dst.length)), close: (f) => void f.close() },
+    // GPU apps: the relay names a window's buffer by its virtio-gpu resource, and unkernel's renderer hands its picture
+    // over as an ImageBitmap with no readback (as unkernel's own page does, web/src/wayland/buffers.ts). Without it they draw in software.
+    ...(vm.gl?.gpu ? { gpu: { resolve(ref) { gpuStat.commits++; if (ref.offset !== 0) return null; const t = performance.now(), opts = { width: ref.width, height: ref.height, opaque: ref.format === 0x34325258 || ref.format === 0x34324258, flipY: !!(ref.flags & 1) };
+        const got = (img) => { if (img) gpuStat.images++; gpuStat.ms += performance.now() - t; return img; }, r = vm.gl.gpu.image(ref.resource, opts); return r instanceof Promise ? r.then(got) : got(r); }, release: (img) => img.close() } } : {}) });
   tiler.attach(wl); vm.exited?.then(() => wl.dispose()); renderBar();
   addEventListener("pointermove", (e) => { window.lastPointer = { x: e.clientX, y: e.clientY }; }, true);
 
