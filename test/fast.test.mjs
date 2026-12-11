@@ -99,6 +99,9 @@ try {
   check("Reminder asks as Omarchy does and omarchy-reminder keeps it", prompt1 === "Remind in minutes..." && setOk && count === "1", `${prompt1}; count ${count}`); await sh("omarchy-reminder clear; omarchy-shell notifications dismissAll");
   await page.mouse.move(700, 500); await page.mouse.move(720, 899); await sleep(500); const dk = await page.evaluate(() => [...document.querySelectorAll("#dock.open button")].map((b) => (b.dataset.name || "") + (b.classList.contains("run") ? "*" : "")).join(", "));
   check("the dock comes up at the bottom edge with Omarchy's pinned apps, the running one marked", /Browser/.test(dk) && /Terminal\*/.test(dk), dk); await page.mouse.move(700, 400); await sleep(500);
+  // Omarchy starts the browser through the user session's systemd-run, which this page stands in for.
+  t = Date.now(); await page.keyboard.press("Alt+Shift+b"); const browser = await wait(() => window.tiler.windows().some((w) => /chrom/i.test(w.appId)), null, 120000);
+  check("SUPER+SHIFT+B opens the browser with Omarchy's own launcher", browser, `${Math.round((Date.now() - t) / 1000)} s`); await sh("pkill -f /usr/lib/chromium || true"); await wait(() => !window.tiler.windows().some((w) => /chrom/i.test(w.appId)), null, 20000);
   // The tray: an icon waits behind the chevron, "Tray icons" pins it to the bar or hides it.
   await sh("setsid -f unomarchy-tray-test 'Tray test' chromium 60 >/tmp/tray-test.log 2>&1 </dev/null"); const inTray = await wait(() => document.querySelectorAll("#tray .drawer button").length === 1, null, 15000);
   await page.click("#tray .chev"); await wait(() => window.pops.id === "omarchy.tray" && document.querySelector("#pop .ty-row"), null, 8000); const row = await page.evaluate(() => document.querySelector("#pop .ty-row").textContent);

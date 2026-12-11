@@ -46,11 +46,15 @@ EOX
 # under $XDG_RUNTIME_DIR/unomarchy-timers and pass everything else to the real programs.
 cat > $B/systemd-run <<'EOX'
 #!/bin/bash
-user=0; delay=""; unit=""; args=()
+# A user timer becomes a sleeping process; any other user run (Omarchy starts the browser and other apps this way) is simply
+# started, detached unless it was asked to wait. Anything not for the user session goes to the real program untouched.
+all=("$@"); user=0; delay=""; unit=""; wait=0; args=()
 while [ $# -gt 0 ]; do case $1 in
-  --user) user=1 ;; --quiet|--collect|--no-block) ;; --on-active=*) delay=${1#*=} ;; --unit=*) unit=${1#*=} ;;
-  --) shift; args=("$@"); break ;; -*) [ $user = 1 ] || exec /usr/bin/systemd-run "$@" ;; *) args=("$@"); break ;; esac; shift; done
-[ $user = 1 ] && [ -n "$delay" ] && [ ${#args[@]} -gt 0 ] || { echo "systemd-run: only --user --on-active timers work on this page" >&2; exit 1; }
+  --user) user=1 ;; --wait|--pipe|--pty|-t|-P) wait=1 ;; --on-active=*) delay=${1#*=} ;; --unit=*) unit=${1#*=} ;;
+  -p|-u|-E|--property|--unit|--setenv|--description|--slice|--on-active|--on-calendar|--working-directory) [ "$1" = --on-active ] && delay=$2; [ "$1" = --unit ] && unit=$2; shift ;;
+  --) shift; args=("$@"); break ;; -*) ;; *) args=("$@"); break ;; esac; shift; done
+[ $user = 1 ] && [ ${#args[@]} -gt 0 ] || exec /usr/bin/systemd-run "${all[@]}"
+if [ -z "$delay" ]; then [ $wait = 1 ] && exec "${args[@]}"; setsid -f "${args[@]}" >/dev/null 2>&1 </dev/null; exit 0; fi
 case $delay in *m) secs=$(( ${delay%m} * 60 )) ;; *h) secs=$(( ${delay%h} * 3600 )) ;; *s) secs=${delay%s} ;; *) secs=$delay ;; esac
 D=$XDG_RUNTIME_DIR/unomarchy-timers; mkdir -p "$D"; unit=${unit:-run-$$}; f="$D/$unit.timer"
 setsid -f bash -c 'f=$1; shift; secs=$1; shift; echo "$$ $(( $(date +%s) + secs ))" > "$f"; sleep "$secs"; rm -f "$f"; exec "$@"' _ "$f" "$secs" "${args[@]}" >/dev/null 2>&1 </dev/null
