@@ -51,7 +51,7 @@ export function createDock({ el, host }) {
   // Omarchy's dock (plugins/dock): the app grid's button, the pinned apps, then the running ones. Its default
   // visibility is "first-app": out on an empty workspace, tucked under the edge once a window is there (the
   // pointer at the edge brings it back), and on a shelf of the theme's background while windows are behind it.
-  let revealed = false, hideTimer = 0, menu = null;
+  let revealed = false, hideTimer = 0, menu = null, visibility = "first-app", background = "auto";   // omarchy-dock visibility | background
   const norm = (s) => String(s || "").toLowerCase().replace(/\.desktop$/, "");
   // A window belongs to an app when its app id is the entry's id, its StartupWMClass or the program it runs.
   // Omarchy's Terminal and Browser entries start whichever program is the default one, so their windows carry that program's id.
@@ -77,12 +77,13 @@ export function createDock({ el, host }) {
   }
   // A finger has no pointer to rest on the bottom edge: on a touch screen a small grip shows there while the dock is tucked,
   // a touch on it (or on the edge) brings the dock up, and a touch anywhere else puts it back.
-  const sync = () => { const occupied = host.occupied(); el.classList.toggle("glassy", occupied); el.classList.toggle("open", !host.fullscreen() && (!occupied || revealed || !!menu)); document.body.classList.toggle("occupied", occupied); document.body.classList.toggle("dockup", el.classList.contains("open")); };
+  const sync = () => { const occupied = host.occupied(), out = visibility === "off" ? false : visibility === "always" ? true : visibility === "hidden" ? revealed || !!menu : !occupied || revealed || !!menu;
+    el.classList.toggle("glassy", background === "glassy" || (background !== "none" && (occupied || visibility === "always"))); el.classList.toggle("open", !host.fullscreen() && out); document.body.classList.toggle("occupied", occupied); document.body.classList.toggle("dockup", el.classList.contains("open")); };
   const touchy = () => matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0; document.body.classList.toggle("touch", touchy());
   addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") return; document.body.classList.add("touch"); const grip = e.target.id === "dockgrip" || e.clientY >= innerHeight - 14;
     if (grip && !revealed) { e.preventDefault(); e.stopPropagation(); clearTimeout(hideTimer); revealed = true; draw(); sync(); } else if (revealed && !el.contains(e.target) && !menu?.contains(e.target)) { revealed = false; sync(); } }, true);
   addEventListener("pointermove", (e) => { if (e.buttons) return; if (e.clientY >= innerHeight - 3) { clearTimeout(hideTimer); if (!revealed) { revealed = true; sync(); } } else if (revealed && !el.contains(e.target) && !menu) { clearTimeout(hideTimer); hideTimer = setTimeout(() => { revealed = false; sync(); }, 350); } }, true);
   addEventListener("pointerdown", (e) => { if (menu && !menu.contains(e.target)) { closeMenu(); sync(); } }, true);
   el.addEventListener("pointerenter", () => clearTimeout(hideTimer)); el.addEventListener("pointerleave", () => { if (!menu) hideTimer = setTimeout(() => { revealed = false; sync(); }, 350); });
-  return { show: () => { revealed = true; draw(); sync(); }, hide: () => { revealed = false; sync(); }, refresh: () => { draw(); sync(); }, get opened() { return el.classList.contains("open"); } };
+  return { show: () => { revealed = true; draw(); sync(); }, hide: () => { revealed = false; sync(); }, refresh: () => { draw(); sync(); }, configure: (o) => { visibility = o.visibility || "first-app"; background = o.background || "auto"; if (visibility === "off") revealed = false; draw(); sync(); }, get opened() { return el.classList.contains("open"); } };
 }

@@ -139,6 +139,16 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   const winsBefore = await page.evaluate(() => window.tiler.windows().length); await page.evaluate(() => document.querySelector("#menu .row.off").click()); await sleep(900);
   check("clicking it does nothing", await page.evaluate((n) => window.menu.opened && window.tiler.windows().length === n, winsBefore));
   await page.evaluate(() => window.menu.close());
+  // Appearance > Top Bar and Dock apply at once; the editor rows have an editor; the home folders are there.
+  const look = () => page.evaluate(() => ({ bg: document.getElementById("bar").dataset.bg, bar: getComputedStyle(document.getElementById("bar")).display !== "none", dock: window.dock.opened, h: document.getElementById("desktop").offsetHeight }));
+  const h0 = (await look()).h; await sh("omarchy-bar background glassy"); await sleep(1500); const lk1 = await look();
+  await sh("omarchy-toggle-bar"); await sleep(1500); const lk2 = await look(); await sh("omarchy-toggle-bar"); await sleep(1500); const lk3 = await look();
+  check("the bar's background and Hide Bar apply at once", lk1.bg === "glassy" && !lk2.bar && lk2.h > h0 && lk3.bar && lk3.h === h0, JSON.stringify([lk1, lk2, lk3]));
+  await sh("omarchy-dock visibility always"); await sleep(1500); const dk1 = await look(); await sh("omarchy-dock visibility off"); await sleep(1500); const dk2 = await look();
+  await sh("omarchy-dock visibility first-app; omarchy-bar background none"); await sleep(1500);
+  check("the dock's visibility applies at once", dk1.dock && dk1.h < h0 && !dk2.dock && dk2.h === h0, JSON.stringify([dk1, dk2]));
+  const home = await sh("ls -d ~/Pictures ~/Videos >/dev/null 2>&1 && echo dirs; e=$(cat ~/.local/state/omarchy/defaults/editor); command -v $e >/dev/null && echo editor:$e");
+  check("the home folders and a default editor that exists", /dirs/.test(home) && /editor:\w+/.test(home), home);
   check("no page errors", errors.length === 0, errors.join("; "));
 } catch (e) { check("the run finished", false, String(e).slice(0, 300)); }
 await page.screenshot({ path: ROOT + "test/last-fast.png" }).catch(() => {});

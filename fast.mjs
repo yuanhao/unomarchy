@@ -23,7 +23,7 @@ let BAR = 30; const applyText = (px) => { const st = document.documentElement.st
     dim: "color-mix(in srgb, var(--foreground) 62%, transparent)", sect: "color-mix(in srgb, var(--foreground) 55%, transparent)", "normal-b": "color-mix(in srgb, var(--foreground) 40%, transparent)", hover: "color-mix(in srgb, var(--foreground) 8%, transparent)", "hover-b": "color-mix(in srgb, var(--foreground) 25%, transparent)", selected: "color-mix(in srgb, var(--foreground) 18%, transparent)" })) st.setProperty("--" + k, v); };
 applyText(textPx);
 const desk = $("desktop");
-const size = () => { const bar = document.body.classList.contains("full") ? 0 : BAR; desk.style.width = innerWidth + "px"; desk.style.height = innerHeight - bar + "px"; }; size(); addEventListener("resize", size);
+const size = () => { const cl = document.body.classList, full = cl.contains("full"), bar = full || cl.contains("nobar") ? 0 : BAR, shelf = !full && cl.contains("dockalways") ? ($("dock").offsetHeight || 0) + 10 : 0; desk.style.width = innerWidth + "px"; desk.style.height = innerHeight - bar - shelf + "px"; }; size(); addEventListener("resize", size);
 // The clock, in Omarchy's formats (Qt's date format letters). The right button walks its ring of presets, as its bar does.
 const two = (n) => String(n).padStart(2, "0");
 const isoWeek = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
@@ -129,9 +129,12 @@ async function main() {
     const [target, method, ...rest] = args; shellLog.push(args.join(" ").slice(0, 300)); if (shellLog.length > 400) shellLog.shift();
     if (!menu) return 1;
     if (/theme|background|style|reload/i.test(args.join(" "))) themeSoon();
+    if (target === "omarchy.bar" && method === "syncHidden") { window.syncBarHidden?.(); return "ok\n"; }
     if (target === "omarchy.indicators") { window.refreshReminder?.(); window.refreshSudo?.(); return "ok\n"; }
     if (target === "shell") {
       if (method === "ping") return "ok\n";
+      if (method === "reloadConfig") { window.reloadShellConfig?.(); return "ok\n"; }   // omarchy-bar and omarchy-dock say this after writing shell.json
+      if (method === "rescanPlugins") return "ok\n";
       if (method === "applyTheme") { try { window.applyColors?.(atob(rest[0] || "")); } catch {} return "ok\n"; }   // omarchy-theme-set hands the new colours over
       if (method === "themeIntroBusy") return "false\n";
       if (method === "listPlugins") return "omarchy.menu\n";
@@ -407,6 +410,14 @@ async function main() {
   dock = window.dock = createDock({ el: $("dock"), host: { t: tr, hint: (el, t) => pops.hint(el, t), pinned: () => pinned, setPinned: (l) => { pinned = l; out(`python3 - <<'PY'\nimport json,os\np=os.path.expanduser("~/.config/omarchy/shell.json")\ntry: d=json.load(open(p))\nexcept Exception: d={}\nd.setdefault("dock",{})["pinned"]=${JSON.stringify(JSON.stringify(l))}\nd["dock"]["pinned"]=json.loads(d["dock"]["pinned"])\njson.dump(d,open(p,"w"),indent=2)\nPY`).catch(() => {}); },
     apps: () => allApps, iconUrl: (n) => icons[n] || "", windows: () => tiler.windows(), occupied: () => tiler.windows().some((w) => w.ws === tiler.workspace()), fullscreen: () => document.body.classList.contains("full"), appGrid: () => shellCall(["omarchy.dock", "apps"]),
     closeWindow: (k) => { tiler.focusKey(k); tiler.close?.(); }, focus: (k) => { const w = tiler.windows().find((x) => x.key === k); if (w) { tiler.go(w.ws); tiler.focusKey(k); } }, launch: (id, name) => launchApp(id, name) } }); dock.refresh();
+  // Appearance > Top Bar and Dock: Omarchy's scripts write shell.json and say reloadConfig; the page reads it again and
+  // applies what it draws: the bar's background, the dock's visibility and background, the pinned apps. Hide Bar is a toggle file.
+  const applyShellConfig = (c) => { $("bar").dataset.bg = c.bar?.background || (c.bar?.transparent === false ? "opaque" : "none");
+    const vis = c.dock?.visibility || (c.dock?.autohide === true ? "hidden" : "first-app"); document.body.classList.toggle("dockalways", vis === "always");
+    if (Array.isArray(c.dock?.pinned)) pinned = c.dock.pinned; dock.configure({ visibility: vis, background: c.dock?.background || "auto" }); size(); };
+  window.reloadShellConfig = async () => { try { applyShellConfig(parseJson(await out("cat ~/.config/omarchy/shell.json 2>/dev/null || cat /usr/share/omarchy/config/omarchy/shell.json"))); menu?.evaluateGuards?.(); } catch {} };
+  window.syncBarHidden = async () => { try { document.body.classList.toggle("nobar", (await out("omarchy-toggle-enabled bar-off && echo 1 || echo 0")).trim() === "1"); size(); menu?.evaluateGuards?.(); } catch {} };
+  applyShellConfig(cfg); window.syncBarHidden();
 
   // ?bt=fake: a made-up device in place of the browser's chooser, for the test.
   const fakeBt = q.get("bt") === "fake" ? { id: "fake-hr", name: "Heart Sensor", rssi: -50, services: [{ uuid: 0x180d, characteristics: [{ uuid: 0x2a38, properties: ["read"], value: new Uint8Array([1]) }] }] } : null;

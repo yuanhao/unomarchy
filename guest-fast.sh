@@ -221,6 +221,12 @@ chmod +x ~/.unomarchy-fast-bin/unomarchy-tray-test
 # Chromium asks a keyring for its passwords and shows a prompt when there is none: it keeps them itself here.
 # Omarchy's flags name gnome-libsecret, so the line is rewritten, not only added. While the prompt waits, no page loads.
 mkdir -p ~/.config; touch ~/.config/chromium-flags.conf; sed -i '/^--password-store=/d' ~/.config/chromium-flags.conf; echo "--password-store=basic" >> ~/.config/chromium-flags.conf
+# Omarchy's default editor is its own "plain" app, then nvim; neither is in this image, so every "edit this config" row
+# died. Where the user has chosen nothing and neither is here, the first editor that is here becomes the default.
+E=~/.local/state/omarchy/defaults/editor
+if [ ! -f $E ] && ! command -v plain >/dev/null && ! command -v nvim >/dev/null; then for e in vim nano vi; do command -v $e >/dev/null && { mkdir -p ${E%/*}; echo $e > $E; break; }; done; fi
+# The home folders programs expect (Transcode and the screen recorder read ~/Pictures and ~/Videos).
+if command -v xdg-user-dirs-update >/dev/null; then xdg-user-dirs-update 2>/dev/null; else mkdir -p ~/Desktop ~/Documents ~/Downloads ~/Music ~/Pictures ~/Videos; fi; mkdir -p ~/Pictures ~/Videos
 # The Wayland relay (unkernel's wland): it links the apps' windows to the page.
 /usr/lib/kw/bin/wland true >/tmp/wland.log 2>&1
 (nohup /usr/bin/foot --server >/tmp/foot.log 2>&1 &); touch $XDG_RUNTIME_DIR/foot-server.stamp

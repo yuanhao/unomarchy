@@ -7,7 +7,7 @@ export const UNAVAILABLE = {
   "system.lock": SOON, "system.screensaver": SOON, "trigger.toggle.idle-lock-on": SOON, "trigger.toggle.idle-lock-off": SOON, "trigger.toggle.screensaver-off": SOON, "trigger.toggle.screensaver-on": SOON,
   "trigger.toggle.nightlight-on": SOON, "trigger.toggle.nightlight-off": SOON,
   "trigger.capture": SOON, "trigger.share": "Needs LocalSend", "trigger.tests": SOON,
-  "appearance.top-bar.indicators.clock": SOON, "appearance.branding": SOON,
+  "appearance.top-bar.indicators.clock": SOON, "appearance.top-bar.position": "The bar stays at the top here", "appearance.dock.position.left": "The dock stays at the bottom", "appearance.dock.position.right": "The dock stays at the bottom", "appearance.branding": SOON,
   "setup.config.hyprland": HYPR, "setup.config.hyprsunset": HYPR, "setup.keyboard.keybindings": HYPR, "setup.input": HYPR, "update.config.hyprland": HYPR, "update.config.hyprsunset": HYPR, "update.process.hyprsunset": HYPR,
   "setup.keyboard.input-methods": SOON, "setup.plugin": "For Omarchy's own shell", "setup.default.dictation": "No microphone here",
   "setup.security.fido2": HW, "setup.security.passwordless-login": "No login screen here", "setup.security.sshd": "No incoming connections", "remove.security.sshd": "No incoming connections",
