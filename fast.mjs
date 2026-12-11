@@ -500,7 +500,7 @@ echo done`;
     dismiss: (all) => { for (const [id, el] of [...notes].reverse()) { el.remove(); notes.delete(id); if (!all) break; } },
     setDnd: (v) => { dnd = !!v; store.set("dnd", dnd ? "1" : "0"); drawDnd(); toast(dnd ? "Notifications are silenced." : "Notifications are allowed."); menu?.evaluateGuards?.(); },
     // Omarchy's history brings the recent cards back to the corner; with none to show it says so in a small card.
-    history: () => { const recent = noteHistory.slice(0, 5).reverse(); if (!recent.length) return notify({ id: "history-none", info: true, glyph: "\u{f009a}", summary: tr("notifications.noneRecent", "No recent notifications"), timeout: 3000 });
+    history: () => { const recent = noteHistory.slice(0, 6).reverse(); if (!recent.length) return notify({ id: "history-none", info: true, glyph: "\u{f009a}", summary: tr("notifications.noneRecent", "No recent notifications"), timeout: 3000 });
       for (const h of recent) notify({ ...h.n, replay: true, timeout: 8000, sticky: false, urgency: h.n.urgency === 2 ? 1 : h.n.urgency }); } };
   drawDnd();
 
