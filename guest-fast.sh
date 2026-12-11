@@ -225,6 +225,50 @@ mkdir -p ~/.config; touch ~/.config/chromium-flags.conf; sed -i '/^--password-st
 # died. Where the user has chosen nothing and neither is here, the first editor that is here becomes the default.
 E=~/.local/state/omarchy/defaults/editor
 if [ ! -f $E ] && ! command -v plain >/dev/null && ! command -v nvim >/dev/null; then for e in vim nano vi; do command -v $e >/dev/null && { mkdir -p ${E%/*}; echo $e > $E; break; }; done; fi
+# Programs Omarchy's Capture and Toggle rows call that are not here; the page does their work (fast.mjs, window.unomarchy):
+# omasnap takes the screenshot, hyprpicker picks a colour, the screen recorder is the browser's, hyprsunset is the page's warm filter.
+printf '#!/bin/sh\nexec shell-page unomarchy shot "$@" >/dev/null\n' > $B/omasnap
+printf '#!/bin/sh\nexec shell-page unomarchy pick >/dev/null\n' > $B/hyprpicker
+printf '#!/bin/bash\nwhile :; do sleep 3600; done\n' > $B/hyprsunset
+cat > $B/omarchy-capture-screenrecording <<'EOF'
+#!/bin/bash
+case " $* " in
+*" --status "*) [ "$(shell-page unomarchy record status)" = recording ] ;;
+*" --stop-recording "*) shell-page unomarchy record stop >/dev/null ;;
+*) shell-page unomarchy record toggle >/dev/null ;;
+esac
+EOF
+# The clock's zone: the browser's, or the one chosen in Setup > Region > Timezone. timedatectl needs systemd, so the three
+# things Omarchy asks of it are answered here; the rest goes to the real one.
+[ -n "${UNOMARCHY_TZ:-}" ] && [ -e "/usr/share/zoneinfo/$UNOMARCHY_TZ" ] && sudo ln -sf "/usr/share/zoneinfo/$UNOMARCHY_TZ" /etc/localtime
+cat > $B/timedatectl <<'EOF'
+#!/bin/bash
+zone() { z=$(readlink /etc/localtime); echo "${z#/usr/share/zoneinfo/}"; }
+case "${1:-status}" in
+list-timezones) { echo UTC; awk '!/^#/ { print $3 }' /usr/share/zoneinfo/zone1970.tab; } | sort -u ;;
+set-timezone) [ -n "${2:-}" ] && [ -e "/usr/share/zoneinfo/$2" ] || { echo "Failed to set time zone: Invalid or not installed time zone '${2:-}'" >&2; exit 1; }
+  if [ "$(id -u)" = 0 ]; then ln -sf "/usr/share/zoneinfo/$2" /etc/localtime; else sudo ln -sf "/usr/share/zoneinfo/$2" /etc/localtime; fi ;;
+show) case " $* " in *Timezone*) case " $* " in *" --value "*) zone ;; *) echo "Timezone=$(zone)" ;; esac ;; *) exec /usr/bin/timedatectl "$@" ;; esac ;;
+status) echo "               Local time: $(date '+%a %Y-%m-%d %H:%M:%S %Z')"; echo "                Time zone: $(zone) ($(date '+%Z, %z'))" ;;
+*) exec /usr/bin/timedatectl "$@" ;;
+esac
+EOF
+chmod +x $B/omasnap $B/hyprpicker $B/hyprsunset $B/omarchy-capture-screenrecording $B/timedatectl
+# sudo keeps its own PATH: where it would not find the stand-in, `sudo timedatectl` is pointed at it.
+sudo sh -c "[ -e /etc/sudoers.d/unomarchy-path ] || echo 'Defaults secure_path=\"$B:/usr/local/sbin:/usr/local/bin:/usr/bin\"' > /etc/sudoers.d/unomarchy-path" 2>/dev/null
+# ffmpeg is not in this image (53 packages, 30 MB packed). The first call fetches it through the page and unpacks it;
+# after that the stand-in only hands over. Omarchy's Transcode and screen recorder call ffmpeg by name.
+for f in ffmpeg ffprobe; do [ -x /usr/bin/$f ] || { cat > $B/$f <<'EOF'
+#!/bin/bash
+me=${0##*/}
+if [ ! -x /usr/bin/$me ]; then
+  notify-send -t 60000 'Getting ffmpeg' 'A 30 MB download, once per session.' 2>/dev/null
+  ( flock 9; [ -x /usr/bin/$me ] || addon-page ffmpeg ) 9>/tmp/.unomarchy-ffmpeg.lock
+  [ -x /usr/bin/$me ] || { echo "$me: could not be fetched" >&2; notify-send 'ffmpeg could not be fetched' 2>/dev/null; exit 127; }
+fi
+exec /usr/bin/$me "$@"
+EOF
+chmod +x $B/$f; }; done
 # The home folders programs expect (Transcode and the screen recorder read ~/Pictures and ~/Videos).
 if command -v xdg-user-dirs-update >/dev/null; then xdg-user-dirs-update 2>/dev/null; else mkdir -p ~/Desktop ~/Documents ~/Downloads ~/Music ~/Pictures ~/Videos; fi; mkdir -p ~/Pictures ~/Videos
 # The Wayland relay (unkernel's wland): it links the apps' windows to the page.

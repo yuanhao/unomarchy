@@ -35,7 +35,10 @@ let clockFormat = store.get("clock", "dddd HH:mm"), clockRing = ["dddd HH:mm", "
 // needed first, step by step, until they clear: the start-up text and the long clock, the widgets by the clock, the empty workspaces, then every workspace but the one shown.
 let barStep = 0, barWatch = null; const barClash = () => { const r = (q) => { let left = Infinity, right = -Infinity; for (const n of document.querySelectorAll(`#bar ${q} button`)) { if (n.closest(".off")) continue; const b = n.getBoundingClientRect(); if (b.width) { left = Math.min(left, b.left); right = Math.max(right, b.right); } } return { left, right }; }, l = r(".l"), c = r(".c"), e = r(".r"); return l.right + 6 > c.left || c.right + 6 > e.left; };
 const fitBar = () => { const bar = $("bar"); for (barStep = 0; ; barStep++) { bar.className = barStep ? "n" + barStep : ""; drawClock(); if (barStep >= 4 || !barClash()) break; } barWatch?.takeRecords(); };
-const drawClock = () => { const t = qtDate(new Date(), barStep ? "HH:mm" : clockFormat); if ($("clock").textContent !== t) $("clock").textContent = t; };
+// The clock's zone: the browser's, or the one chosen in Setup > Region > Timezone (kept here; the machine's /etc/localtime follows it).
+const browserZone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } })(); let clockZone = store.get("zone", "");
+const zoneNow = () => { if (!clockZone || clockZone === browserZone) return new Date(); try { return new Date(new Date().toLocaleString("en-US", { timeZone: clockZone })); } catch { return new Date(); } };
+const drawClock = () => { const t = qtDate(zoneNow(), barStep ? "HH:mm" : clockFormat); if ($("clock").textContent !== t) $("clock").textContent = t; };
 const tick = () => { const before = $("clock").textContent.length; drawClock(); if ($("clock").textContent.length !== before) fitBar(); }; tick(); setInterval(tick, 1000);
 addEventListener("resize", () => fitBar()); barWatch = new MutationObserver(() => fitBar()); barWatch.observe($("bar"), { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
 const fail = (title, detail) => { window.bootErr = `${title}: ${detail}`; $("boot").textContent = `${title}. ${detail}`; $("boot").style.opacity = 1; console.error(title, detail); };
@@ -129,12 +132,20 @@ async function main() {
     const [target, method, ...rest] = args; shellLog.push(args.join(" ").slice(0, 300)); if (shellLog.length > 400) shellLog.shift();
     if (!menu) return 1;
     if (/theme|background|style|reload/i.test(args.join(" "))) themeSoon();
+    if (target === "nightlight" && method === "refresh") return "ok\n";
+    if (target === "omarchy.clock" && method === "refresh") { window.unomarchy?.zone(); return "ok\n"; }
+    // The page's own stand-ins for programs that are not here (guest-fast.sh): the screen recorder, omasnap, hyprpicker.
+    if (target === "unomarchy") { const u = window.unomarchy; if (!u) return 1;
+      if (method === "record") { if (rest[0] === "status") return u.recording() ? "recording\n" : "idle\n"; if (rest[0] !== "stop" || u.recording()) u.record(); return "ok\n"; }
+      if (method === "shot") { u.shot(); return "ok\n"; } if (method === "pick") { u.pick(); return "ok\n"; } return 1; }
     if (target === "omarchy.bar" && method === "syncHidden") { window.syncBarHidden?.(); return "ok\n"; }
     if (target === "omarchy.indicators") { window.refreshReminder?.(); window.refreshSudo?.(); return "ok\n"; }
     if (target === "shell") {
       if (method === "ping") return "ok\n";
       if (method === "reloadConfig") { window.reloadShellConfig?.(); return "ok\n"; }   // omarchy-bar and omarchy-dock say this after writing shell.json
       if (method === "rescanPlugins") return "ok\n";
+      // Appearance > Top Bar > Indicators > Clock: omarchy-bar set omarchy.clock format "<Qt date format>".
+      if (method === "setBarWidget" && rest[0] === "omarchy.clock" && rest[1] === "format" && rest[2]) { let f = rest[2]; try { const v = JSON.parse(f); if (typeof v === "string") f = v; } catch {} clockFormat = f; store.set("clock", clockFormat);   /* the value arrives as JSON */ if (!clockRing.includes(clockFormat)) clockRing = [clockFormat, ...clockRing.slice(1)]; tick(); return "ok\n"; }
       if (method === "applyTheme") { try { window.applyColors?.(atob(rest[0] || "")); } catch {} return "ok\n"; }   // omarchy-theme-set hands the new colours over
       if (method === "themeIntroBusy") return "false\n";
       if (method === "listPlugins") return "omarchy.menu\n";
@@ -192,6 +203,8 @@ async function main() {
     if (a[0]?.includes("/") && /^[a-z-]*\//.test(a[0])) { const k = a[0].indexOf("/"); if (a[0].slice(0, k).includes("j")) json = true; a[0] = a[0].slice(k + 1); }
     while (a[0]?.startsWith("-")) { const f = a.shift(); if (f === "-j" || /^-[a-z]*j/.test(f)) json = true; }
     const cmd = a.shift() || "", tail = a.filter((x) => x !== "-j"), rest = tail.join(" "), J = (v) => JSON.stringify(v, null, 2) + "\n"; if (a.includes("-j")) json = true;
+    // hyprsunset's part of hyprctl: the night light is the page's warm filter, on below 6000 K (omarchy-toggle-nightlight).
+    if (cmd === "hyprsunset") { const u = window.unomarchy; if (!u) return null; if (tail[0] === "identity") { u.night(false); return "ok\n"; } if (tail[0] === "temperature") { if (tail[1]) { u.night(+tail[1] < 6000); return "ok\n"; } return (u.nightOn() ? "4000" : "6500") + "\n"; } return null; }
     hyprLog.push(`${cmd} ${rest}`.slice(0, 300)); if (hyprLog.length > 600) hyprLog.shift();
     switch (cmd) {
       case "clients": return J(clients().map(strip));
@@ -244,6 +257,11 @@ async function main() {
     vm = await createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
       ...(q.get("gpu") !== "0" ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
       commands: { "shell-page": (c) => called("shell", c.args, shellCall(c.args)), "hypr-page": (c) => called("hypr", c.args, hyprCall(c.args)),
+        // An add-on the image lacks, fetched on first use and unpacked over / (tools/make-addon.sh NAME; the guest's ffmpeg stand-in asks).
+        "addon-page": async (c) => { const name = c.args[0]; if (!["ffmpeg"].includes(name)) return 1; try { const parts = [];
+            for (let i = 0; i < 9; i++) { const r = await fetch(`/addon-${name}.txz.${i}`); if (!r.ok || /html/.test(r.headers.get("content-type") || "")) break; parts.push(new Uint8Array(await r.arrayBuffer())); }
+            if (!parts.length) return 1; const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; }
+            const r = await vm.exec("bash", ["-c", ENV + "sudo tar -xJ -C / --keep-directory-symlink && sudo ldconfig"], { input: all }); return r?.code ?? r?.exitCode ?? 0; } catch (e) { console.warn("add-on " + name + ":", e); return 1; } },
         "notify-page": async (c) => { const parts = []; for await (const ch of c.stdin) parts.push(ch); try { notify(JSON.parse(await new Blob(parts).text())); } catch {} return 0; } },
       ...(keep ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
       ...(relay ? { net: { kind: "net", backend: { kind: "wisp", servers: new URL(relay, location.href.replace(/^http/, "ws")).href } } } : {}),
@@ -297,7 +315,7 @@ async function main() {
   const MORE_FONTS = [["JetBrainsMono Nerd Font", "700", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Bold.ttf"], ["JetBrainsMono Nerd Font", "600", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-SemiBold.ttf"], ["Liberation Sans", "400", "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"], ["Liberation Sans", "700", "/usr/share/fonts/liberation/LiberationSans-Bold.ttf"]];
   const moreFonts = () => readFiles(MORE_FONTS.map((f) => f[2])).then(async (r) => { for (const [family, weight, path] of MORE_FONTS) if (r[path]?.length) { try { const face = new FontFace(family, r[path], { weight }); await face.load(); document.fonts.add(face); } catch (e) { console.warn("font", path, e); } } window.moreFontsAt = Math.round(performance.now() - t0); }).catch((e) => console.warn("fonts", e));
   const FONTS = [["JetBrainsMono Nerd Font", "400", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf"], ["JetBrainsMono Nerd Font", "500", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Medium.ttf"], ["omarchy", "400", "/usr/share/fonts/omarchy/omarchy.ttf"]];
-  const started = (async () => { const script = await (await fetch("/guest-fast.sh")).text(); await put("/tmp/fast-start.sh", script); const log = await sh(`UNOMARCHY_TEXT=${textPx} bash /tmp/fast-start.sh`, 180000); if (!log.includes("unomarchy-fast-started")) throw new Error(log.slice(-400)); mark.started = Math.round(performance.now() - t0); })();
+  const started = (async () => { const script = await (await fetch("/guest-fast.sh")).text(); await put("/tmp/fast-start.sh", script); const tz = /^[\w+\-\/]+$/.test(clockZone || browserZone) ? clockZone || browserZone : "UTC"; const log = await sh(`UNOMARCHY_TEXT=${textPx} UNOMARCHY_TZ=${tz} bash /tmp/fast-start.sh`, 180000); if (!log.includes("unomarchy-fast-started")) throw new Error(log.slice(-400)); mark.started = Math.round(performance.now() - t0); })();
   // Sound: the card is unkernel's, played by Web Audio. An image built without PipeWire's sound halves gets them (and libva) from
   // addon.txz (tools/make-addon.sh), unpacked beside the start, and the sound server is started once both are done.
   window.soundUp = (async () => { if (!(await out("[ -x /usr/bin/pipewire-pulse ] && [ -e /usr/lib/libva.so.2 ] && echo y").catch(() => "")).trim()) { const r = await fetch("/addon.txz"); if (!r.ok) return false;
@@ -478,6 +496,21 @@ echo done`;
       notify({ id: "screenrecording", glyph: "\u{f0ec2}", summary: "Screen recording saved", body: `${name}, in your browser's downloads`, timeout: 6000 }); };
     stream.getVideoTracks()[0]?.addEventListener("ended", () => { if (r.state !== "inactive") r.stop(); }); r.start(1000); marks.rec = r; drawDnd(); };
   const setNight = (on) => { marks.night = !!on; store.set("night", on ? "1" : "0"); $("night").style.display = on ? "block" : "none"; drawDnd(); }; $("night").style.display = marks.night ? "block" : "none";
+  // A screenshot is the wallpaper and the windows of this workspace, drawn together (the bar and dock are the page's own and stay out).
+  // It lands in ~/Pictures and on both clipboards, as Omarchy's does.
+  const shot = async () => { try { const c = document.createElement("canvas"), k = devicePixelRatio || 1, r0 = desk.getBoundingClientRect(); c.width = Math.round(innerWidth * k); c.height = Math.round(innerHeight * k); const g = c.getContext("2d"); g.scale(k, k);
+      const bg = /url\("([^"]+)"\)/.exec(getComputedStyle(document.body).backgroundImage)?.[1]; if (bg) { try { const im = new Image(); im.src = bg; await im.decode(); const s = Math.max(innerWidth / im.width, innerHeight / im.height); g.drawImage(im, (innerWidth - im.width * s) / 2, (innerHeight - im.height * s) / 2, im.width * s, im.height * s); } catch {} }
+      else { g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, innerWidth, innerHeight); }
+      for (const cv of desk.querySelectorAll("canvas")) { const r = cv.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(cv).visibility !== "hidden" && r.right > r0.left && r.left < r0.right) g.drawImage(cv, r.left, r.top, r.width, r.height); }
+      const blob = await new Promise((ok) => c.toBlob(ok, "image/png")), name = `screenshot-${stamp()}.png`, path = `$HOME/Pictures/${name}`;
+      await vm.exec("bash", ["-c", ENV + `mkdir -p "$HOME/Pictures"; cat > "${path}"; wl-copy --type image/png < "${path}" 2>/dev/null &`], { input: new Uint8Array(await blob.arrayBuffer()) });
+      try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); } catch {}
+      notify({ id: "screenshot", glyph: "\u{f0100}", summary: "Screenshot saved", body: `~/Pictures/${name}, and copied`, timeout: 5000 }); window.lastShot = name;
+    } catch (e) { console.warn("screenshot", e); toast("The screenshot could not be taken."); } };
+  // The colour picker is the browser's own eyedropper; the colour goes to both clipboards as #rrggbb, as hyprpicker -a does.
+  const pick = async () => { if (!window.EyeDropper) return toast("This browser has no colour picker."); try { const { sRGBHex } = await new EyeDropper().open(); try { await navigator.clipboard.writeText(sRGBHex); } catch {} out(`printf %s ${sq(sRGBHex)} | wl-copy 2>/dev/null`).catch(() => {}); notify({ id: "colour", glyph: "\u{f0266}", summary: sRGBHex, body: "Copied", timeout: 4000 }); } catch (e) { if (e?.name !== "AbortError") toast("The colour picker needs a click first: pick it from the menu again."); } };
+  const zone = async () => { try { const z = (await out("readlink /etc/localtime")).trim().replace(/^.*zoneinfo\//, ""); if (z) { clockZone = z === browserZone ? "" : z; store.set("zone", clockZone); tick(); } } catch {} };
+  window.unomarchy = { record: () => recToggle(), recording: () => !!marks.rec, night: (on) => { setNight(on); menu?.evaluateGuards?.(); }, nightOn: () => marks.night, shot, pick, zone };
   const wakeToggle = async () => { if (marks.wake) { const w = marks.wake; marks.wake = null; try { await w.release(); } catch {} return drawDnd(); }
     try { marks.wake = await navigator.wakeLock.request("screen"); } catch { return toast("This browser cannot keep the screen awake."); } drawDnd(); };
   document.addEventListener("visibilitychange", async () => { if (marks.wake && document.visibilityState === "visible") { try { marks.wake = await navigator.wakeLock.request("screen"); } catch {} } });

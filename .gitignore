@@ -13,6 +13,7 @@ deploy/public/
 .wrangler/
 *.pack
 addon.txz
+addon-*.txz*
 *.packages.txt.tmp
 *.packages.txt
 desktop-*.erofs

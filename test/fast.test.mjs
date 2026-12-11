@@ -125,6 +125,20 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   await page.click("#pop .ty-row button:last-child"); await sleep(400); const pinned = await page.evaluate(() => document.querySelectorAll("#tray .pins button").length + "/" + document.querySelectorAll("#tray .drawer button").length); await page.keyboard.press("Escape"); await page.mouse.move(700, 400); await sleep(400);
   await page.click("#tray .pins button"); await sleep(700); const clicked = await sh("grep -c clicked /tmp/tray-test.log");
   check("a tray icon waits behind the chevron, pins to the bar, and a click reaches its app", inTray && /Tray test.*Hide.*Pin/.test(row) && pinned === "1/0" && clicked === "1", `${row}; pinned/drawer ${pinned}; clicked ${clicked}`); await page.evaluate(() => window.tray9.toggle("pin", "tray-test")); await sh("pkill -f unomarchy-tray-test || true");
+  // Capture, night light, clock format and timezone: Omarchy's own commands, answered by the page.
+  await sh("omarchy-capture-screenshot"); await sleep(3500); const pic = await sh("file ~/Pictures/screenshot-*.png | head -1");
+  check("a screenshot lands in ~/Pictures", /PNG image data, \d+ x \d+/.test(pic), pic.slice(0, 160));
+  await sh("omarchy-toggle-nightlight >/dev/null 2>&1 </dev/null"); await sleep(600); const nt1 = await page.evaluate(() => getComputedStyle(document.getElementById("night")).display), ns1 = await sh("omarchy-toggle-nightlight --status");
+  await sh("omarchy-toggle-nightlight >/dev/null 2>&1 </dev/null"); await sleep(600); const nt2 = await page.evaluate(() => getComputedStyle(document.getElementById("night")).display);
+  check("the night light toggles from Omarchy's command", nt1 === "block" && /"enabled":true/.test(ns1) && nt2 === "none", nt1 + " " + ns1 + " " + nt2);
+  await sh('omarchy-bar set omarchy.clock format "yyyy-MM-dd HH:mm"'); await sleep(800); const ck1 = await page.evaluate(() => document.getElementById("clock").textContent); await sh('omarchy-bar set omarchy.clock format "dddd HH:mm"'); await sleep(500);
+  check("the clock takes a format from the menu's command", /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(ck1), ck1);
+  const z0 = await sh("timedatectl show -p Timezone --value"), browserZone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+  await sh("sudo timedatectl set-timezone Asia/Kolkata && omarchy-shell -q omarchy.clock refresh"); await sleep(1500);
+  const ck2 = await page.evaluate(() => { const want = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" })); return document.getElementById("clock").textContent.endsWith(String(want.getHours()).padStart(2, "0") + ":" + String(want.getMinutes()).padStart(2, "0")); });
+  const zg = await sh("date +%Z"); await sh(`sudo timedatectl set-timezone ${z0} && omarchy-shell -q omarchy.clock refresh`); await sleep(800);
+  check("the machine starts in the browser's zone, and a chosen zone moves the clock", z0 === browserZone && ck2 && zg === "IST", z0 + " " + browserZone + " " + ck2 + " " + zg);
+  check("the recorder's status is answered", (await sh("omarchy-capture-screenrecording --status; echo rc=$?")) === "rc=1");
   // Last, because it takes the machine's passwordless sudo away: the red mark asks for a password and then sudo needs it.
   await page.mouse.click(await page.evaluate(() => { const r = document.querySelector("#indc .lit button").getBoundingClientRect(); return (r.left + r.right) / 2; }), 15); await sleep(900); const asks = await page.evaluate(() => document.querySelector("#list.ask .ph")?.textContent);
   for (let i = 0; i < 2; i++) { await page.keyboard.type("try me 42"); await page.keyboard.press("Enter"); await sleep(400); } await wait(() => !document.querySelector("#indc .lit button"), null, 20000);

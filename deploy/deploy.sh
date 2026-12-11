@@ -16,6 +16,7 @@ cp -R $ROOT/node_modules/unkernel/dist/. public/vendor/unkernel/
 rm -f public/vendor/unkernel/cli.* public/vendor/unkernel/node.* public/vendor/unkernel/*.d.mts
 # The page-drawn shell (fast.html) and the Wayland compositor it places windows with (wland, its client part).
 cp $ROOT/fast.html $ROOT/fast.mjs $ROOT/fast-wm.mjs $ROOT/fast-menu.mjs $ROOT/fast-apps.mjs $ROOT/fast-picker.mjs $ROOT/fast-bt.mjs $ROOT/fast-extra.mjs $ROOT/fast-panels.mjs $ROOT/fast-unavailable.mjs $ROOT/guest-fast.sh public/
+for f in $ROOT/addon-*.txz.[0-9]; do [ -f "$f" ] && cp "$f" public/; done   # add-ons fetched on first use, in parts (ffmpeg)
 [ -f $ROOT/addon.txz ] && cp $ROOT/addon.txz public/   # sound and libva for images built without them (tools/make-addon.sh)
 mkdir -p public/vendor/wland; cp -R $ROOT/node_modules/wland/dist/. public/vendor/wland/
 rm -f public/vendor/wland/cli.* public/vendor/wland/*.d.mts
