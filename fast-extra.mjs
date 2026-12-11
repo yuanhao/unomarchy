@@ -71,7 +71,7 @@ export function createDock({ el, host }) {
     for (const w of wins) { if (items.some((i) => i.wins.includes(w))) continue; const a = apps.find((x) => owns(x, w)) || { id: "", name: w.title || w.appId, icon: w.appId }; let it = items.find((i) => i.a === a); if (!it) items.push((it = { a, wins: [], loose: true })); it.wins.push(w); }
     const grid = document.createElement("button"); grid.className = "apps"; grid.textContent = "\u{f003b}"; grid.onclick = () => host.appGrid(); host.hint?.(grid, host.t("dock.apps", "Apps"));
     el.replaceChildren(grid, ...items.map((it) => { const b = document.createElement("button"); b.className = it.wins.length ? "run" : ""; b.dataset.name = it.a.name || ""; host.hint?.(b, it.a.name);
-      const u = host.iconUrl(it.a.icon); if (u) { const im = document.createElement("img"); im.src = u; im.alt = ""; im.draggable = false; b.append(im); } else { const s = document.createElement("span"); s.textContent = (it.a.name || "?").slice(0, 1).toUpperCase(); b.append(s); }
+      const u = host.iconUrl(it.a.icon); if (u) { const im = document.createElement("img"); im.src = u; im.alt = ""; im.draggable = false; b.append(im); } else { const s = document.createElement("span"); s.textContent = host.iconsRead?.() === false ? "" : (it.a.name || "?").slice(0, 1).toUpperCase(); b.append(s); }   // a letter only once the icons were read and this one is missing
       b.onclick = () => { if (it.wins.length) host.focus(it.wins[0].key); else if (it.a.id) host.launch(it.a.id, it.a.name); revealed = false; sync(); };
       b.oncontextmenu = (e) => { e.preventDefault(); openMenu(b, it); }; return b; }));
   }

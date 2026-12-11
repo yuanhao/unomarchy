@@ -365,13 +365,19 @@ async function main() {
 
   // ---- apps: Omarchy's desktop entries, minus the ones its own scan hides ----
   let apps = [], allApps = [], icons = {}, versions = {}; const appById = () => Object.fromEntries(apps.map((a) => [a.id, a]));
-  async function loadApps() {
+  // The list of apps and their icons take a few seconds to read from the machine after the desktop is up. What the last visit
+  // read is kept in the browser (IndexedDB) and shown at once, then replaced by what this visit reads.
+  const seen = { db: null, open() { return (this.db ||= new Promise((ok, no) => { const r = indexedDB.open("unomarchy-seen", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
+    async get(k) { try { const d = await this.open(); return await new Promise((ok) => { const r = d.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); }); } catch { return undefined; } },
+    async set(k, v) { try { const d = await this.open(); d.transaction("kv", "readwrite").objectStore("kv").put(v, k); } catch {} } };
+  let iconsRead = false; const seenApps = seen.get("apps:" + image).then((v) => { if (!v || apps.length || iconsRead) return; allApps = v.allApps || []; apps = v.apps || []; icons = v.icons || {}; mark.seen = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); });
+  async function loadApps() { await seenApps;
     const [list, hidden] = await Promise.all([out(`python3 -c ${sq(APPS_PY)}`, 120000), out(`bash ${OM}/shell/services/desktop-entries.sh Hyprland 2>/dev/null; sed 's/^/hidden\\t/' ${OM}/default/omarchy/launcher.hides 2>/dev/null`, 120000).catch(() => "")]);
     const hide = new Set(hidden.split("\n").map((l) => l.split("\t")).filter((f) => f[0] === "hidden").map((f) => f[f.length - 1].trim().replace(/\.desktop$/, "")));
     allApps = JSON.parse(list); apps = allApps.filter((a) => !hide.has(a.id)).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())); mark.apps = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh();
     out(`${OM}/bin/omarchy-launch-versions 2>/dev/null`, 120000).then((t) => { versions = Object.fromEntries(t.split("\n").map((l) => l.split("\t")).filter((f) => f.length >= 2).map((f) => [f[0].replace(/\.desktop$/, ""), f[f.length - 1]])); window.versions = versions; }).catch(() => {});
     const names = [...new Set(allApps.map((a) => a.icon).filter(Boolean))];
-    try { icons = JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(names))}`, 120000)); mark.icons = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); } catch (e) { console.warn("icons", e); }
+    try { icons = JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(names))}`, 120000)); iconsRead = true; mark.icons = Math.round(performance.now() - t0); seen.set("apps:" + image, { allApps, apps, icons }); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); } catch (e) { console.warn("icons", e); }
   }
 
   // ---- Omarchy's menu ----
@@ -461,7 +467,7 @@ async function main() {
   // ---- the dock ----
   let pinned = cfg.dock?.pinned || [];
   dock = window.dock = createDock({ el: $("dock"), host: { t: tr, hint: (el, t) => pops.hint(el, t), pinned: () => pinned, setPinned: (l) => { pinned = l; out(`python3 - <<'PY'\nimport json,os\np=os.path.expanduser("~/.config/omarchy/shell.json")\ntry: d=json.load(open(p))\nexcept Exception: d={}\nd.setdefault("dock",{})["pinned"]=${JSON.stringify(JSON.stringify(l))}\nd["dock"]["pinned"]=json.loads(d["dock"]["pinned"])\njson.dump(d,open(p,"w"),indent=2)\nPY`).catch(() => {}); },
-    apps: () => allApps, iconUrl: (n) => icons[n] || "", windows: () => tiler.windows(), occupied: () => tiler.windows().some((w) => w.ws === tiler.workspace()), fullscreen: () => document.body.classList.contains("full"), appGrid: () => shellCall(["omarchy.dock", "apps"]),
+    apps: () => allApps, iconUrl: (n) => icons[n] || "", iconsRead: () => iconsRead, windows: () => tiler.windows(), occupied: () => tiler.windows().some((w) => w.ws === tiler.workspace()), fullscreen: () => document.body.classList.contains("full"), appGrid: () => shellCall(["omarchy.dock", "apps"]),
     closeWindow: (k) => { tiler.focusKey(k); tiler.close?.(); }, focus: (k) => { const w = tiler.windows().find((x) => x.key === k); if (w) { tiler.go(w.ws); tiler.focusKey(k); } }, launch: (id, name) => launchApp(id, name) } }); dock.refresh();
   // Appearance > Top Bar and Dock: Omarchy's scripts write shell.json and say reloadConfig; the page reads it again and
   // applies it: the bar's position and background, the dock's position, visibility and background, the pinned apps. Hide Bar is a toggle file.
