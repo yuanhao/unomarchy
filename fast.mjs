@@ -1,5 +1,5 @@
 // The page-drawn shell (fast.html). See the comment at the top of fast.html for what this is and is not.
-import { createKernel } from "/vendor/unkernel/web.mjs";
+import { createKernel, createAudioOut } from "/vendor/unkernel/web.mjs";
 import { createStreamLink, createWland } from "/vendor/wland/client.mjs";
 import { createTiler, parseBindings, workspaceBindings, matches } from "/fast-wm.mjs";
 import { createMenu, loadModel } from "/fast-menu.mjs";
@@ -236,7 +236,7 @@ async function main() {
 
   let vm;
   try {
-    vm = await createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true,
+    vm = await createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
       commands: { "shell-page": (c) => shellCall(c.args), "hypr-page": (c) => hyprCall(c.args),
         "notify-page": async (c) => { const parts = []; for await (const ch of c.stdin) parts.push(ch); try { notify(JSON.parse(await new Blob(parts).text())); } catch {} return 0; } },
       ...(keep ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
@@ -285,6 +285,11 @@ async function main() {
   const moreFonts = () => readFiles(MORE_FONTS.map((f) => f[2])).then(async (r) => { for (const [family, weight, path] of MORE_FONTS) if (r[path]?.length) { try { const face = new FontFace(family, r[path], { weight }); await face.load(); document.fonts.add(face); } catch (e) { console.warn("font", path, e); } } window.moreFontsAt = Math.round(performance.now() - t0); }).catch((e) => console.warn("fonts", e));
   const FONTS = [["JetBrainsMono Nerd Font", "400", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf"], ["JetBrainsMono Nerd Font", "500", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Medium.ttf"], ["omarchy", "400", "/usr/share/fonts/omarchy/omarchy.ttf"]];
   const started = (async () => { const script = await (await fetch("/guest-fast.sh")).text(); await put("/tmp/fast-start.sh", script); const log = await sh(`UNOMARCHY_TEXT=${textPx} bash /tmp/fast-start.sh`, 180000); if (!log.includes("unomarchy-fast-started")) throw new Error(log.slice(-400)); mark.started = Math.round(performance.now() - t0); })();
+  // Sound: the card is unkernel's, played by Web Audio. An image built without PipeWire's sound halves gets them from
+  // sound.txz (tools/make-sound.sh), unpacked beside the start, and the sound server is started once both are done.
+  window.soundUp = (async () => { if (!(await out("[ -x /usr/bin/pipewire-pulse ] && echo y").catch(() => "")).trim()) { const r = await fetch("/sound.txz"); if (!r.ok) return false;
+      await vm.exec("bash", ["-c", ENV + "sudo tar -xJ -C / --keep-directory-symlink"], { input: new Uint8Array(await r.arrayBuffer()), signal: AbortSignal.timeout(180000) }); }
+    await started; await out("~/.unomarchy-fast-bin/unomarchy-sound-up; for i in $(seq 30); do pactl info >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -q Volume && break; sleep 0.5; done", 60000); mark.sound = Math.round(performance.now() - t0); return true; })().catch((e) => (console.warn("sound", e), false));
   const filesRead = readFiles(Object.values(F));
   const fontsRead = readFiles(FONTS.map((f) => f[2])).then(async (r) => { for (const [family, weight, path] of FONTS) if (r[path]) { try { const face = new FontFace(family, r[path], { weight }); await face.load(); document.fonts.add(face); } catch (e) { console.warn("font", path, e); } } mark.fonts = Math.round(performance.now() - t0); }).catch((e) => console.warn("fonts", e));
   let files; try { files = await filesRead; } catch (e) { return fail("Omarchy's files could not be read", String(e?.message || e)); }
@@ -377,6 +382,8 @@ async function main() {
   // Its camera, keyboard layout and power widgets show nothing on a machine with one layout, no camera and no battery, and neither do they here.
   const ind = (glyph, title, id) => { const b = document.createElement("button"); b.className = "w"; b.textContent = glyph; pops.hint(b, title); b.onclick = () => shellCall(["shell", "toggle", id]); barButtons[id] = b; return b; };
   $("ind").replaceChildren(...[ind("\u{f06a9}", tr("agents.title", "Agents"), "omarchy.agents"), navigator.bluetooth ? ind("\u{f00af}", "Bluetooth", "omarchy.bluetooth") : null, ind("\u{f075f}", tr("audio.title", "Audio"), "omarchy.audio"), ind("\u{f092e}", tr("network.title", "Network"), "omarchy.network"), ind("\u{f0379}", tr("monitor.display", "Display"), "omarchy.monitor")].filter(Boolean));
+  // The bar's speaker starts crossed out; once the sound server is up it shows the real volume.
+  window.soundUp.then(async (ok) => { if (!ok) return; const m = /Volume:\s*([\d.]+)(\s*\[MUTED\])?/.exec(await out("timeout 3 wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null").catch(() => "")), b = barButtons["omarchy.audio"]; if (m && b) { const v = +m[1]; b.textContent = m[2] || v <= 0 ? "\u{f075f}" : v >= 0.67 ? "\u{f057e}" : v >= 0.34 ? "\u{f0580}" : "\u{f057f}"; } });
   // After the clock: the world clock, the weather once it is known, and the update mark when Omarchy has one waiting.
   const wxBtn = ind("", "", "omarchy.weather"), upBtn = document.createElement("button"); wxBtn.style.display = upBtn.style.display = "none"; upBtn.className = "w"; upBtn.textContent = "\u{f021}"; pops.hint(upBtn, tr("bar.updateAvailable", "Omarchy update available")); upBtn.onclick = () => inTerminal("omarchy-update");
   $("wid").replaceChildren(ind("\u{f01e7}", tr("elsewhen.title", "World Clock"), "omarchy.elsewhen"), wxBtn, upBtn);

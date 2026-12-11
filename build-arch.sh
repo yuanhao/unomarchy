@@ -52,6 +52,8 @@ elif [ "$STAGE" -ge 3 ]; then
   [ "${BROWSER:-1}" = 0 ] || ch pacman -S --noconfirm --needed chromium 2>&1 | tail -2
   # What makes Omarchy's terminal look like Omarchy's (its bashrc uses them when they are there); from omarchy-base.packages.
   ch pacman -S --noconfirm --needed starship eza fzf zoxide bat fastfetch btop 2>&1 | tail -1 || true
+  # Sound: unkernel's card is plain ALSA; PipeWire drives it and speaks PulseAudio to the browser and the players.
+  ch pacman -S --noconfirm --needed pipewire-audio pipewire-pulse 2>&1 | tail -1 || true
   # BlueZ: unkernel gives the machine a Bluetooth adapter whose radio is the browser's Web Bluetooth (fast-bt.mjs).
   ch pacman -S --noconfirm --needed bluez bluez-utils 2>&1 | tail -1 || true
   # What Omarchy's shell starts and expects from its installer's package list (omarchy-base.packages).

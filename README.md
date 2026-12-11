@@ -95,7 +95,8 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   the machine's own address is the relay's. The clipboard keeps the text copied in this visit, not
   images or files. Display scale is the browser's zoom, so the scale buttons only say so. The agents
   panel is the set-up view; signing in runs in a terminal. A Bluetooth icon shows when the browser has
-  Web Bluetooth. Sound is silent, so the audio panel has no devices.
+  Web Bluetooth. Sound plays through the browser (unkernel's sound card, PipeWire inside); an image built
+  before `build-arch.sh` installed PipeWire's sound halves gets them from `sound.txz` (`tools/make-sound.sh`).
 - Not there: the lock screen, screenshots and recording, the camera, power and keyboard panels, and
   anything else that needs Hyprland itself. Asking for a panel that is missing says so.
 

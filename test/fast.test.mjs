@@ -102,6 +102,10 @@ try {
   // Omarchy starts the browser through the user session's systemd-run, which this page stands in for.
   t = Date.now(); await page.keyboard.press("Alt+Shift+b"); const browser = await wait(() => window.tiler.windows().some((w) => /chrom/i.test(w.appId)), null, 120000);
   check("SUPER+SHIFT+B opens the browser with Omarchy's own launcher", browser, `${Math.round((Date.now() - t) / 1000)} s`); await sh("pkill -f /usr/lib/chromium || true"); await wait(() => !window.tiler.windows().some((w) => /chrom/i.test(w.appId)), null, 20000);
+  // Sound: PipeWire drives unkernel's card, and what a program plays reaches the page's audio output.
+  const soundUp = await page.evaluate(() => window.soundUp); await sh("python3 -c \"import wave,math,struct; w=wave.open('/tmp/tone.wav','wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000); w.writeframes(b''.join(struct.pack('<hh',*(int(9000*math.sin(i/17)),)*2) for i in range(48000*5))); w.close()\"; setsid -f pw-play /tmp/tone.wav >/dev/null 2>&1 </dev/null");
+  const heard = await wait(() => window.audio9.playing, null, 15000), sink = await sh("pactl info 2>/dev/null | grep -i 'default sink'"), glyph = await page.evaluate(() => document.querySelector("#ind").textContent.includes("\u{f075f}"));
+  check("sound: a tone played in the machine reaches the page, and the bar's speaker is no longer crossed out", soundUp && heard && /speakers/.test(sink) && !glyph, `up ${soundUp}; heard ${heard}; ${sink}; crossed ${glyph}`); await sh("pkill pw-play || true");
   // The tray: an icon waits behind the chevron, "Tray icons" pins it to the bar or hides it.
   await sh("setsid -f unomarchy-tray-test 'Tray test' chromium 60 >/tmp/tray-test.log 2>&1 </dev/null"); const inTray = await wait(() => document.querySelectorAll("#tray .drawer button").length === 1, null, 15000);
   await page.click("#tray .chev"); await wait(() => window.pops.id === "omarchy.tray" && document.querySelector("#pop .ty-row"), null, 8000); const row = await page.evaluate(() => document.querySelector("#pop .ty-row").textContent);

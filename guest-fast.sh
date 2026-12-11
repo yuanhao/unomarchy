@@ -14,6 +14,34 @@ if [ $q = 1 ]; then shell-page "$@" >/dev/null 2>&1; exit 0; fi
 exec shell-page "$@"
 EOX
 # hyprctl: answered by the page, which is the window manager here.
+# Sound. The machine's card is plain ALSA with no udev to announce it, so PipeWire is told about it directly; WirePlumber
+# routes to it and pipewire-pulse is what Chromium and the players talk to. Run again by the page once sound.txz is unpacked.
+cat > $B/unomarchy-sound-up <<'SND'
+#!/bin/sh
+[ -x /usr/bin/pipewire-pulse ] && [ -e /dev/snd/pcmC0D0p ] || exit 0
+pgrep -x pipewire-pulse >/dev/null && exit 0
+mkdir -p ~/.config/pipewire/pipewire.conf.d
+cat > ~/.config/pipewire/pipewire.conf.d/10-unomarchy.conf <<'C'
+context.objects = [
+  { factory = adapter
+    args = {
+      factory.name     = api.alsa.pcm.sink
+      node.name        = "speakers"
+      node.description = "Speakers"
+      media.class      = "Audio/Sink"
+      api.alsa.path    = "hw:0,0"
+      priority.session = 2000
+      priority.driver  = 2000
+    }
+  }
+]
+C
+pgrep -x pipewire >/dev/null || setsid -f pipewire >/tmp/pipewire.log 2>&1 </dev/null
+sleep 1
+pgrep -x wireplumber >/dev/null || setsid -f wireplumber >/tmp/wireplumber.log 2>&1 </dev/null
+setsid -f pipewire-pulse >/tmp/pipewire-pulse.log 2>&1 </dev/null
+SND
+chmod +x $B/unomarchy-sound-up
 printf '#!/bin/sh\nexec hypr-page "$@"\n' > $B/hyprctl
 # Omarchy starts programs through systemd and uwsm; there is no systemd session in this machine.
 cat > $B/systemd-run <<'EOX'
@@ -186,8 +214,10 @@ print(f"{name}: in the tray for {secs} s (Ctrl+C takes it out)", flush=True); lo
 TRAY
 chmod +x ~/.unomarchy-fast-bin/unomarchy-tray-test
 (setsid -f ~/.unomarchy-fast-bin/unomarchy-notifyd >/tmp/notifyd.log 2>&1 </dev/null)
+(~/.unomarchy-fast-bin/unomarchy-sound-up >/dev/null 2>&1 &)
 # Chromium asks a keyring for its passwords and shows a prompt when there is none: it keeps them itself here.
-grep -qs password-store ~/.config/chromium-flags.conf || { mkdir -p ~/.config; echo "--password-store=basic" >> ~/.config/chromium-flags.conf; }
+# Omarchy's flags name gnome-libsecret, so the line is rewritten, not only added. While the prompt waits, no page loads.
+mkdir -p ~/.config; touch ~/.config/chromium-flags.conf; sed -i '/^--password-store=/d' ~/.config/chromium-flags.conf; echo "--password-store=basic" >> ~/.config/chromium-flags.conf
 # The Wayland relay (unkernel's wland): it links the apps' windows to the page.
 /usr/lib/kw/bin/wland true >/tmp/wland.log 2>&1
 (nohup /usr/bin/foot --server >/tmp/foot.log 2>&1 &); touch $XDG_RUNTIME_DIR/foot-server.stamp
