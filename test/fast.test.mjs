@@ -139,6 +139,13 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   const zg = await sh("date +%Z"); await sh(`sudo timedatectl set-timezone ${z0} && omarchy-shell -q omarchy.clock refresh`); await sleep(800);
   check("the machine starts in the browser's zone, and a chosen zone moves the clock", z0 === browserZone && ck2 && zg === "IST", z0 + " " + browserZone + " " + ck2 + " " + zg);
   check("the recorder's status is answered", (await sh("omarchy-capture-screenrecording --status; echo rc=$?")) === "rc=1");
+  // The bar on another edge and the dock on a side (omarchy-bar position, omarchy-dock position).
+  const edge = () => page.evaluate(() => { const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) }; }; return { bar: r("bar"), desk: r("desktop"), dock: r("dock"), clock: document.getElementById("clock").textContent }; });
+  await sh("omarchy-bar position bottom"); await sleep(1500); const eB = await edge(); await sh("omarchy-bar position left"); await sleep(1500); const eL = await edge();
+  await page.evaluate(() => document.getElementById("clock").click()); await sleep(1200); const popL = await page.evaluate(() => Math.round(document.getElementById("pop").getBoundingClientRect().left)); await page.keyboard.press("Escape");
+  await sh("omarchy-bar position top; omarchy-dock position left; omarchy-dock visibility always"); await sleep(2000); const eD = await edge(); await sh("omarchy-dock position bottom; omarchy-dock visibility first-app"); await sleep(1500); const eT = await edge();
+  check("the bar moves to the bottom and to a side, with the windows and panels beside it", eB.bar.y > 800 && eB.desk.y === 0 && eL.bar.w < 60 && eL.bar.h > 800 && eL.desk.x === eL.bar.w && /\n/.test(eL.clock) && popL >= eL.bar.w && popL < eL.bar.w + 20, JSON.stringify([eB.bar, eL.bar, eL.desk, eL.clock, popL]));
+  check("the dock moves to a side and keeps room there", eD.dock.x < 20 && eD.dock.h > eD.dock.w && eD.desk.x > eD.dock.w && eT.bar.y === 0 && eT.desk.x === 0 && eT.desk.y === eT.bar.h, JSON.stringify([eD.dock, eD.desk, eT.bar, eT.desk]));
   // The screensaver and the lock: Omarchy's commands bring them up; a key ends the first, Enter the second while no password is set.
   await sh("omarchy-launch-screensaver force"); await sleep(1500); const sv1 = await page.evaluate(() => window.locker.saving && getComputedStyle(document.getElementById("saver")).display === "block");
   await page.keyboard.press("a"); await sleep(400); const sv2 = await page.evaluate(() => window.locker.saving);

@@ -272,6 +272,18 @@ fi
 exec /usr/bin/$me "$@"
 EOF
 chmod +x $B/$f; }; done
+# mise (38 MB) is fetched only when Install > Development is used: a stand-in named mise would be found by every new
+# shell (Omarchy's bashrc activates mise where it exists) and each terminal would wait for the download.
+cat > $B/omarchy-install-dev-env <<'EOF'
+#!/bin/bash
+if [ ! -x /usr/bin/mise ]; then
+  echo "Getting mise (38 MB, once per session)..."
+  ( flock 9; [ -x /usr/bin/mise ] || addon-page mise ) 9>/tmp/.unomarchy-addon-mise.lock
+  [ -x /usr/bin/mise ] || { echo "mise could not be fetched" >&2; exit 127; }
+fi
+exec /usr/share/omarchy/bin/omarchy-install-dev-env "$@"
+EOF
+chmod +x $B/omarchy-install-dev-env
 # Capture > Text and QR Code freeze the screen (hyprpicker -r -z), ask for a region (slurp) and read it (grim -g): the page
 # answers the last two, and the freeze is a wait.
 printf '#!/bin/sh\nexec capture-page region\n' > $B/slurp

@@ -11,8 +11,8 @@
   /* Omarchy's bar. Positions are its own at any text size: a 27-unit slot per icon, the clock in the middle of the screen,
      the indicators before it and the widgets after it, and the mist that darkens the wallpaper behind the bar (EdgeMist). */
   #bar { position: absolute; inset: 0 0 auto 0; height: var(--bar); user-select: none; z-index: 5; --slot: calc(27px * var(--s)); }
-  #bar::before { content: ""; position: absolute; inset: 0 0 calc(var(--bar) / -3) 0; pointer-events: none; background: linear-gradient(to bottom, color-mix(in srgb, var(--background) 62%, transparent) 0, color-mix(in srgb, var(--background) 61%, transparent) 15%,
-    color-mix(in srgb, var(--background) 55%, transparent) 30%, color-mix(in srgb, var(--background) 41%, transparent) 45%, color-mix(in srgb, var(--background) 28%, transparent) 60%, color-mix(in srgb, var(--background) 14%, transparent) 75%, color-mix(in srgb, var(--background) 4%, transparent) 90%, transparent); }
+  #bar { --mist: color-mix(in srgb, var(--background) 62%, transparent) 0, color-mix(in srgb, var(--background) 61%, transparent) 15%, color-mix(in srgb, var(--background) 55%, transparent) 30%, color-mix(in srgb, var(--background) 41%, transparent) 45%, color-mix(in srgb, var(--background) 28%, transparent) 60%, color-mix(in srgb, var(--background) 14%, transparent) 75%, color-mix(in srgb, var(--background) 4%, transparent) 90%, transparent; }
+  #bar::before { content: ""; position: absolute; inset: 0 0 calc(var(--bar) / -3) 0; pointer-events: none; background: linear-gradient(to bottom, var(--mist)); }
   #bar .l, #bar .r, #bar .c { position: absolute; top: 0; height: 100%; display: flex; align-items: center; }
   #bar .l { left: calc(7.3px * var(--s)); } #bar .r { right: calc(7.7px * var(--s)); } #bar .c { left: 50%; transform: translateX(-50%); }
   #bar button { position: relative; font: inherit; color: var(--foreground); background: none; border: 0; padding: 0; height: 100%; cursor: pointer; flex: none; }
@@ -37,6 +37,23 @@
   #tray { position: relative; } #tray .drawer, #tray .pins { display: flex; height: 100%; } #tray .drawer { overflow: hidden; max-width: 0; transition: max-width .2s ease-out; } #tray:hover .drawer, #tray.on .drawer { max-width: 640px; } #tray .w img { width: calc(12px * var(--s)); height: calc(12px * var(--s)); }
   #bar #tray.on::after { left: calc(6px * var(--s)); right: calc(6px * var(--s)); width: auto; margin: 0; }
   #desktop { position: absolute; left: 0; top: var(--bar); }
+  /* The bar elsewhere (omarchy-bar position): at the bottom the same strip with its mist turned up; at a side, a column
+     with the clock in Omarchy's vertical format. The dock on a side (omarchy-dock position) is a column too. */
+  body[data-bar="bottom"] #bar { inset: auto 0 0 0; } body[data-bar="bottom"] #bar::before { inset: calc(var(--bar) / -3) 0 0 0; background: linear-gradient(to top, var(--mist)); }
+  body[data-bar="bottom"] #pop { top: auto; } body:not([data-bar="top"]) #notes { top: var(--sp4); } body[data-bar="right"] #notes { right: calc(var(--bar) + var(--sp4)); }
+  body:is([data-bar="left"], [data-bar="right"]) #bar { inset: 0 auto 0 0; width: var(--bar); height: auto; } body[data-bar="right"] #bar { inset: 0 0 0 auto; }
+  body[data-bar="left"] #bar::before { inset: 0 calc(var(--bar) / -3) 0 0; background: linear-gradient(to right, var(--mist)); } body[data-bar="right"] #bar::before { inset: 0 0 0 calc(var(--bar) / -3); background: linear-gradient(to left, var(--mist)); }
+  #bar[data-bg="opaque"]::before, #bar[data-bg="glassy"]::before { inset: 0 !important; }
+  body:is([data-bar="left"], [data-bar="right"]) #bar :is(.l, .r, .c) { left: 0; right: auto; top: auto; width: 100%; height: auto; flex-direction: column; } body:is([data-bar="left"], [data-bar="right"]) #bar .l { top: calc(7.3px * var(--s)); } body:is([data-bar="left"], [data-bar="right"]) #bar .r { bottom: calc(7.7px * var(--s)); } body:is([data-bar="left"], [data-bar="right"]) #bar .c { top: 50%; transform: translateY(-50%); }
+  body:is([data-bar="left"], [data-bar="right"]) #bar button { width: 100%; height: var(--slot); } body:is([data-bar="left"], [data-bar="right"]) #ws { flex-direction: column; width: 100%; height: auto; } body:is([data-bar="left"], [data-bar="right"]) #ws button { width: 100%; height: calc(20.6px * var(--s)); }
+  body:is([data-bar="left"], [data-bar="right"]) #bar #clock { height: auto; padding: calc(5px * var(--s)) 0; line-height: 1.2; text-align: center; } body:is([data-bar="left"], [data-bar="right"]) #st { display: none; }
+  body:is([data-bar="left"], [data-bar="right"]) :is(#indc, #wid) { top: auto; left: 0; right: auto; width: 100%; height: auto; flex-direction: column; margin: 0; } body:is([data-bar="left"], [data-bar="right"]) #indc { bottom: 100%; margin-bottom: calc(8.8px * var(--s)); } body:is([data-bar="left"], [data-bar="right"]) #indc span { flex-direction: column; width: 100%; height: auto; } body:is([data-bar="left"], [data-bar="right"]) #wid { top: 100%; margin-top: calc(9px * var(--s)); } body:is([data-bar="left"], [data-bar="right"]) #wid .w { width: 100%; }
+  body:is([data-bar="left"], [data-bar="right"]) :is(#tray, #ind, #tray .drawer, #tray .pins) { flex-direction: column; width: 100%; height: auto; } body:is([data-bar="left"], [data-bar="right"]) #tray .drawer { max-width: none; max-height: 0; transition: max-height .2s ease-out; } body:is([data-bar="left"], [data-bar="right"]) #tray:hover .drawer, body:is([data-bar="left"], [data-bar="right"]) #tray.on .drawer { max-height: 640px; }
+  body[data-bar="bottom"] #dock { bottom: calc(var(--bar) + 5px * var(--s)); }
+  body:is([data-dock="left"], [data-dock="right"]) #dock { bottom: auto; top: 50%; flex-direction: column; padding: 1px 0; }
+  body[data-dock="left"] #dock { left: calc(5px * var(--s)); transform: translate(calc(-70px * var(--s)), -50%); } body[data-dock="right"] #dock { left: auto; right: calc(5px * var(--s)); transform: translate(calc(70px * var(--s)), -50%); }
+  body:is([data-dock="left"], [data-dock="right"]) #dock.open { transform: translate(0, -50%); } body[data-dock="left"][data-bar="left"] #dock { left: calc(var(--bar) + 5px * var(--s)); } body[data-dock="right"][data-bar="right"] #dock { right: calc(var(--bar) + 5px * var(--s)); }
+  body:is([data-dock="left"], [data-dock="right"]) #dock button.run::after { left: 1px; bottom: 50%; margin: 0 0 -2px; } body[data-dock="right"] #dock button.run::after { left: auto; right: 1px; }
   #bar[class^="n"] #st, #bar.n2 #wid, #bar.n3 #wid, #bar.n4 #wid, #bar.n3 #ws button:not(.cur):not(.occ), #bar.n4 #ws button:not(.cur) { display: none; }
   @media (max-width: 700px) { #list.pane .main { flex-direction: column; } #list.pane .main .body { flex: 0 1 45%; overflow-y: auto; } #list.pane .side { flex: 1 1 55%; padding: calc(10px * var(--s)) 0 0; border-top: 1px solid var(--normal-b); margin-top: calc(8px * var(--s)); }
     #list .card { max-width: calc(100vw - 12px); } #list.wide .card { height: min(583px, calc(100vh - 80px)); } #list.pane .card { padding: calc(12px * var(--s)); } }
@@ -44,7 +61,7 @@
   #dockgrip { position: absolute; left: 50%; bottom: 3px; width: 96px; height: 5px; margin-left: -48px; border-radius: 3px; background: color-mix(in srgb, var(--foreground) 55%, transparent); z-index: 6; display: none; } #dockgrip::before { content: ""; position: absolute; inset: -14px -20px -3px; }
   body.touch.occupied:not(.full):not(.dockup) #dockgrip { display: block; }
   body.full #bar, body.nobar #bar { display: none; } body.full #desktop, body.nobar #desktop { top: 0; }
-  #bar[data-bg="opaque"]::before { inset: 0; background: var(--background); } #bar[data-bg="glassy"]::before { inset: 0; background: color-mix(in srgb, var(--background) 55%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  #bar[data-bg="opaque"]::before { background: var(--background); } #bar[data-bg="glassy"]::before { background: color-mix(in srgb, var(--background) 55%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
   .tile { position: absolute; box-sizing: border-box; border: 2px solid color-mix(in srgb, var(--foreground) 35%, transparent); background: var(--background); overflow: hidden;
     transition: left .3s cubic-bezier(.23,1,.32,1), top .3s cubic-bezier(.23,1,.32,1), width .3s cubic-bezier(.23,1,.32,1), height .3s cubic-bezier(.23,1,.32,1), border-color .43s cubic-bezier(.23,1,.32,1); }
   .tile.active { border-color: var(--accent); } .tile.full { border-width: 0; z-index: 4; } .tile.floating { z-index: 3; box-shadow: 0 8px 30px #0008; }

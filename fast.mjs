@@ -24,7 +24,10 @@ let BAR = 30; const applyText = (px) => { const st = document.documentElement.st
     dim: "color-mix(in srgb, var(--foreground) 62%, transparent)", sect: "color-mix(in srgb, var(--foreground) 55%, transparent)", "normal-b": "color-mix(in srgb, var(--foreground) 40%, transparent)", hover: "color-mix(in srgb, var(--foreground) 8%, transparent)", "hover-b": "color-mix(in srgb, var(--foreground) 25%, transparent)", selected: "color-mix(in srgb, var(--foreground) 18%, transparent)" })) st.setProperty("--" + k, v); };
 applyText(textPx);
 const desk = $("desktop");
-const size = () => { const cl = document.body.classList, full = cl.contains("full"), bar = full || cl.contains("nobar") ? 0 : BAR, shelf = !full && cl.contains("dockalways") ? ($("dock").offsetHeight || 0) + 10 : 0; desk.style.width = innerWidth + "px"; desk.style.height = innerHeight - bar - shelf + "px"; }; size(); addEventListener("resize", size);
+document.body.dataset.bar ||= "top"; document.body.dataset.dock ||= "bottom";
+const size = () => { const cl = document.body.classList, full = cl.contains("full"), pos = document.body.dataset.bar, side = document.body.dataset.dock, bar = full || cl.contains("nobar") ? 0 : BAR, dk = $("dock"), always = !full && cl.contains("dockalways");
+  const shelfH = always && side === "bottom" ? (dk.offsetHeight || 0) + 10 : 0, shelfW = always && side !== "bottom" ? (dk.offsetWidth || 0) + 10 : 0, vert = pos === "left" || pos === "right";
+  desk.style.left = (pos === "left" ? bar : 0) + (side === "left" ? shelfW : 0) + "px"; desk.style.top = (pos === "top" ? bar : 0) + "px"; desk.style.width = innerWidth - (vert ? bar : 0) - shelfW + "px"; desk.style.height = innerHeight - (vert ? 0 : bar) - shelfH + "px"; }; size(); addEventListener("resize", size);
 // The clock, in Omarchy's formats (Qt's date format letters). The right button walks its ring of presets, as its bar does.
 const two = (n) => String(n).padStart(2, "0");
 const isoWeek = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
@@ -34,12 +37,12 @@ const qtDate = (d, f) => { const ap = /AP|ap/.test(f.replace(/'[^']*'/g, "")), L
 let clockFormat = store.get("clock", "dddd HH:mm"), clockRing = ["dddd HH:mm", "d MMMM 'W'ww yyyy"];
 // A narrow screen cannot hold Omarchy's bar as it is: the three groups would run into each other. fitBar gives up the least
 // needed first, step by step, until they clear: the start-up text and the long clock, the widgets by the clock, the empty workspaces, then every workspace but the one shown.
-let barStep = 0, barWatch = null; const barClash = () => { const r = (q) => { let left = Infinity, right = -Infinity; for (const n of document.querySelectorAll(`#bar ${q} button`)) { if (n.closest(".off")) continue; const b = n.getBoundingClientRect(); if (b.width) { left = Math.min(left, b.left); right = Math.max(right, b.right); } } return { left, right }; }, l = r(".l"), c = r(".c"), e = r(".r"); return l.right + 6 > c.left || c.right + 6 > e.left; };
+let barStep = 0, barWatch = null, clockVertical = "HH\n\u2014\nmm"; const barUp = () => /^(left|right)$/.test(document.body.dataset.bar); const barClash = () => { const v = barUp(), r = (q) => { let left = Infinity, right = -Infinity; for (const n of document.querySelectorAll(`#bar ${q} button`)) { if (n.closest(".off")) continue; const b = n.getBoundingClientRect(); if (b.width) { left = Math.min(left, v ? b.top : b.left); right = Math.max(right, v ? b.bottom : b.right); } } return { left, right }; }, l = r(".l"), c = r(".c"), e = r(".r"); return l.right + 6 > c.left || c.right + 6 > e.left; };
 const fitBar = () => { const bar = $("bar"); for (barStep = 0; ; barStep++) { bar.className = barStep ? "n" + barStep : ""; drawClock(); if (barStep >= 4 || !barClash()) break; } barWatch?.takeRecords(); };
 // The clock's zone: the browser's, or the one chosen in Setup > Region > Timezone (kept here; the machine's /etc/localtime follows it).
 const browserZone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } })(); let clockZone = store.get("zone", "");
 const zoneNow = () => { if (!clockZone || clockZone === browserZone) return new Date(); try { return new Date(new Date().toLocaleString("en-US", { timeZone: clockZone })); } catch { return new Date(); } };
-const drawClock = () => { const t = qtDate(zoneNow(), barStep ? "HH:mm" : clockFormat); if ($("clock").textContent !== t) $("clock").textContent = t; };
+const drawClock = () => { const t = qtDate(zoneNow(), barUp() ? clockVertical : barStep ? "HH:mm" : clockFormat); if ($("clock").textContent !== t) $("clock").textContent = t; };
 const tick = () => { const before = $("clock").textContent.length; drawClock(); if ($("clock").textContent.length !== before) fitBar(); }; tick(); setInterval(tick, 1000);
 addEventListener("resize", () => fitBar()); barWatch = new MutationObserver(() => fitBar()); barWatch.observe($("bar"), { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
 const fail = (title, detail) => { window.bootErr = `${title}: ${detail}`; $("boot").textContent = `${title}. ${detail}`; $("boot").style.opacity = 1; console.error(title, detail); };
@@ -177,7 +180,7 @@ async function main() {
       monitor: 0, class: w.appId || "", title: w.title || "", initialClass: w.appId || "", initialTitle: w.title || "", pid: 0, xwayland: false, pinned: false, fullscreen: tiler.frame(w.key)?.classList.contains("full") ? 2 : 0, focusHistoryID: w.focused ? 0 : 1, _key: w.key, _focused: w.focused }; });
   const strip = (c) => { const { _key, _focused, ...rest } = c; return rest; };
   const monitor = () => ({ id: 0, name: "TAB-1", description: "Browser tab", make: "unomarchy", model: "page", serial: "", width: innerWidth, height: innerHeight, refreshRate: 60, x: 0, y: 0, activeWorkspace: { id: tiler.workspace(), name: String(tiler.workspace()) },
-    specialWorkspace: { id: 0, name: "" }, reserved: [0, BAR, 0, 0], scale: 1, transform: 0, focused: true, dpmsStatus: true, vrr: false, disabled: false, currentFormat: "XRGB8888", availableModes: [`${innerWidth}x${innerHeight}@60.00Hz`] });
+    specialWorkspace: { id: 0, name: "" }, reserved: ((p) => [p === "left" ? BAR : 0, p === "top" ? BAR : 0, p === "right" ? BAR : 0, p === "bottom" ? BAR : 0])(document.body.dataset.bar), scale: 1, transform: 0, focused: true, dpmsStatus: true, vrr: false, disabled: false, currentFormat: "XRGB8888", availableModes: [`${innerWidth}x${innerHeight}@60.00Hz`] });
   const workspaces = () => { const cs = tiler.windows(), ids = new Set([tiler.workspace(), ...tiler.occupied()]); return [...ids].sort((a, b) => a - b).map((id) => ({ id, name: String(id), monitor: "TAB-1", monitorID: 0, windows: cs.filter((w) => w.ws === id).length, hasfullscreen: false, lastwindow: "", lastwindowtitle: "", ispersistent: false })); };
   const focusWhere = (sel) => { const cs = clients(), m = /^(address|class|title|initialclass|initialtitle|pid):(.*)$/i.exec(sel || ""); let c = null;
     if (m) { const k = m[1].toLowerCase(), v = m[2]; c = cs.find((x) => (k === "address" ? x.address === v : new RegExp(v.startsWith("^") ? v : "^" + v + "$", "i").test(String(k === "class" || k === "initialclass" ? x.class : x.title)))); }
@@ -434,8 +437,9 @@ async function main() {
     apps: () => allApps, iconUrl: (n) => icons[n] || "", windows: () => tiler.windows(), occupied: () => tiler.windows().some((w) => w.ws === tiler.workspace()), fullscreen: () => document.body.classList.contains("full"), appGrid: () => shellCall(["omarchy.dock", "apps"]),
     closeWindow: (k) => { tiler.focusKey(k); tiler.close?.(); }, focus: (k) => { const w = tiler.windows().find((x) => x.key === k); if (w) { tiler.go(w.ws); tiler.focusKey(k); } }, launch: (id, name) => launchApp(id, name) } }); dock.refresh();
   // Appearance > Top Bar and Dock: Omarchy's scripts write shell.json and say reloadConfig; the page reads it again and
-  // applies what it draws: the bar's background, the dock's visibility and background, the pinned apps. Hide Bar is a toggle file.
-  const applyShellConfig = (c) => { $("bar").dataset.bg = c.bar?.background || (c.bar?.transparent === false ? "opaque" : "none");
+  // applies it: the bar's position and background, the dock's position, visibility and background, the pinned apps. Hide Bar is a toggle file.
+  const applyShellConfig = (c) => { document.body.dataset.bar = /^(bottom|left|right)$/.test(c.bar?.position) ? c.bar.position : "top"; document.body.dataset.dock = /^(left|right)$/.test(c.dock?.position) ? c.dock.position : "bottom";
+    const ck = (c.bar?.layout?.center || []).find((w) => w.id === "omarchy.clock"); if (ck?.verticalFormat) clockVertical = ck.verticalFormat; fitBar(); pops?.close?.(); $("bar").dataset.bg = c.bar?.background || (c.bar?.transparent === false ? "opaque" : "none");
     const vis = c.dock?.visibility || (c.dock?.autohide === true ? "hidden" : "first-app"); document.body.classList.toggle("dockalways", vis === "always");
     if (Array.isArray(c.dock?.pinned)) pinned = c.dock.pinned; dock.configure({ visibility: vis, background: c.dock?.background || "auto" }); size(); };
   window.reloadShellConfig = async () => { try { applyShellConfig(parseJson(await out("cat ~/.config/omarchy/shell.json 2>/dev/null || cat /usr/share/omarchy/config/omarchy/shell.json"))); menu?.evaluateGuards?.(); } catch {} };
