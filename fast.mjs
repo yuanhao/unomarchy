@@ -275,7 +275,7 @@ async function main() {
     if (q.get("wipe") === "1" || store.get("wipe", "0") === "1") { try { await (await navigator.storage.getDirectory()).removeEntry("kwdisk", { recursive: true }); } catch (e) { if (e?.name !== "NotFoundError") console.warn("wipe", e); } store.set("wipe", "0"); }
     slow = setTimeout(() => rescue("This is taking longer than it should."), +(q.get("slow") || 75) * 1000);
     const boot = (disk) => createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
-      ...(q.get("gpu") !== "0" ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
+      ...(q.get("gpu") !== "0" ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}), ...(q.get("vk") === "1" ? { vk: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
       commands: { "shell-page": (c) => called("shell", c.args, shellCall(c.args)), "hypr-page": (c) => called("hypr", c.args, hyprCall(c.args)),
         // An add-on the image lacks, fetched on first use and unpacked over / (tools/make-addon.sh NAME; the guest's ffmpeg stand-in asks).
         "addon-page": async (c) => { const name = c.args[0]; if (!["ffmpeg", "capture", "mise"].includes(name)) return 1; try { const parts = [];

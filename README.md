@@ -107,6 +107,8 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   150 MB of the machine's memory): the first browser window then takes about 4 s where it took 7 to 8, later ones
   about 2. `?warm=0` turns it off. A content blocker was tried and left out: it made the first start 7 s slower and
   the pages measured no lighter (`docs/measurements.md`).
+- `?vk=1` turns on Vulkan for the machine's programs, drawn by the browser's WebGPU (OpenGL is always on). With it a
+  small language model ran on the GPU at 13 to 17 tokens a second against 4 to 5 on the processor (`docs/measurements.md`).
 - **The machine is kept between visits.** Its disk is stored in this browser (unkernel's data disk, in OPFS), so the
   home folder, installed software, `/etc` and the downloaded add-ons are there at the next visit, and `/` has 4 GB instead
   of the 1 GB of a machine in memory. Nothing leaves the browser. A second tab, or a browser that gives no storage, gets

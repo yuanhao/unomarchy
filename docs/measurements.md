@@ -251,3 +251,21 @@ after the address is sent until the consent dialog is in the page:
 | renderer processor time, the video's address | 159 s | 74 s |
 
 The phone layout fills the window's width. Not tried: signing in, comments, playback to the end. Taken out again: it works site by site, not in general.
+
+## The GPU: a model and two benchmarks (2026-12-11, fast page, M2, headless Chromium, 4 GB, `?vk=1`)
+
+`?vk=1` asks unkernel for its Vulkan driver (the guest's Vulkan on the page's WebGPU; `vulkaninfo` names it
+`kwvk (WebGPU)`, the page reports `apple metal-3`). OpenGL is on already (virgl on WebGL2).
+
+| | Result |
+|---|---|
+| Ollama 0.35 with `ollama-vulkan`, installed with pacman | 9 s |
+| Qwen2.5 0.5B (q4, 491 MB), on the GPU, all 25 layers | 12.9 and 16.8 tokens/s; 10.6 s to load |
+| the same on the emulated processor | 4.2 to 4.7 tokens/s |
+| glmark2 (OpenGL ES, 1024x640): build / texture / shading / terrain | 1281 / 1267 / 1339 / 276 frames/s, score 1039 |
+| vkmark (Vulkan, 1024x640): vertex / texture / shading | 178 / 200 / 196 frames/s, score 191 |
+
+Two things needed by hand. Ollama leaves an integrated GPU out unless `OLLAMA_IGPU_ENABLE=1` is set beside
+`OLLAMA_VULKAN=1`. And `ollama pull` refuses the relay's addresses ("redirect target not allowed ... resolves to
+non-public"): the model file was fetched with curl and added with `ollama create`. One model, one prompt, one run
+of each; no game was played.
