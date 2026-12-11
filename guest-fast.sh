@@ -231,7 +231,12 @@ printf '#!/bin/sh\nexec shell-page unomarchy shot "$@" >/dev/null\n' > $B/omasna
 printf '#!/bin/sh\ncase " $* " in *" -z "*|*" -r "*) exec sleep 600 ;; esac\nexec shell-page unomarchy pick >/dev/null\n' > $B/hyprpicker
 printf '#!/bin/bash\nwhile :; do sleep 3600; done\n' > $B/hyprsunset
 # Omarchy's screensaver is a layer-shell program and this display has no layer shell: the page draws one (fast-lock.mjs).
-# The stored system disk, deleted on request: the page asks first, then reloads.
+# The home folder comes back from the last visit, which ended without a shutdown: Chromium's lock on its profile names a
+# process of that visit, and it would offer to restore a crashed session.
+rm -f ~/.config/chromium/Singleton* 2>/dev/null
+[ ! -f ~/.config/chromium/Default/Preferences ] || sed -i 's/"exit_type":"Crashed"/"exit_type":"Normal"/; s/"exited_cleanly":false/"exited_cleanly":true/' ~/.config/chromium/Default/Preferences 2>/dev/null
+[ ! -f "$HOME/.config/chromium/Local State" ] || sed -i 's/"exited_cleanly":false/"exited_cleanly":true/' "$HOME/.config/chromium/Local State" 2>/dev/null
+# The stored disk, deleted on request: the page asks first, then reloads.
 printf '#!/bin/sh\nexec shell-page unomarchy reset >/dev/null\n' > $B/unomarchy-reset; chmod +x $B/unomarchy-reset
 printf '#!/bin/sh\nexec shell-page unomarchy screensaver "$@" >/dev/null\n' > $B/omarchy-launch-screensaver; chmod +x $B/omarchy-launch-screensaver
 cat > $B/omarchy-capture-screenrecording <<'EOF'
