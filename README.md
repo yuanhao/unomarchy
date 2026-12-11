@@ -81,6 +81,12 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   screenshot (`omasnap`: wallpaper and windows, to `~/Pictures` and the clipboard), the colour picker (`hyprpicker`: the
   browser's eyedropper), the screen recorder (the browser's), the night light (`hyprsunset`: a warm filter), the timezone
   (`timedatectl`: the machine starts in the browser's zone) and `omarchy-bar`/`omarchy-dock` settings, applied at once.
+- The lock screen and screensaver are the page's (`fast-lock.mjs`): the lock follows Omarchy's layout and checks the
+  machine's password; the screensaver draws Omarchy's logo with the page's own effects, because Omarchy's program needs a
+  layer shell. Both come up on idle as `shell.json` says (`?idle=0` turns that off).
+- The bar sits on any edge and the dock on the bottom or a side (`omarchy-bar position`, `omarchy-dock position`).
+- Other add-ons fetched on first use: `capture` (tesseract and zbar, for Capture > Text and QR Code) and `mise` (for
+  Install > Development).
 - `ffmpeg` is an add-on fetched on first use (`tools/make-addon.sh ffmpeg` builds `addon-ffmpeg.txz` in 20 MB parts from
   `tools/ffmpeg.urls`; 30 MB). Refresh the list with `pacman -Sp ffmpeg` in the machine after an image rebuild.
 - Menu rows that cannot work in a tab (`fast-unavailable.mjs`) stay listed but are dim, with a short
