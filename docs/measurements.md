@@ -212,3 +212,29 @@ needs its folder writable by the user, or Chromium refuses it with "Internal err
 youtube.com: placeholders for 45 to 80 s, then the consent dialog; after "Accept all" the home page is YouTube's own
 empty one for a visitor without history ("Try searching to get started"); a search shows results within 50 s and a
 video plays with sound at about 16% of the machine's processors.
+
+## Heavy sites: where YouTube's time goes (2026-12-11, fast page, 4 processors, 4 GB, local relay, one run each)
+
+Measured inside the machine: Chromium without a window (`--headless=new --dump-dom`, timed) and with one (page
+timings read over its debugging port).
+
+| | Result |
+|---|---|
+| Chromium without a window, an empty local page | 8.4 s (its own start) |
+| the same, youtube.com, new profile | 21.7 s |
+| the same, second and third time with that profile | 21.8 s, 21.5 s |
+| the same with V8's compilers off (`--jitless`) | 22.1 s |
+| the same, m.youtube.com with a phone's user agent, first / second | 12.0 s / 8.1 s |
+| With a window: first paint / load event after the address is sent | 2.7 s / 13.1 s |
+| With a window: the consent dialog is in the page | by 23 s |
+| With a window and `--disable-gpu` / `--disable-gpu-rasterization` | load at 13.9 s / 13.8 s: no change |
+| Processor time for that load: renderer / browser / GPU process | 57 s / 25 s / 18 s |
+
+A small script test in the same Chromium: recursion 31 ms with the compilers, 362 ms without; object and string
+work 0.9 to 1.2 s either way. The machine was 43 to 58% busy throughout, so more processors would not help.
+
+Reading: the time is the site's own JavaScript in the renderer on an emulated processor. Drawing is not it
+(GPU settings change nothing), the network is not it (the response is in after 0.3 s), V8's settings are not it,
+and a profile used before does not shorten it. The 45 to 80 s recorded earlier included a cold Chromium start,
+which the warm Chromium has since removed. A lighter page is the only thing that moved the number (the phone
+site: about half). Nothing was changed.
