@@ -15,7 +15,7 @@ exec shell-page "$@"
 EOX
 # hyprctl: answered by the page, which is the window manager here.
 # Sound. The machine's card is plain ALSA with no udev to announce it, so PipeWire is told about it directly; WirePlumber
-# routes to it and pipewire-pulse is what Chromium and the players talk to. Run again by the page once sound.txz is unpacked.
+# routes to it and pipewire-pulse is what Chromium and the players talk to. Run again by the page once addon.txz is unpacked.
 cat > $B/unomarchy-sound-up <<'SND'
 #!/bin/sh
 [ -x /usr/bin/pipewire-pulse ] && [ -e /dev/snd/pcmC0D0p ] || exit 0
@@ -105,8 +105,11 @@ chmod +x $B/*
 export WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland HYPRLAND_INSTANCE_SIGNATURE=unomarchy-page
 export QT_QPA_PLATFORM=wayland GDK_BACKEND=wayland,x11 MOZ_ENABLE_WAYLAND=1 ELECTRON_OZONE_PLATFORM_HINT=wayland OZONE_PLATFORM=wayland
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+# Video decoding: libva would pick Mesa's virtio_gpu driver for this card; unkernel's own (kw, in its layer's Debian path)
+# is the one that hands pictures to the browser's decoder.
+[ -e /usr/lib/aarch64-linux-gnu/dri/kw_drv_video.so ] && [ -e /dev/dri/renderD128 ] && export LIBVA_DRIVERS_PATH=/usr/lib/aarch64-linux-gnu/dri LIBVA_DRIVER_NAME=kw
 [ -S $XDG_RUNTIME_DIR/bus ] || dbus-daemon --session --address=$DBUS_SESSION_BUS_ADDRESS --fork --nopidfile >/tmp/dbus.log 2>&1
-env | grep -E '^(OMARCHY_PATH|PATH|XDG_RUNTIME_DIR|WAYLAND_DISPLAY|XDG_SESSION_TYPE|XDG_CURRENT_DESKTOP|XDG_SESSION_DESKTOP|HYPRLAND_INSTANCE_SIGNATURE|DBUS_SESSION_BUS_ADDRESS|QT_QPA_PLATFORM|GDK_BACKEND|MOZ_ENABLE_WAYLAND|ELECTRON_OZONE_PLATFORM_HINT|OZONE_PLATFORM|LANG)=' | sed 's/^/export /' > ~/.desktop-env
+env | grep -E '^(LIBVA_DRIVERS_PATH|LIBVA_DRIVER_NAME|OMARCHY_PATH|PATH|XDG_RUNTIME_DIR|WAYLAND_DISPLAY|XDG_SESSION_TYPE|XDG_CURRENT_DESKTOP|XDG_SESSION_DESKTOP|HYPRLAND_INSTANCE_SIGNATURE|DBUS_SESSION_BUS_ADDRESS|QT_QPA_PLATFORM|GDK_BACKEND|MOZ_ENABLE_WAYLAND|ELECTRON_OZONE_PLATFORM_HINT|OZONE_PLATFORM|LANG)=' | sed 's/^/export /' > ~/.desktop-env
 # Text size: Omarchy's own knob (its default is 12 px); the page reads the same number for its own parts.
 [ "$(cat ~/.local/state/unomarchy/text-size 2>/dev/null)" = "${UNOMARCHY_TEXT:-14}" ] || { omarchy-display-text-size "${UNOMARCHY_TEXT:-14}" >/tmp/text-size.log 2>&1; echo "${UNOMARCHY_TEXT:-14}" > ~/.local/state/unomarchy/text-size; }
 # Bluetooth, started by the page when its panel is first opened: the system bus and BlueZ, then wait for the adapter.

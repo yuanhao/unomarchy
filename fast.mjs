@@ -237,7 +237,7 @@ async function main() {
   let vm;
   try {
     vm = await createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
-      ...(q.get("gpu") !== "0" ? { gl: true, gpu: true } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
+      ...(q.get("gpu") !== "0" ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
       commands: { "shell-page": (c) => shellCall(c.args), "hypr-page": (c) => hyprCall(c.args),
         "notify-page": async (c) => { const parts = []; for await (const ch of c.stdin) parts.push(ch); try { notify(JSON.parse(await new Blob(parts).text())); } catch {} return 0; } },
       ...(keep ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
@@ -291,9 +291,9 @@ async function main() {
   const moreFonts = () => readFiles(MORE_FONTS.map((f) => f[2])).then(async (r) => { for (const [family, weight, path] of MORE_FONTS) if (r[path]?.length) { try { const face = new FontFace(family, r[path], { weight }); await face.load(); document.fonts.add(face); } catch (e) { console.warn("font", path, e); } } window.moreFontsAt = Math.round(performance.now() - t0); }).catch((e) => console.warn("fonts", e));
   const FONTS = [["JetBrainsMono Nerd Font", "400", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf"], ["JetBrainsMono Nerd Font", "500", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Medium.ttf"], ["omarchy", "400", "/usr/share/fonts/omarchy/omarchy.ttf"]];
   const started = (async () => { const script = await (await fetch("/guest-fast.sh")).text(); await put("/tmp/fast-start.sh", script); const log = await sh(`UNOMARCHY_TEXT=${textPx} bash /tmp/fast-start.sh`, 180000); if (!log.includes("unomarchy-fast-started")) throw new Error(log.slice(-400)); mark.started = Math.round(performance.now() - t0); })();
-  // Sound: the card is unkernel's, played by Web Audio. An image built without PipeWire's sound halves gets them from
-  // sound.txz (tools/make-sound.sh), unpacked beside the start, and the sound server is started once both are done.
-  window.soundUp = (async () => { if (!(await out("[ -x /usr/bin/pipewire-pulse ] && echo y").catch(() => "")).trim()) { const r = await fetch("/sound.txz"); if (!r.ok) return false;
+  // Sound: the card is unkernel's, played by Web Audio. An image built without PipeWire's sound halves gets them (and libva) from
+  // addon.txz (tools/make-addon.sh), unpacked beside the start, and the sound server is started once both are done.
+  window.soundUp = (async () => { if (!(await out("[ -x /usr/bin/pipewire-pulse ] && [ -e /usr/lib/libva.so.2 ] && echo y").catch(() => "")).trim()) { const r = await fetch("/addon.txz"); if (!r.ok) return false;
       await vm.exec("bash", ["-c", ENV + "sudo tar -xJ -C / --keep-directory-symlink"], { input: new Uint8Array(await r.arrayBuffer()), signal: AbortSignal.timeout(180000) }); }
     await started; await out("~/.unomarchy-fast-bin/unomarchy-sound-up; for i in $(seq 30); do pactl info >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -q Volume && break; sleep 0.5; done", 60000); mark.sound = Math.round(performance.now() - t0); return true; })().catch((e) => (console.warn("sound", e), false));
   const filesRead = readFiles(Object.values(F));

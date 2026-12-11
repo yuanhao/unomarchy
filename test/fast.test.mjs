@@ -110,6 +110,15 @@ try {
   await sh("printf '<body style=background:#124><div id=b style=width:99px;height:99px;background:#f0f></div><script>let a=0;(function f(){b.style.transform=`rotate(${a++}deg)`;requestAnimationFrame(f)})()</script>' > /tmp/gpu.html; setsid -f chromium file:///tmp/gpu.html >/dev/null 2>&1 </dev/null");
   const gpuWin = await wait(() => window.tiler.windows().some((w) => /chrom/i.test(w.appId)), null, 120000), gpuA = await page.evaluate(() => window.gpuStat.images); await sleep(3000); const gpuB = await page.evaluate(() => window.gpuStat.images), glState = await page.evaluate(() => window.vm.gl?.status?.state);
   check("GPU: Chromium draws through the page's WebGL and its frames arrive as images", gpuWin && glState === "ready" && gpuB - gpuA > 30, `renderer ${glState}; ${gpuB - gpuA} frames in 3 s`); await sh("pkill -f /usr/lib/chromium || true"); await wait(() => !window.tiler.windows().some((w) => /chrom/i.test(w.appId)), null, 20000);
+  // Video: libva (from the add-on) loads unkernel's driver, which decodes with the browser's WebCodecs.
+  const vaVendor = await sh(`python3 - <<'PY'
+import ctypes, os
+va, drm = ctypes.CDLL("libva.so.2"), ctypes.CDLL("libva-drm.so.2")
+drm.vaGetDisplayDRM.restype = ctypes.c_void_p; va.vaQueryVendorString.restype = ctypes.c_char_p
+d = ctypes.c_void_p(drm.vaGetDisplayDRM(os.open("/dev/dri/renderD128", os.O_RDWR))); a, b = ctypes.c_int(), ctypes.c_int()
+print(va.vaInitialize(d, ctypes.byref(a), ctypes.byref(b)), va.vaQueryVendorString(d).decode())
+PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (window.vm.va?.status?.profiles || []).join(","));
+  check("video: libva finds unkernel's driver, and the browser offers VP9 and H.264 decoding", /^0 kwva/.test(vaVendor) && /^ready .*vp9\.0.*h264/.test(vaState), `${vaVendor}; ${vaState}`);
   // The tray: an icon waits behind the chevron, "Tray icons" pins it to the bar or hides it.
   await sh("setsid -f unomarchy-tray-test 'Tray test' chromium 60 >/tmp/tray-test.log 2>&1 </dev/null"); const inTray = await wait(() => document.querySelectorAll("#tray .drawer button").length === 1, null, 15000);
   await page.click("#tray .chev"); await wait(() => window.pops.id === "omarchy.tray" && document.querySelector("#pop .ty-row"), null, 8000); const row = await page.evaluate(() => document.querySelector("#pop .ty-row").textContent);

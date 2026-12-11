@@ -12,7 +12,7 @@ test/last-desktop.png
 deploy/public/
 .wrangler/
 *.pack
-sound.txz
+addon.txz
 *.packages.txt.tmp
 *.packages.txt
 desktop-*.erofs

@@ -54,6 +54,8 @@ elif [ "$STAGE" -ge 3 ]; then
   ch pacman -S --noconfirm --needed starship eza fzf zoxide bat fastfetch btop 2>&1 | tail -1 || true
   # Sound: unkernel's card is plain ALSA; PipeWire drives it and speaks PulseAudio to the browser and the players.
   ch pacman -S --noconfirm --needed pipewire-audio pipewire-pulse 2>&1 | tail -1 || true
+  # Video: libva loads unkernel's driver (kw_drv_video.so, in the kw layer), which decodes in the browser's own decoder.
+  ch pacman -S --noconfirm --needed libva 2>&1 | tail -1 || true
   # BlueZ: unkernel gives the machine a Bluetooth adapter whose radio is the browser's Web Bluetooth (fast-bt.mjs).
   ch pacman -S --noconfirm --needed bluez bluez-utils 2>&1 | tail -1 || true
   # What Omarchy's shell starts and expects from its installer's package list (omarchy-base.packages).
