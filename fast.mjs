@@ -249,8 +249,10 @@ async function main() {
   const dec = new TextDecoder(), str = (x) => (typeof x === "string" ? x : dec.decode(x));
   const ENV = ". ~/.desktop-env 2>/dev/null; ";
   // out(cmd): a command's standard output. sh(cmd): output and errors together, for tests.
-  const out = async (cmd, timeout = 60000) => str((await vm.exec("bash", ["-c", ENV + cmd], { signal: AbortSignal.timeout(timeout), maxBuffer: 96 * 1048576 })).stdout);
-  const sh = window.sh = async (cmd, timeout = 60000) => { const r = await vm.exec("bash", ["-c", ENV + cmd], { signal: AbortSignal.timeout(timeout) }); return str(r.stdout) + str(r.stderr); };
+  // Every command the page runs in the machine, with when and how long (window.execLog): what the start costs is read from here.
+  const execLog = window.execLog = [], logged = (cmd, pr) => { const e = { at: Math.round(performance.now() - t0), cmd: cmd.slice(0, 100), ms: -1 }; if (execLog.length < 600) execLog.push(e); const t = performance.now(); return pr.finally(() => { e.ms = Math.round(performance.now() - t); }); };
+  const out = async (cmd, timeout = 60000) => str((await logged(cmd, vm.exec("bash", ["-c", ENV + cmd], { signal: AbortSignal.timeout(timeout), maxBuffer: 96 * 1048576 }))).stdout);
+  const sh = window.sh = async (cmd, timeout = 60000) => { const r = await logged(cmd, vm.exec("bash", ["-c", ENV + cmd], { signal: AbortSignal.timeout(timeout) })); return str(r.stdout) + str(r.stderr); };
   // Run a command the way Omarchy's shell does (a login shell, detached), with nothing waiting for it.
   // The browser inside reads about 190 MB more of the image when it first opens: that comes as one stream too (sw.js), when it is first asked for.
   let moreAsked = false; const moreFor = (cmd) => { if (!moreAsked && /chrom|browser|webapp/i.test(cmd)) { moreAsked = true; navigator.serviceWorker?.controller?.postMessage({ type: "more", image }); } };
