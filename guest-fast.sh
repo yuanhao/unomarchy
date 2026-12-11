@@ -246,6 +246,21 @@ TRAY
 chmod +x ~/.unomarchy-fast-bin/unomarchy-tray-test
 (setsid -f ~/.unomarchy-fast-bin/unomarchy-notifyd >/tmp/notifyd.log 2>&1 </dev/null)
 (~/.unomarchy-fast-bin/unomarchy-sound-up >/dev/null 2>&1 &)
+# pacman keeps every package file it downloads. On a disk of 4 GB that is kept between visits, that is space lost for
+# good (666 MB after one game): the downloads are deleted after each install, and whatever is left from before, now.
+sudo -n mkdir -p /etc/pacman.d/hooks 2>/dev/null && sudo -n tee /etc/pacman.d/hooks/zz-unomarchy-free-cache.hook >/dev/null 2>&1 <<'EOX'
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = *
+
+[Action]
+Description = Freeing the download cache...
+When = PostTransaction
+Exec = /usr/bin/find /var/cache/pacman/pkg -mindepth 1 -delete
+EOX
+sudo -n find /var/cache/pacman/pkg -mindepth 1 -delete 2>/dev/null || true
 # Chromium asks a keyring for its passwords and shows a prompt when there is none: it keeps them itself here.
 # Omarchy's flags name gnome-libsecret, so the line is rewritten, not only added. While the prompt waits, no page loads.
 mkdir -p ~/.config; touch ~/.config/chromium-flags.conf; sed -i '/^--password-store=/d' ~/.config/chromium-flags.conf; echo "--password-store=basic" >> ~/.config/chromium-flags.conf
