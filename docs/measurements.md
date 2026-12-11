@@ -238,3 +238,16 @@ Reading: the time is the site's own JavaScript in the renderer on an emulated pr
 and a profile used before does not shorten it. The 45 to 80 s recorded earlier included a cold Chromium start,
 which the warm Chromium has since removed. A lighter page is the only thing that moved the number (the phone
 site: about half). Nothing was changed.
+
+### The phone page for a heavy site (`?light=1`, 2026-12-11, same set-up, windowed Chromium, cold each time)
+
+A small extension changes the request headers for youtube.com so the site answers with m.youtube.com. Seconds
+after the address is sent until the consent dialog is in the page:
+
+| | desktop page | phone page |
+|---|---:|---:|
+| youtube.com, two runs | 31.1, 24.6 | 9.5, 15.8 |
+| a video's address | 60.3 | 16.7 |
+| renderer processor time, the video's address | 159 s | 74 s |
+
+The phone layout fills the window's width. Not tried: signing in, comments, playback to the end. Off by default.

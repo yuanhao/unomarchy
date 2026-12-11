@@ -249,6 +249,26 @@ chmod +x ~/.unomarchy-fast-bin/unomarchy-tray-test
 # Chromium asks a keyring for its passwords and shows a prompt when there is none: it keeps them itself here.
 # Omarchy's flags name gnome-libsecret, so the line is rewritten, not only added. While the prompt waits, no page loads.
 mkdir -p ~/.config; touch ~/.config/chromium-flags.conf; sed -i '/^--password-store=/d' ~/.config/chromium-flags.conf; echo "--password-store=basic" >> ~/.config/chromium-flags.conf
+# Light pages for heavy sites (?light=1, off by default): a site's own JavaScript is what takes the time on an emulated
+# processor, and some sites have a far lighter page for phones. A small extension tells the sites listed here that the
+# browser is a phone (request headers only); everything else stays a desktop browser. Taken out again when the option is off.
+LX=~/.local/share/unomarchy/light-sites; CF=~/.config/chromium-flags.conf
+sed -i "s#,$LX##g; \\#^--load-extension=$LX\$#d" $CF
+if [ "${UNOMARCHY_LIGHT:-0}" = 1 ]; then
+  mkdir -p $LX; CV=$(ls /var/lib/pacman/local 2>/dev/null | sed -n 's/^chromium-\([0-9]*\)\..*/\1/p' | head -1)
+  cat > $LX/manifest.json <<'EOX'
+{ "manifest_version": 3, "name": "Light pages for heavy sites", "version": "1.0", "description": "unomarchy: asks the listed sites for their phone pages, which are far lighter.",
+  "permissions": ["declarativeNetRequestWithHostAccess"], "host_permissions": ["*://*.youtube.com/*"],
+  "declarative_net_request": { "rule_resources": [{ "id": "light", "enabled": true, "path": "rules.json" }] } }
+EOX
+  cat > $LX/rules.json <<EOX
+[{ "id": 1, "priority": 1, "condition": { "requestDomains": ["youtube.com"], "resourceTypes": ["main_frame", "sub_frame", "xmlhttprequest", "script", "stylesheet", "image", "font", "media", "other"] },
+   "action": { "type": "modifyHeaders", "requestHeaders": [
+     { "header": "User-Agent", "operation": "set", "value": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${CV:-131}.0.0.0 Mobile Safari/537.36" },
+     { "header": "Sec-CH-UA-Mobile", "operation": "set", "value": "?1" }, { "header": "Sec-CH-UA-Platform", "operation": "set", "value": "\"Android\"" }] } }]
+EOX
+  if grep -q '^--load-extension=' $CF; then sed -i "s#^\(--load-extension=.*\)\$#\1,$LX#" $CF; else echo "--load-extension=$LX" >> $CF; fi
+fi
 # Omarchy's default editor is its own "plain" app, then nvim; neither is in this image, so every "edit this config" row
 # died. Where the user has chosen nothing and neither is here, the first editor that is here becomes the default.
 E=~/.local/state/omarchy/defaults/editor
