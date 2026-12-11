@@ -154,7 +154,8 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
     layout,
     workspace: () => ws,
     occupied: () => [...new Set([...wins.values()].map((e) => e.ws))],
-    windows: () => [...wins].map(([key, e]) => ({ key, ws: e.ws, title: e.win.title, appId: e.win.appId, focused: key === current() })),
+    // The window handed over at mount is as it was then: the title and app id of now are in wland's own list.
+    windows: () => { const live = new Map(); try { for (const w of wl?.windows?.() || []) live.set(w.key, w); } catch {} return [...wins].map(([key, e]) => { const w = live.get(key) || e.win; return { key, ws: e.ws, title: w.title ?? e.win.title, appId: w.appId || e.win.appId, focused: key === current() }; }); },
     go(n) { if (n === ws || n < 1 || n > 10) return; lastWs = ws; ws = n; container.dataset.dir = n > lastWs ? "next" : "prev"; layout(); refocus(); },
     goRelative(d) { api.go(((ws - 1 + d + 10) % 10) + 1); },
     goPrevious() { api.go(lastWs); },

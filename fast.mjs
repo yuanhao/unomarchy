@@ -287,12 +287,18 @@ async function main() {
         "notify-page": async (c) => { const parts = []; for await (const ch of c.stdin) parts.push(ch); try { notify(JSON.parse(await new Blob(parts).text())); } catch {} return 0; } },
       ...(disk ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
       // unkernel itself falls back to a disk in memory when the stored one is held (another tab) or refused (a private window), and says so here.
-      log: (m) => { const w = /data disk: not attached persistently: (\w+)/.exec(String(m)); if (w) { kept = false; keptWhy = w[1] === "DiskInUseError" ? "This machine is open in another tab, so this visit's changes are not kept." : "This browser gave no storage, so this visit's changes are not kept."; } console.error(m); },
+      log: (m) => { const w = /data disk: not attached persistently: (\w+)/.exec(String(m)); if (w) { kept = false; keptWhy = w[1] === "DiskInUseError" ? "This machine is open in another tab, so this visit's changes are not kept." : "This browser gave no storage, so this visit's changes are not kept."; }
+        // The browser gave the stored disk no more room: every further write fails, the machine's file system stops taking changes, and nothing more of this visit is kept.
+        if (/QuotaExceededError/.test(String(m))) { if (window.diskFull) return; window.diskFull = true; store.set("full", "1"); kept = false; keptWhy = "This browser has no storage left for the machine."; setTimeout(() => window.onDiskFull?.(), 0); }
+        console.error(m); },
       ...(relay ? { net: { kind: "net", backend: { kind: "wisp", servers: new URL(relay, location.href.replace(/^http/, "ws")).href } } } : {}),
       ...(q.has("profile") ? { profile: { insns: +q.get("profile") || 1000000 } } : {}),
       memoryMiB: +(q.get("mem") || 2048), cpus: +(q.get("cpus") || Math.min(4, navigator.hardwareConcurrency || 2)) });
     // The stored disk can be refused (a private window, no OPFS) or held (this page is open in another tab): then a machine in memory.
-    try { vm = await boot(keep); } catch (e) { if (!keep) throw e; console.warn("stored disk:", e); kept = false; keptWhy = /InUse|in use|held/i.test(e?.name + " " + e?.message) ? "Open in another tab, so this visit's changes are not kept." : "This browser gave no storage, so this visit's changes are not kept."; vm = await boot(false); }
+    // After a visit that ran out of storage the stored disk would stop taking writes again within seconds, which leaves a machine
+    // that cannot save anything, anywhere. The next visit runs in memory and says why; the one after tries the disk again.
+    const wasFull = keep && store.get("full", "0") === "1"; if (wasFull) { store.set("full", "0"); kept = false; keptWhy = "This browser's storage was full last time, so this visit is not kept. Free disk space on your computer and reload, or use System > Reset This Machine."; }
+    try { vm = await boot(keep && !wasFull); } catch (e) { if (!keep) throw e; console.warn("stored disk:", e); kept = false; keptWhy = /InUse|in use|held/i.test(e?.name + " " + e?.message) ? "Open in another tab, so this visit's changes are not kept." : "This browser gave no storage, so this visit's changes are not kept."; vm = await boot(false); }
   } catch (e) { return fail("The machine did not start", String(e?.message || e)); }
   window.vm = vm; mark.boot = Math.round(performance.now() - t0); $("boot").textContent = "Starting Omarchy…";
   const dec = new TextDecoder(), str = (x) => (typeof x === "string" ? x : dec.decode(x));
@@ -312,6 +318,11 @@ sync; echo carried`;
   sessionStorage.removeItem("unomarchy-carried"); if (store.get("updated", "0") === "1") { store.set("updated", "0"); setTimeout(() => toast("Omarchy was updated. Your home folder was kept; software installed into the system was not.", 9000), 7000); }
   // unkernel's safe mode: the stored changes would not boot (a broken shell or C library), so it started the plain image in memory and left them alone.
   if (keep) { try { const r = await vm.exec("bash", ["-c", ROOT_BACK + "; kw-overlay status 2>/dev/null | head -1"], { user: "root" }); if (kept && /safe mode/.test(str(r?.stdout || ""))) { kept = false; keptWhy = "The stored machine could not start, so this is a clean one for this visit. System > Reset This Machine deletes the stored one."; } if (kept && !/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}); } catch (e) { console.warn("root back:", e); } }
+  // Room for the stored disk, asked of the browser at the start and every minute: a warning while there is still some, and the plain fact when there is none.
+  const room = async () => { try { const e = await navigator.storage.estimate(); return Math.round(((e.quota || 0) - (e.usage || 0)) / 1048576); } catch { return Infinity; } };
+  let roomWarned = false; const fullNote = () => window.notify9?.({ id: "disk-full", summary: "This browser's storage is full", body: "The machine cannot save changes any more, and nothing further from this visit is kept. Free disk space on your computer, then reload the page.", urgency: 2, timeout: 0 }) ?? toast("This browser's storage is full: the machine cannot save changes any more.", 15000);
+  window.onDiskFull = fullNote;
+  if (kept) { const look = async () => { const mb = await room(); if (window.diskFull || roomWarned || mb > 500) return; roomWarned = true; (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "disk-room", summary: "Little browser storage left", body: `About ${Math.max(0, mb)} MB remain for this machine. When it runs out, changes stop being saved. Free disk space on your computer.`, urgency: 1, timeout: 15000 }); }; setTimeout(look, 15000); setInterval(look, 60000); }
   window.kept = () => ({ kept, why: keptWhy }); if (keptWhy) setTimeout(() => toast(keptWhy, 8000), 6000);
   // out(cmd): a command's standard output. sh(cmd): output and errors together, for tests.
   // Every command the page runs in the machine, with when and how long (window.execLog): what the start costs is read from here.
@@ -633,6 +644,7 @@ echo done`;
     for (const it of items) { if (tray.hidden.includes(it.id)) continue; (tray.pinned.includes(it.id) ? pins : drawer).append(button(it)); }
     const chev = document.createElement("button"); chev.className = "w chev"; chev.textContent = "\u{f053}"; barButtons["omarchy.tray"] = t; chev.onclick = chev.oncontextmenu = (e) => { e.preventDefault(); pops.toggle("omarchy.tray", t); };
     t.replaceChildren(chev, drawer, pins); if (window.pops?.id === "omarchy.tray") pops.redraw?.(); };
+  window.notify9 = (n) => (notify(n), true);
   function notify(n) {
     if (n.tray) return void drawTray(n.tray);
     if (n.close) { notes.get(n.close)?.remove(); notes.delete(n.close); return; } notes.get(n.id)?.remove();
