@@ -99,6 +99,11 @@ try {
   check("Reminder asks as Omarchy does and omarchy-reminder keeps it", prompt1 === "Remind in minutes..." && setOk && count === "1", `${prompt1}; count ${count}`); await sh("omarchy-reminder clear; omarchy-shell notifications dismissAll");
   await page.mouse.move(700, 500); await page.mouse.move(720, 899); await sleep(500); const dk = await page.evaluate(() => [...document.querySelectorAll("#dock.open button")].map((b) => (b.dataset.name || "") + (b.classList.contains("run") ? "*" : "")).join(", "));
   check("the dock comes up at the bottom edge with Omarchy's pinned apps, the running one marked", /Browser/.test(dk) && /Terminal\*/.test(dk), dk); await page.mouse.move(700, 400); await sleep(500);
+  // Last, because it takes the machine's passwordless sudo away: the red mark asks for a password and then sudo needs it.
+  await page.mouse.click(await page.evaluate(() => { const r = document.querySelector("#indc .lit button").getBoundingClientRect(); return (r.left + r.right) / 2; }), 15); await sleep(900); const asks = await page.evaluate(() => document.querySelector("#list.ask .ph")?.textContent);
+  for (let i = 0; i < 2; i++) { await page.keyboard.type("try me 42"); await page.keyboard.press("Enter"); await sleep(400); } await wait(() => !document.querySelector("#indc .lit button"), null, 20000);
+  const sudoNow = await sh("sudo -n true 2>/dev/null && echo open || echo asks; echo 'try me 42' | sudo -S -k id -u 2>/dev/null; echo nope | sudo -S -k id -u 2>/dev/null || echo refused; omarchy-sudo-passwordless --active && echo active || echo inactive");
+  check("the passwordless-sudo mark asks for a password, sets it, and sudo then needs it", asks === "New password for sudo..." && sudoNow.replace(/\s+/g, " ") === "asks 0 refused inactive", `${asks}; ${sudoNow.replace(/\s+/g, " ")}`);
   const unknown = await page.evaluate(() => window.hyprUnknown || []); check("nothing asked hyprctl for something the page does not answer", unknown.length === 0, unknown.join("; ").slice(0, 200));
   check("no page errors", errors.length === 0, errors.join("; "));
 } catch (e) { check("the run finished", false, String(e).slice(0, 300)); }

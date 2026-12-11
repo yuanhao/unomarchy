@@ -409,6 +409,30 @@ async function main() {
   // The indicators left of the clock, as Omarchy's bar has them: shown only while their state is on.
   // Passwordless sudo: Omarchy's own check and Omarchy's own switch (omarchy-sudo-passwordless), with its own words when the switch fails.
   let sudoOpen = false; const refreshSudo = window.refreshSudo = () => out("omarchy-sudo-passwordless --active >/dev/null 2>&1 && echo yes || echo no").then((o) => { sudoOpen = o.trim() === "yes"; drawDnd(); }, () => {});
+  // Disabling passwordless sudo. On an installed Omarchy the grant is Omarchy's own rule and the account has the password chosen
+  // at install. Here the grant is the image's (/etc/sudoers.d/kw-user) and the account has no password at all, so the switch
+  // first asks the visitor for one (twice), sets it, then takes Omarchy's grant away with Omarchy's own command and the image's
+  // with it, leaving the usual "wheel may sudo with its password". What the page itself still needs as root (starting Bluetooth, installing BlueZ) is kept as exact commands, the way
+  // Omarchy's own sudoers rules are written. The system disk is fresh on every visit, so this lasts until the page is reloaded.
+  const SUDO_OFF = String.raw`set -e
+pw=$(cat)
+if [ -n "$pw" ]; then printf 'user:%s\n' "$pw" | chpasswd; fi
+passwd -S user | grep -q '^user P' || { echo no-password; exit 4; }
+f=$(mktemp /etc/sudoers.d/.unomarchy.XXXXXX)
+echo '%wheel ALL=(ALL:ALL) ALL' > "$f"
+echo 'user ALL=(root) NOPASSWD: /usr/bin/mkdir -p /run/dbus, /usr/bin/dbus-uuidgen --ensure, /usr/bin/dbus-daemon --system --fork, /usr/bin/setsid -f /usr/lib/bluetooth/bluetoothd -n, /usr/bin/pacman -Sy --noconfirm --needed bluez bluez-utils' >> "$f"
+chmod 0440 "$f"; visudo -cf "$f" >/dev/null; mv -fT "$f" /etc/sudoers.d/unomarchy-page
+mkdir -p /var/lib/unomarchy; [ ! -e /etc/sudoers.d/kw-user ] || mv -f /etc/sudoers.d/kw-user /var/lib/unomarchy/kw-user.off
+echo done`;
+  const disableSudo = async () => {
+    const fail = () => notify({ id: "sudo-indicator", summary: tr("bar.passwordlessSudoDisableFailed", "Could not disable passwordless sudo"), body: tr("bar.passwordlessSudoDisableFailedBody", "Check the sudo configuration and try again."), urgency: 1, timeout: 6000 });
+    const hasPassword = (await out("sudo -n passwd -S user 2>/dev/null").catch(() => "")).startsWith("user P");
+    const finish = async (pw) => { let r = ""; try { r = await out(`omarchy-sudo-passwordless --disable >/dev/null 2>&1; sudo -n bash -c ${sq(SUDO_OFF)} <<'UNOMARCHY_PW'\n${pw}\nUNOMARCHY_PW\nsudo -k; sudo -n true 2>/dev/null && echo still || echo off`, 60000); } catch {}
+      if (!/off\s*$/.test(r)) fail(); else notify({ id: "sudo-indicator", glyph: "\u{f07f5}", summary: "Passwordless sudo is disabled", body: "Sudo asks for your password now. Reloading the page starts the machine afresh.", timeout: 7000 }); refreshSudo(); };
+    if (hasPassword) return finish("");
+    const ask = (placeholder, onSubmit) => list.open({ id: "sudo-password", title: "Password", ask: true, mask: true, items: [], placeholder, onSubmit });
+    ask("New password for sudo...", (first) => { if (!first) return; if (/[\n\r]/.test(first)) return "stay";
+      ask("Repeat the password...", (second) => { if (second !== first) { notify({ id: "sudo-indicator", summary: "The passwords differ", body: "Nothing was changed. Try again.", timeout: 5000 }); return; } finish(first); }); return "stay"; }); };
   // Omarchy's indicators (plugins/bar/indicators), in its order: the ones that are on stay by the clock, the rest wait unseen
   // beside them and show, dimmed, while the pointer is there. Each does here what it does in Omarchy, with the browser's means
   // where Omarchy's needs Hyprland: the recording is the browser's screen capture, night light is a warm tint over the page,
@@ -436,8 +460,7 @@ async function main() {
     add(marks.night, "\u{f050e}", marks.night ? tr("bar.dayLight", "Day Light") : tr("bar.nightLight", "Night Light"), () => setNight(!marks.night));
     add(dnd, "\u{f009b}", dnd ? tr("bar.allowNotifications", "Allow Notifications") : tr("bar.silenceNotifications", "Silence Notifications"), () => window.notes9.setDnd(!dnd));
     add(!!marks.wake, "\u{ef59}", marks.wake ? tr("bar.allowIdleLock", "Allow Idle Lock & Screensaver") : tr("bar.stayAwake", "Stay Awake"), wakeToggle);
-    add(sudoOpen, "\u{f07f5}", tr("bar.disablePasswordlessSudo", "Disable Passwordless Sudo"), async () => { const still = (await out("omarchy-sudo-passwordless --disable >/dev/null 2>&1; sudo -n true 2>/dev/null && echo yes || echo no", 60000)).trim() === "yes";
-      if (still) notify({ id: "sudo-indicator", summary: tr("bar.passwordlessSudoDisableFailed", "Could not disable passwordless sudo"), body: tr("bar.passwordlessSudoDisableFailedBody", "Check the sudo configuration and try again."), urgency: 1, timeout: 6000 }); refreshSudo(); }, { activeOnly: true, urgent: true });
+    add(sudoOpen, "\u{f07f5}", tr("bar.disablePasswordlessSudo", "Disable Passwordless Sudo"), () => disableSudo(), { activeOnly: true, urgent: true });
     box.replaceChildren(off, on); };
   // The dimmed ones stay a moment after the pointer leaves, as in Omarchy, so moving between icons does not flicker them.
   { const box = $("indc"); let t = 0; box.addEventListener("pointerenter", () => { clearTimeout(t); box.classList.add("hold"); }); box.addEventListener("pointerleave", () => { clearTimeout(t); t = setTimeout(() => box.classList.remove("hold"), 350); }); }

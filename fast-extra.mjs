@@ -10,7 +10,7 @@ export function createList({ el, host }) {
   el.innerHTML = `<div class="card"><div class="head"><span class="ph"></span><span class="txt"></span><button class="trash">\u{f01b4}</button></div><div class="main"><div class="body"></div><div class="side"><div class="prev"></div><div class="btns"><button data-a="copy"><i>\u{f018f}</i><span></span></button><button data-a="open"><i>\u{f03cc}</i><span></span></button></div></div></div><div class="note"></div><div class="blank"><i>\u{f014c}</i><span></span></div></div>`;
   const body = el.querySelector(".body");
   function draw() {
-    const o = S.o; if (!o) return; el.querySelector(".ph").textContent = S.q ? "" : o.placeholder || o.title; el.querySelector(".txt").textContent = S.q;
+    const o = S.o; if (!o) return; el.querySelector(".ph").textContent = S.q ? "" : o.placeholder || o.title; el.querySelector(".txt").textContent = o.mask ? "\u2022".repeat(S.q.length) : S.q;
     S.shown = o.filter ? o.filter(o.items, S.q) : o.items.filter((i) => !S.q || `${i.label} ${i.detail || ""}`.toLowerCase().includes(S.q.toLowerCase()));
     S.sel = Math.max(0, Math.min(S.sel, S.shown.length - 1)); body.className = "body " + (o.grid ? "grid" : "rows") + (o.plain ? " plain" : ""); body.style.gridTemplateColumns = o.cols ? `repeat(${o.cols}, 1fr)` : "";
     body.replaceChildren(...S.shown.slice(0, o.grid ? 400 : 200).map((it, i) => { const d = document.createElement("div"); d.className = "it" + (i === S.sel && o.onPick ? " sel" : ""); d.dataset.i = i;
