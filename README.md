@@ -77,6 +77,9 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   glyphs, and run Omarchy's own panel models (`panels/*/Model.js`) and scripts (`omarchy-network-status`,
   `omarchy-dns`, `omarchy-display-text-size`, `omarchy-agent-account-add`). Each was compared with a
   screenshot of the real panel at 1440x900 and sits within a few pixels of it.
+- Menu rows that cannot work in a tab (`fast-unavailable.mjs`) stay listed but are dim, with a short
+  reason: no such hardware, no systemd, no Hyprland, or not built on this page yet. Remove a row's
+  key from that file when its feature lands.
 - Also drawn by the page (`fast-extra.mjs`, `fast.mjs`): emojis (Omarchy's list, search and the machine's
   emoji font), the clipboard card, the dock (pinned apps from `shell.json`, Omarchy's "first-app"
   visibility and right-click menu), notification cards (glyph, image, actions, sticky, do not disturb,
