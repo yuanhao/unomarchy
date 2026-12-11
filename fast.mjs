@@ -137,7 +137,11 @@ print(json.dumps(out))
 `;
 
 async function main() {
-  if (typeof SharedArrayBuffer !== "function" || !self.crossOriginIsolated || typeof WebAssembly?.Suspending !== "function") return fail("This browser cannot run it", "It needs a current Chrome, Edge, Firefox or Safari.");
+  // Which of the three things is missing is said, with what to do about it: "needs a current browser" told a phone's owner nothing.
+  const inApp = /FBAN|FBAV|Instagram|Line\/|Twitter|TikTok|; wv\)|MicroMessenger|Telegram/i.test(navigator.userAgent), phone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  if (typeof WebAssembly !== "object") return fail("This browser cannot run it", "It has no WebAssembly.");
+  if (typeof SharedArrayBuffer !== "function" || !self.crossOriginIsolated) return fail("This browser cannot run it", inApp ? "This is an app's built-in browser, which lacks what the machine needs. Open this address in Chrome, Safari or Firefox itself." : "It lacks shared memory between threads (cross-origin isolation). A current Chrome, Edge, Firefox or Safari has it; a browser built into another app often does not.");
+  if (typeof WebAssembly.Suspending !== "function") return fail("This browser cannot run it", phone ? "It lacks a WebAssembly feature the machine needs (JSPI). On an iPhone or iPad every browser uses Safari's engine, and that has it from iOS 27." : "It lacks a WebAssembly feature the machine needs (JSPI). A current Chrome, Edge or Firefox has it; please update the browser.");
   let relay = null;
   if (q.get("net") !== "0") { try { const r = await fetch("/session", { method: "POST" }); if (r.ok) relay = (await r.json()).relay; else if (r.status === 401) return void location.replace("/check.html"); } catch {} }
   const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "arch.erofs");
