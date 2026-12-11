@@ -1,8 +1,12 @@
 # unomarchy
 
-**Try [Omarchy](https://omarchy.org) in a browser tab.** Open the page and you are in Omarchy: Hyprland with
-Omarchy's own shell, key bindings, themes, menus and scripts, running in a Linux machine inside the tab.
+**Try [Omarchy](https://omarchy.org) in a browser tab.** Open the page and you are in Omarchy: its look, key
+bindings, themes, menus and scripts, with real programs running in a Linux machine inside the tab.
 Nothing to install, nothing to sign up for.
+
+The site opens on the fast page: the tiling, the bar, the menu and the panels are drawn by the page from
+Omarchy's own files, which is what makes it respond quickly (see "The fast page" below). The page that runs
+Hyprland and Omarchy's shell themselves is still there, at `/index.html`.
 
 It is for trying Omarchy and learning its keys before you install it.
 
@@ -19,8 +23,8 @@ It is for trying Omarchy and learning its keys before you install it.
   the `omarchy` package (which brings Hyprland, Quickshell and the rest), foot and Omarchy's Chromium.
   A lighter Debian image (`build-image.sh`: unkernel's Debian plus Omarchy's files at a pinned commit)
   is kept as an alternative; `docs/measurements.md` compares the two.
-- The page (`index.html`, `app.mjs`) boots it, draws its screen on a canvas and sends it your keyboard,
-  pointer and clipboard. It has no settings for AI: agents are set up inside the desktop, by you, and
+- The page boots it and sends it your keyboard, pointer and clipboard. `fast.html` (`fast*.mjs`) places the
+  apps' windows itself; `index.html` (`app.mjs`) draws Hyprland's whole screen on a canvas. Neither has settings for AI: agents are set up inside the desktop, by you, and
   talk to their providers over the machine's own network. [yoyo](https://github.com/yologdev/yoyo-evolve)
   is installed as one of them (in the launcher, or `yoyo` in a terminal).
 - A service worker (`sw.js`) fetches what a start needs in one stream (the boot pack,
@@ -32,8 +36,9 @@ It is for trying Omarchy and learning its keys before you install it.
 ## Keys
 
 Omarchy's SUPER key is **Option/Alt** here by default, because browsers keep Cmd/Win shortcuts for
-themselves. The `⋯` button (bottom right) switches SUPER to Cmd/Win, enters fullscreen (where the browser
-hands over almost every key), keeps or wipes the machine.
+themselves. On `/index.html` the `⋯` button (bottom right) switches SUPER to Cmd/Win, enters fullscreen (where
+the browser hands over almost every key), keeps or wipes the machine; on the fast page `?super=meta` does the
+first and System > Reset This Machine the last.
 
 ## Run it locally
 
