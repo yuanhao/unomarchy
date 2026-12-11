@@ -111,7 +111,8 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   machine offers a visit without it, or its deletion. Under a new image only the home folder is carried over: what
   was changed in the old system is dropped, with one extra start. The browser may still evict it when short of space. When the browser has no room left for the
   disk, the machine stops taking changes: the page says so, runs the next visit in memory, and tries the disk again
-  after that (a private window allows about 1 GB).
+  after that (a private window's limit is a fraction of the computer's memory, about 1 GB, while Chromium reports 10 GiB free
+  whatever the truth; a normal profile took 2.7 GB in a test without an error).
 - Omarchy's quick toggles sit unseen left of the clock and show under the pointer: Screen Recording (the
   browser's capture of this tab, saved as a download), Reminder (Omarchy's prompt and `omarchy-reminder`;
   `guest-fast.sh` stands in for the systemd user timers it needs), Night Light (a warm tint over the page),
