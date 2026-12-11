@@ -98,6 +98,13 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   history), the clock's formats, the tray (a StatusNotifierWatcher in the machine, icons in the bar),
   the update mark and the passwordless-sudo mark. The update mark's check is off unless the page is opened with `?updates=1`:
   it downloads the package lists and competes with whatever is starting.
+- **The system is kept, the home folder is not.** The machine's disk is stored in this browser (unkernel's data disk, in
+  OPFS), so installed software, `/etc` and the downloaded add-ons are there at the next visit, and `/` has 4 GB instead of
+  the 1 GB of a machine in memory. The home folder is laid over itself with its changes in memory (the visitor's files,
+  browser profile and Omarchy settings start from the image's each time); `mise` and the languages it installs are the
+  exception and stay on the disk. A second tab, or a browser that gives no storage, gets a machine in memory and says so.
+  `?keep=0` asks for that; `unomarchy-reset` in a terminal, or `?wipe=1`, deletes the stored disk. The browser may still
+  evict it when short of space.
 - Omarchy's quick toggles sit unseen left of the clock and show under the pointer: Screen Recording (the
   browser's capture of this tab, saved as a download), Reminder (Omarchy's prompt and `omarchy-reminder`;
   `guest-fast.sh` stands in for the systemd user timers it needs), Night Light (a warm tint over the page),

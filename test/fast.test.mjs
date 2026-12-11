@@ -186,6 +186,11 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   check("a menu row that cannot work here is dim and says why", !!fido && fido.off && /hardware/.test(fido.why) && !!agent && !agent.off && !agent.why, JSON.stringify(na).slice(0, 300));
   const winsBefore = await page.evaluate(() => window.tiler.windows().length); await page.evaluate(() => document.querySelector("#menu .row.off").click()); await sleep(900);
   check("clicking it does nothing", await page.evaluate((n) => window.menu.opened && window.tiler.windows().length === n, winsBefore));
+  // The system is stored in the browser and comes back after a reload; the home folder does not, and the page has root again.
+  await page.evaluate(() => window.menu.close?.()); await sh("echo 'try me 42' | sudo -S -k sh -c 'echo kept > /etc/unomarchy-test'; echo mine > ~/unomarchy-test.txt; echo dev > ~/.config/mise/unomarchy-test; sync"); await sleep(2500);
+  await page.reload(); await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 240000 });
+  const back = (await sh("cat /etc/unomarchy-test 2>/dev/null || echo none; cat ~/unomarchy-test.txt 2>/dev/null || echo none; cat ~/.config/mise/unomarchy-test 2>/dev/null || echo none; sudo -n true 2>/dev/null && echo root || echo noroot; passwd -S user 2>/dev/null | cut -d' ' -f2")).replace(/\s+/g, " ");
+  check("after a reload the system is as it was left, the home folder is the image's, and the page has root", back === "kept none dev root P" && (await page.evaluate(() => window.kept().kept)), back);
   await page.evaluate(() => window.menu.close());
   // Appearance > Top Bar and Dock apply at once; the editor rows have an editor; the home folders are there.
   const look = () => page.evaluate(() => ({ bg: document.getElementById("bar").dataset.bg, bar: getComputedStyle(document.getElementById("bar")).display !== "none", dock: window.dock.opened, h: document.getElementById("desktop").offsetHeight }));

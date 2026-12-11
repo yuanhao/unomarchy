@@ -231,6 +231,8 @@ printf '#!/bin/sh\nexec shell-page unomarchy shot "$@" >/dev/null\n' > $B/omasna
 printf '#!/bin/sh\ncase " $* " in *" -z "*|*" -r "*) exec sleep 600 ;; esac\nexec shell-page unomarchy pick >/dev/null\n' > $B/hyprpicker
 printf '#!/bin/bash\nwhile :; do sleep 3600; done\n' > $B/hyprsunset
 # Omarchy's screensaver is a layer-shell program and this display has no layer shell: the page draws one (fast-lock.mjs).
+# The stored system disk, deleted on request: the page asks first, then reloads.
+printf '#!/bin/sh\nexec shell-page unomarchy reset >/dev/null\n' > $B/unomarchy-reset; chmod +x $B/unomarchy-reset
 printf '#!/bin/sh\nexec shell-page unomarchy screensaver "$@" >/dev/null\n' > $B/omarchy-launch-screensaver; chmod +x $B/omarchy-launch-screensaver
 cat > $B/omarchy-capture-screenrecording <<'EOF'
 #!/bin/bash

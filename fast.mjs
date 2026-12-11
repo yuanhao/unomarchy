@@ -12,7 +12,10 @@ import { createPanels, qmlLib } from "/fast-panels.mjs";
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), t0 = performance.now(), mark = window.mark = {};
 const store = { get: (k, d) => { try { return localStorage.getItem("unomarchy." + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem("unomarchy." + k, v); } catch {} } };
-const keep = q.has("keep") ? q.get("keep") === "1" : store.get("keep", "0") === "1";
+// The machine's system disk is stored in this browser (OPFS) and comes back at the next visit: what was installed, /etc, the
+// add-ons. The home folder is not part of it (below, HOME_MEM). ?keep=0: a machine in memory, for this visit. ?wipe=1, or
+// `unomarchy-reset` inside: the stored disk is deleted before the start.
+const keep = q.has("keep") ? q.get("keep") === "1" : store.get("keep", "1") === "1"; let kept = keep, keptWhy = "";
 let textPx = Math.min(20, Math.max(9, +(q.get("text") || store.get("text", "14")) || 14));   // Omarchy's own text size (its default is 12)
 const metaSuper = (q.get("super") || store.get("super", "alt")) === "meta";                     // which key is SUPER: Alt/Option (default) or Meta/Cmd
 const toast = (m, ms = 3200) => { const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), ms); };
@@ -143,6 +146,7 @@ async function main() {
     if (target === "unomarchy") { const u = window.unomarchy; if (!u) return 1;
       if (method === "record") { if (rest[0] === "status") return u.recording() ? "recording\n" : "idle\n"; if (rest[0] !== "stop" || u.recording()) u.record(); return "ok\n"; }
       if (method === "screensaver") { u.screensaver(rest[0] === "force"); return "ok\n"; }
+      if (method === "reset") { u.reset(); return "ok\n"; }
       if (method === "shot") { u.shot(); return "ok\n"; } if (method === "pick") { u.pick(); return "ok\n"; } return 1; }
     if (target === "omarchy.bar" && method === "syncHidden") { window.syncBarHidden?.(); return "ok\n"; }
     if (target === "omarchy.indicators") { window.refreshReminder?.(); window.refreshSudo?.(); return "ok\n"; }
@@ -260,7 +264,8 @@ async function main() {
 
   let vm;
   try {
-    vm = await createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
+    if (q.get("wipe") === "1" || store.get("wipe", "0") === "1") { try { await (await navigator.storage.getDirectory()).removeEntry("kwdisk", { recursive: true }); } catch (e) { if (e?.name !== "NotFoundError") console.warn("wipe", e); } store.set("wipe", "0"); }
+    const boot = (disk) => createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
       ...(q.get("gpu") !== "0" ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
       commands: { "shell-page": (c) => called("shell", c.args, shellCall(c.args)), "hypr-page": (c) => called("hypr", c.args, hyprCall(c.args)),
         // An add-on the image lacks, fetched on first use and unpacked over / (tools/make-addon.sh NAME; the guest's ffmpeg stand-in asks).
@@ -271,14 +276,34 @@ async function main() {
         // slurp's and grim's work (above): "region" prints the dragged rectangle, "grab GEOMETRY FILE" writes it as a PNG.
         "capture-page": async (c) => { try { const k = window.capture9; if (!k) return 1; if (c.args[0] === "region") { const r = await k.region(); return r ? r + "\n" : 1; } if (c.args[0] === "grab" && /^\/tmp\/[\w.-]+$/.test(c.args[2] || "")) { await k.grab(c.args[1], c.args[2]); return 0; } } catch (e) { console.warn("capture", e); } return 1; },
         "notify-page": async (c) => { const parts = []; for await (const ch of c.stdin) parts.push(ch); try { notify(JSON.parse(await new Blob(parts).text())); } catch {} return 0; } },
-      ...(keep ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
+      ...(disk ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
+      // unkernel itself falls back to a disk in memory when the stored one is held (another tab) or refused (a private window), and says so here.
+      log: (m) => { const w = /data disk: not attached persistently: (\w+)/.exec(String(m)); if (w) { kept = false; keptWhy = w[1] === "DiskInUseError" ? "This machine is open in another tab, so this visit's changes are not kept." : "This browser gave no storage, so this visit's changes are not kept."; } console.error(m); },
       ...(relay ? { net: { kind: "net", backend: { kind: "wisp", servers: new URL(relay, location.href.replace(/^http/, "ws")).href } } } : {}),
       ...(q.has("profile") ? { profile: { insns: +q.get("profile") || 1000000 } } : {}),
       memoryMiB: +(q.get("mem") || 2048), cpus: +(q.get("cpus") || Math.min(4, navigator.hardwareConcurrency || 2)) });
+    // The stored disk can be refused (a private window, no OPFS) or held (this page is open in another tab): then a machine in memory.
+    try { vm = await boot(keep); } catch (e) { if (!keep) throw e; console.warn("stored disk:", e); kept = false; keptWhy = /InUse|in use|held/i.test(e?.name + " " + e?.message) ? "Open in another tab, so this visit's changes are not kept." : "This browser gave no storage, so this visit's changes are not kept."; vm = await boot(false); }
   } catch (e) { return fail("The machine did not start", String(e?.message || e)); }
   window.vm = vm; mark.boot = Math.round(performance.now() - t0); $("boot").textContent = "Starting Omarchy…";
   const dec = new TextDecoder(), str = (x) => (typeof x === "string" ? x : dec.decode(x));
   const ENV = ". ~/.desktop-env 2>/dev/null; ";
+  // With the stored disk every change to / would come back, the home folder's too. The home folder is the visitor's own data,
+  // which is not kept: it is laid over itself with its changes in memory, before anything else runs. What Install > Development
+  // puts there (mise and its languages) is the machine's, so those folders stay on the disk. And the page needs root at each
+  // start, so the image's passwordless sudo comes back if it was taken away (the password that was set stays).
+  const HOME_MEM = String.raw`set -e
+if [ -e /var/lib/unomarchy/kw-user.off ]; then mv -f /var/lib/unomarchy/kw-user.off /etc/sudoers.d/kw-user; rm -f /etc/sudoers.d/unomarchy-page; fi
+H=/home/user; R=/run/unomarchy-home; KEEP=".local/share/mise .local/state/mise .config/mise"
+mountpoint -q $R/under && exit 0
+for d in $KEEP; do [ -d $H/$d ] || runuser -u user -- mkdir -p $H/$d; done
+mkdir -p $R/under $R/upper $R/work; chown user:user $R/upper; chmod --reference=$H $R/upper
+mount --bind $H $R/under
+mount -t overlay overlay -o lowerdir=$R/under,upperdir=$R/upper,workdir=$R/work $H
+for d in $KEEP; do mount --bind $R/under/$d $H/$d; done`;
+  if (keep) { try { const r = await vm.exec("bash", ["-c", HOME_MEM], { user: "root" }); if ((r?.code ?? r?.exitCode ?? 0) !== 0) throw new Error(str(r?.stderr || "") || "exit " + (r?.code ?? r?.exitCode)); if (!/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}); }
+    catch (e) { console.warn("home in memory:", e); keptWhy = "The home folder could not be set apart: it is kept with the system."; } }
+  window.kept = () => ({ kept, why: keptWhy }); if (keptWhy) setTimeout(() => toast(keptWhy, 8000), 6000);
   // out(cmd): a command's standard output. sh(cmd): output and errors together, for tests.
   // Every command the page runs in the machine, with when and how long (window.execLog): what the start costs is read from here.
   const execLog = window.execLog = [], logged = (cmd, pr) => { const e = { at: Math.round(performance.now() - t0), cmd: cmd.slice(0, 100), ms: -1 }; if (execLog.length < 600) execLog.push(e); const t = performance.now(); return pr.finally(() => { e.ms = Math.round(performance.now() - t); }); };
@@ -481,7 +506,7 @@ async function main() {
   // at install. Here the grant is the image's (/etc/sudoers.d/kw-user) and the account has no password at all, so the switch
   // first asks the visitor for one (twice), sets it, then takes Omarchy's grant away with Omarchy's own command and the image's
   // with it, leaving the usual "wheel may sudo with its password". What the page itself still needs as root (starting Bluetooth, installing BlueZ) is kept as exact commands, the way
-  // Omarchy's own sudoers rules are written. The system disk is fresh on every visit, so this lasts until the page is reloaded.
+  // Omarchy's own sudoers rules are written. The page needs root at each start (HOME_MEM), so this lasts until the page is reloaded; the password stays.
   const SUDO_OFF = String.raw`set -e
 pw=$(cat)
 if [ -n "$pw" ]; then printf 'user:%s\n' "$pw" | chpasswd; fi
@@ -496,7 +521,7 @@ echo done`;
     const fail = () => notify({ id: "sudo-indicator", summary: tr("bar.passwordlessSudoDisableFailed", "Could not disable passwordless sudo"), body: tr("bar.passwordlessSudoDisableFailedBody", "Check the sudo configuration and try again."), urgency: 1, timeout: 6000 });
     const hasPassword = (await out("sudo -n passwd -S user 2>/dev/null").catch(() => "")).startsWith("user P");
     const finish = async (pw) => { let r = ""; try { r = await out(`omarchy-sudo-passwordless --disable >/dev/null 2>&1; sudo -n bash -c ${sq(SUDO_OFF)} <<'UNOMARCHY_PW'\n${pw}\nUNOMARCHY_PW\nsudo -k; sudo -n true 2>/dev/null && echo still || echo off`, 60000); } catch {}
-      if (!/off\s*$/.test(r)) fail(); else notify({ id: "sudo-indicator", glyph: "\u{f07f5}", summary: "Passwordless sudo is disabled", body: "Sudo asks for your password now. Reloading the page starts the machine afresh.", timeout: 7000 }); refreshSudo(); };
+      if (!/off\s*$/.test(r)) fail(); else notify({ id: "sudo-indicator", glyph: "\u{f07f5}", summary: "Passwordless sudo is disabled", body: "Sudo asks for your password now, until the page is reloaded.", timeout: 7000 }); refreshSudo(); };
     if (hasPassword) return finish("");
     // A password is asked for out of the blue, so the prompt says why, where it goes and how long it lasts.
     const WHY = "Sudo here needs no password because this machine's account has none. To turn that off, the account first needs a password: choose one now.\n\nIt is set inside the Linux machine in this browser tab and is not sent anywhere. Reloading the page starts the machine afresh, without it. Escape cancels.";
@@ -554,7 +579,9 @@ echo done`;
     logo: () => out("cat ~/.config/omarchy/branding/screensaver.txt 2>/dev/null || cat /usr/share/omarchy/logo.txt"), saverOff: async () => (await out("omarchy-toggle-enabled screensaver-off && echo 1 || echo 0")).trim() === "1",
     idle: () => (q.get("idle") === "0" ? { screensaver: 0, lock: 0 } : { screensaver: +cfg.idle?.screensaver || 0, lock: +cfg.idle?.lock || 0 }),   // ?idle=0: never on its own (the tests)
     awake: async () => !!marks.wake || !!window.audio9?.playing || !!marks.rec || (await out("[ -f ~/.local/state/omarchy/indicators/stay-awake ] && echo 1 || echo 0")).trim() === "1" } });
-  window.unomarchy = { record: () => recToggle(), recording: () => !!marks.rec, night: (on) => { setNight(on); menu?.evaluateGuards?.(); }, nightOn: () => marks.night, shot, pick, zone, lock: () => locker.lock(), screensaver: (force) => locker.screensaver(force) };
+  window.unomarchy = { record: () => recToggle(), recording: () => !!marks.rec, night: (on) => { setNight(on); menu?.evaluateGuards?.(); }, nightOn: () => marks.night, shot, pick, zone, lock: () => locker.lock(), screensaver: (force) => locker.screensaver(force),
+    // Start again from the image: the stored disk is deleted at the next start (the running machine holds it until then).
+    reset: () => setTimeout(() => { if (!confirm("Delete this machine's stored system (installed software, system settings) and start again from a clean one?")) return; store.set("wipe", "1"); window.leaving = true; location.reload(); }, 50) };
   const wakeToggle = async () => { if (marks.wake) { const w = marks.wake; marks.wake = null; try { await w.release(); } catch {} return drawDnd(); }
     try { marks.wake = await navigator.wakeLock.request("screen"); } catch { return toast("This browser cannot keep the screen awake."); } drawDnd(); };
   document.addEventListener("visibilitychange", async () => { if (marks.wake && document.visibilityState === "visible") { try { marks.wake = await navigator.wakeLock.request("screen"); } catch {} } });
