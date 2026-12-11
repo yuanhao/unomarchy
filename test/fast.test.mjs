@@ -139,6 +139,15 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   const zg = await sh("date +%Z"); await sh(`sudo timedatectl set-timezone ${z0} && omarchy-shell -q omarchy.clock refresh`); await sleep(800);
   check("the machine starts in the browser's zone, and a chosen zone moves the clock", z0 === browserZone && ck2 && zg === "IST", z0 + " " + browserZone + " " + ck2 + " " + zg);
   check("the recorder's status is answered", (await sh("omarchy-capture-screenrecording --status; echo rc=$?")) === "rc=1");
+  // A GPU-drawn browser that shrinks keeps its wide buffer and shows part of it (wp_viewport's source, which the link does not carry):
+  // alone on a workspace, then a terminal beside it. The page lays the canvas out at the buffer's size and clips it to the tile.
+  { const home = await page.evaluate(() => window.tiler.workspace()); await page.evaluate(() => window.tiler.go(4)); await sleep(500);
+    await sh("setsid -f omarchy-launch-browser >/dev/null 2>&1 </dev/null"); await wait(() => window.tiler.windows().some((w) => /chrom/i.test(w.appId)), 60000); await sleep(14000);
+    await page.keyboard.press("Alt+Enter"); await sleep(9000);
+    const cvs = await page.evaluate(() => [...document.querySelectorAll("#desktop canvas")].filter((c) => c.getBoundingClientRect().width > 300 && getComputedStyle(c).visibility !== "hidden" && c.offsetParent).map((c) => { const r = c.getBoundingClientRect(), k = devicePixelRatio || 1, clip = /inset\(0px ([\d.]+)px ([\d.]+)px/.exec(c.style.clipPath || ""); return { shownW: Math.round(r.width - (clip ? +clip[1] : 0)), bufW: Math.round(c.width / k), cssW: Math.round(r.width), cropped: !!clip }; }));
+    const half = await page.evaluate(() => innerWidth / 2);
+    check("a browser that shrinks is cropped to its tile, not squeezed into it", cvs.some((c) => c.cropped) && cvs.every((c) => Math.abs(c.cssW - c.bufW) <= 2 && c.shownW < half), JSON.stringify(cvs));
+    await sh("pkill -x chromium; pkill -n -x foot; true"); await sleep(2500); await page.evaluate((w) => window.tiler.go(w), home); await sleep(500); }
   // The bar on another edge and the dock on a side (omarchy-bar position, omarchy-dock position).
   const edge = () => page.evaluate(() => { const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) }; }; return { bar: r("bar"), desk: r("desktop"), dock: r("dock"), clock: document.getElementById("clock").textContent }; });
   await sh("omarchy-bar position bottom"); await sleep(1500); const eB = await edge(); await sh("omarchy-bar position left"); await sleep(1500); const eL = await edge();

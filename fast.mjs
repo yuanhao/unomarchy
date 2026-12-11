@@ -313,6 +313,17 @@ async function main() {
     ...(vm.gl?.gpu ? { gpu: { resolve(ref) { gpuStat.commits++; if (ref.offset !== 0) return null; const t = performance.now(), opts = { width: ref.width, height: ref.height, opaque: ref.format === 0x34325258 || ref.format === 0x34324258, flipY: !!(ref.flags & 1) };
         const got = (img) => { if (img) gpuStat.images++; gpuStat.ms += performance.now() - t; return img; }, r = vm.gl.gpu.image(ref.resource, opts); return r instanceof Promise ? r.then(got) : got(r); }, release: (img) => img.close() } } : {}) });
   tiler.attach(wl); vm.exited?.then(() => wl.dispose()); renderBar();
+  // A GPU-drawn app may keep a buffer bigger than its window after it shrinks and show only the top-left part of it
+  // (wp_viewport's source; Chromium does on every resize down). The link carries the window's size but not that source,
+  // so the whole buffer would be squeezed into the window. Where a canvas holds more than its box shows, it is laid out
+  // at the buffer's own size and clipped to the box. wland sets the box again with each frame, and this follows it.
+  const cropFix = (c) => { const k = devicePixelRatio || 1, w = parseFloat(c.style.width), h = parseFloat(c.style.height); if (!(w > 0 && h > 0)) return;
+    const mine = c._crop && Math.abs(w - c._crop.w) < 0.01 && Math.abs(h - c._crop.h) < 0.01, box = mine ? c._box : (c._box = { w, h }), fullW = c.width / k, fullH = c.height / k;
+    if (fullW - box.w > 2 || fullH - box.h > 2) { const cw = Math.max(fullW, box.w), ch = Math.max(fullH, box.h), clip = `inset(0 ${Math.max(0, cw - box.w)}px ${Math.max(0, ch - box.h)}px 0)`; if (mine && c._crop.w === cw && c._crop.h === ch && c.style.clipPath === clip) return;
+      c._crop = { w: cw, h: ch }; c.style.width = cw + "px"; c.style.height = ch + "px"; c.style.clipPath = clip; (window.cropStat ||= { n: 0 }).n++; }
+    else if (c._crop) { c._crop = null; c.style.clipPath = ""; if (mine) { c.style.width = box.w + "px"; c.style.height = box.h + "px"; } } };
+  new MutationObserver((list) => { const seen = new Set(); for (const m of list) { if (m.type === "childList") { for (const n of m.addedNodes) if (n.nodeType === 1) for (const c of n.tagName === "CANVAS" ? [n] : n.querySelectorAll("canvas")) seen.add(c); } else if (m.target.tagName === "CANVAS") seen.add(m.target); } seen.forEach(cropFix); })
+    .observe(desk, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "width", "height"] });
   addEventListener("pointermove", (e) => { window.lastPointer = { x: e.clientX, y: e.clientY }; }, true);
 
   // ---- the machine's side, and Omarchy's files, at the same time ----
@@ -510,7 +521,7 @@ echo done`;
   const compose = async () => { const c = document.createElement("canvas"), k = devicePixelRatio || 1, r0 = desk.getBoundingClientRect(); c.width = Math.round(innerWidth * k); c.height = Math.round(innerHeight * k); const g = c.getContext("2d"); g.scale(k, k);
       const bg = /url\("([^"]+)"\)/.exec(getComputedStyle(document.body).backgroundImage)?.[1]; if (bg) { try { const im = new Image(); im.src = bg; await im.decode(); const s = Math.max(innerWidth / im.width, innerHeight / im.height); g.drawImage(im, (innerWidth - im.width * s) / 2, (innerHeight - im.height * s) / 2, im.width * s, im.height * s); } catch {} }
       else { g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, innerWidth, innerHeight); }
-      for (const cv of desk.querySelectorAll("canvas")) { const r = cv.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(cv).visibility !== "hidden" && r.right > r0.left && r.left < r0.right) g.drawImage(cv, r.left, r.top, r.width, r.height); }
+      for (const cv of desk.querySelectorAll("canvas")) { const r = cv.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(cv).visibility !== "hidden" && r.right > r0.left && r.left < r0.right) { if (cv._crop) { const q = devicePixelRatio || 1; g.drawImage(cv, 0, 0, cv._box.w * q, cv._box.h * q, r.left, r.top, cv._box.w, cv._box.h); } else g.drawImage(cv, r.left, r.top, r.width, r.height); } }
       return c; };
   const shot = async () => { try { const c = await compose();
       const blob = await new Promise((ok) => c.toBlob(ok, "image/png")), name = `screenshot-${stamp()}.png`, path = `$HOME/Pictures/${name}`;
