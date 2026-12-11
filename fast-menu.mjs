@@ -1,3 +1,4 @@
+import { unavailable } from "./fast-unavailable.mjs";
 // Omarchy's menu (SUPER+ALT+SPACE, SUPER+SPACE for apps), drawn by the page for fast.html.
 // What is Omarchy's own and runs here unchanged, read from the machine at start:
 //   - shell/plugins/menu/MenuModel.js: the rows, their order, visibility, search and ranking, the
@@ -35,7 +36,9 @@ export function createMenu({ el, model: M, host, sources }) {
   // ---- Menu.qml, by function ----
   const item = (id) => (id && Object.prototype.hasOwnProperty.call(S.items, id) ? S.items[id] : null);
   const isSnapshotRow = (id) => !!item(id)?.snapshotTitle;
-  const showsDetail = (id, detail) => !!detail && (!!S.filter || dmenuActive() || isSnapshotRow(id));
+  const showsDetail = (id, detail) => !!detail && (!!S.filter || dmenuActive() || isSnapshotRow(id) || (!dmenuActive() && !!unavailable(id)));
+  // A row that cannot work on this page stays listed, dim, with the reason under it (fast-unavailable.mjs).
+  const markUnavailable = (rows) => { for (const r of rows) { const why = unavailable(r.itemId); if (why) { r.disabled = true; r.detail = why; } } return rows; };
   const rowHeight = (id, detail) => (showsDetail(id, detail) ? Z.detailRow : Z.baseRow);
   const panelH = () => el.clientHeight;
   function availableRowsHeight() {
@@ -155,7 +158,7 @@ export function createMenu({ el, model: M, host, sources }) {
       for (const id of S.itemOrder) { const c = item(id); if (!c || c.parent !== active || alt[c.id] || !isVisible(c)) continue; rows.push(displayRow(c, c.description, c.order)); }
       if (active === "apps") rows.sort((a, b) => { const x = String(a.label || "").toLowerCase(), y = String(b.label || "").toLowerCase(); return x < y ? -1 : x > y ? 1 : String(a.itemId) < String(b.itemId) ? -1 : String(a.itemId) > String(b.itemId) ? 1 : 0; });
     }
-    S.rows = rows; settleCursor(); draw();
+    S.rows = markUnavailable(rows); settleCursor(); draw();
   }
   function revealCursor() {
     const rowEl = list.querySelector(`.row[data-i="${S.sel}"]`); if (!rowEl) return;

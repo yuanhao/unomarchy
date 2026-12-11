@@ -121,6 +121,8 @@ async function main() {
 
   // ---- what the machine asks of the page: Omarchy's shell (omarchy-shell) and Hyprland (hyprctl) ----
   const shellLog = window.shellLog = [], hyprLog = window.hyprLog = [];
+  // What the machine asked of the page, and whether the page had an answer (window.callLog; 1 = no such call here).
+  const callLog = window.callLog = [], called = (kind, args, r) => { if (callLog.length > 800) callLog.shift(); callLog.push({ kind, call: args.join(" ").slice(0, 200), ok: r !== 1 && !(typeof r === "string" && /^unknown request/.test(r)) }); return r; };
   let menu = null, grid = null, picker = null, bt = null, list = null, dock = null, tiler = null, wl = null; let openPanel = () => false;
   const notInFast = (what) => { toast(`${what} is part of Omarchy's own shell, which this fast mode does not run.`); return 1; };
   function shellCall(args) {
@@ -238,7 +240,7 @@ async function main() {
   try {
     vm = await createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
       ...(q.get("gpu") !== "0" ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
-      commands: { "shell-page": (c) => shellCall(c.args), "hypr-page": (c) => hyprCall(c.args),
+      commands: { "shell-page": (c) => called("shell", c.args, shellCall(c.args)), "hypr-page": (c) => called("hypr", c.args, hyprCall(c.args)),
         "notify-page": async (c) => { const parts = []; for await (const ch of c.stdin) parts.push(ch); try { notify(JSON.parse(await new Blob(parts).text())); } catch {} return 0; } },
       ...(keep ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
       ...(relay ? { net: { kind: "net", backend: { kind: "wisp", servers: new URL(relay, location.href.replace(/^http/, "ws")).href } } } : {}),
@@ -420,7 +422,7 @@ async function main() {
   // ---- notifications: shown by the page, in the theme ----
   const notes = new Map();
   // Do not disturb, as in Omarchy: a notification is still kept in the history, only not shown (a critical one is).
-  let dnd = store.get("dnd", "0") === "1"; const noteHistory = [];
+  let dnd = store.get("dnd", "0") === "1"; const noteHistory = window.noteHistory = [];
   // The indicators left of the clock, as Omarchy's bar has them: shown only while their state is on.
   // Passwordless sudo: Omarchy's own check and Omarchy's own switch (omarchy-sudo-passwordless), with its own words when the switch fails.
   let sudoOpen = false; const refreshSudo = window.refreshSudo = () => out("omarchy-sudo-passwordless --active >/dev/null 2>&1 && echo yes || echo no").then((o) => { sudoOpen = o.trim() === "yes"; drawDnd(); }, () => {});

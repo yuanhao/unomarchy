@@ -131,6 +131,14 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   const sudoNow = await sh("sudo -n true 2>/dev/null && echo open || echo asks; echo 'try me 42' | sudo -S -k id -u 2>/dev/null; echo nope | sudo -S -k id -u 2>/dev/null || echo refused; omarchy-sudo-passwordless --active && echo active || echo inactive");
   check("the passwordless-sudo mark asks for a password, sets it, and sudo then needs it", asks === "New password for sudo..." && sudoNow.replace(/\s+/g, " ") === "asks 0 refused inactive", `${asks}; ${sudoNow.replace(/\s+/g, " ")}`);
   const unknown = await page.evaluate(() => window.hyprUnknown || []); check("nothing asked hyprctl for something the page does not answer", unknown.length === 0, unknown.join("; ").slice(0, 200));
+  // Rows that cannot work here stay listed, dim, with the reason, and do nothing when clicked.
+  await page.evaluate(() => window.menu.open({ menu: "setup.security" })); await sleep(600);
+  const na = await page.evaluate(() => [...document.querySelectorAll("#menu .row")].map((r) => ({ off: r.classList.contains("off"), label: r.querySelector(".lb").textContent, why: r.querySelector(".dt")?.textContent || "" })));
+  const fido = na.find((r) => /fido/i.test(r.label)), agent = na.find((r) => /agent/i.test(r.label));
+  check("a menu row that cannot work here is dim and says why", !!fido && fido.off && /hardware/.test(fido.why) && !!agent && !agent.off && !agent.why, JSON.stringify(na).slice(0, 300));
+  const winsBefore = await page.evaluate(() => window.tiler.windows().length); await page.evaluate(() => document.querySelector("#menu .row.off").click()); await sleep(900);
+  check("clicking it does nothing", await page.evaluate((n) => window.menu.opened && window.tiler.windows().length === n, winsBefore));
+  await page.evaluate(() => window.menu.close());
   check("no page errors", errors.length === 0, errors.join("; "));
 } catch (e) { check("the run finished", false, String(e).slice(0, 300)); }
 await page.screenshot({ path: ROOT + "test/last-fast.png" }).catch(() => {});
