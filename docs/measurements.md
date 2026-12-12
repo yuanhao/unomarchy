@@ -153,6 +153,12 @@ A theme change through Appearance > Theme recolours the page 2.2 to 2.4 s after 
 `omarchy-theme-set` on the emulated processor. The keybindings list (208 rows) comes from
 `omarchy-menu-keybindings`.
 
+### Start time on the live site (2026-12-12, M2, headless Chromium, `?net=0&keep=0`, one run each)
+
+The 3.0 to 3.1 s above is a local server. From the live site, in one browser profile: first visit ready
+after 13.0 s (14.3 s on the clock), then 6.7 s and 6.2 s on the next two visits. A slower connection makes
+the first visit longer; that was not measured.
+
 ### Windows, against Hyprland (same image, 1440x900, three terminals)
 
 Read with `hyprctl clients -j` on the page that runs Hyprland and from the page's own boxes on the fast
