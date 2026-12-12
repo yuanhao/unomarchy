@@ -176,6 +176,7 @@ section{scroll-margin-top:56px}
 <div style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 64px; font-weight: 800; line-height: 1; color: var(--line)" aria-hidden="true">03</div><div style="color: var(--hi); font-weight: 700; font-size: 18px">Programs are the real ones</div><div>Everything in a window is the unmodified program from Arch, drawing through your graphics card.</div></div>
 </div>
 <p style="margin: 28px 0 0; font-size: 13px; color: var(--mute)">Want more memory, no internet, or a machine that leaves no trace? <a href="/options.html">Build your own machine</a>: pick the parts, get a name like <span style="color: var(--green)">Heavy Forge</span> or <span style="color: var(--green)">Ghost</span>, and a link that starts it.</p>
+<p style="margin: 10px 0 0; font-size: 13px; color: var(--mute)">Broke it? <a id="clean" href="/desktop?wipe=1">Start a clean machine</a>. It deletes the machine stored in this browser and starts a new one. Inside the desktop, the same is under System &gt; Reset This Machine.</p>
 </section>
 
 <section id="privacy" style="padding: clamp(64px, 10vw, 120px) 0 0">
@@ -221,6 +222,7 @@ import { track } from "/track.mjs";
 import { VERSION } from "/version.mjs";
 document.getElementById("version").textContent = "v" + VERSION;
 track("$pageview");
+document.getElementById("clean").addEventListener("click", (e) => { if (!confirm("Delete the machine stored in this browser (files, settings, installed software) and start a clean one?")) e.preventDefault(); });
 for (const a of document.querySelectorAll('a[href^="/desktop"]')) a.addEventListener("click", () => track("start_click", { machine: a.getAttribute("href").replace("/desktop", "") || "default" }));
 const page = document.getElementById("page"), ids = ["top", "what", "keys", "how", "support"], ws = [...document.querySelectorAll(".ws")];
 const onScroll = () => { let at = 0; ids.forEach((id, i) => { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= 140) at = i; }); ws.forEach((w, i) => w.classList.toggle("on", i === at)); };

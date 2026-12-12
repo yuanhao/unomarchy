@@ -7,6 +7,18 @@ a new image.
 
 How releases are made: [`docs/releases.md`](docs/releases.md).
 
+## Unreleased
+
+### New
+
+- **A way out of a broken machine that is easy to find**: "Broke it? Reset this machine" on the
+  loading screen whenever this browser holds a stored machine, and "Start a clean machine" on the
+  homepage. Both ask before deleting.
+
+### Fixed
+
+- `?wipe=1` leaves the address once it has wiped, so a reload no longer wipes the new machine too.
+
 ## v0.1.0 · 2026-12-12
 
 The first numbered release: everything built so far.

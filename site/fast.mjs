@@ -96,7 +96,13 @@ const rescue = (why) => { const b = $("boot"); if (!keep || b.querySelector("but
   const row = document.createElement("div"); row.style.cssText = "display:flex;gap:10px"; const btn = (label, fn) => { const x = document.createElement("button"); x.textContent = label; x.style.cssText = "font:inherit;color:inherit;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:6px 12px;cursor:pointer"; x.onclick = fn; row.append(x); };
   btn("Start without the stored machine", () => { window.leaving = true; const u = new URL(location.href); u.searchParams.set("keep", "0"); location.href = u.href; });
   btn("Delete the stored machine and start clean", () => { if (!confirm("Delete this machine as stored in this browser (files, settings, installed software)?")) return; store.set("wipe", "1"); window.leaving = true; const u = new URL(location.href); u.searchParams.delete("keep"); location.href = u.href; });
-  b.append(row); };
+  $("bootreset")?.remove(); b.append(row); };
+// The same way out from the first second, for a visitor who knows the machine inside is broken: shown while it starts,
+// only when this browser holds a stored machine.
+if (keep) navigator.storage?.getDirectory?.().then((d) => d.getDirectoryHandle("kwdisk")).then(() => { if (document.body.classList.contains("ready") || $("boot").querySelector("button")) return;
+  const a = document.createElement("button"); a.id = "bootreset"; a.textContent = "Broke it? Reset this machine";
+  a.onclick = () => { if (!confirm("Delete this machine as stored in this browser (files, settings, installed software) and start a clean one?")) return; store.set("wipe", "1"); window.leaving = true; location.reload(); };
+  document.body.append(a); }, () => {});
 
 // What Omarchy's app library reads from the desktop entries, as one list (its DesktopEntries is Qt's).
 const APPS_PY = String.raw`
@@ -317,7 +323,8 @@ async function main() {
 
   let vm;
   try {
-    if (q.get("wipe") === "1" || store.get("wipe", "0") === "1") { try { await (await navigator.storage.getDirectory()).removeEntry("kwdisk", { recursive: true }); } catch (e) { if (e?.name !== "NotFoundError") console.warn("wipe", e); } store.set("wipe", "0"); }
+    if (q.get("wipe") === "1" || store.get("wipe", "0") === "1") { try { await (await navigator.storage.getDirectory()).removeEntry("kwdisk", { recursive: true }); } catch (e) { if (e?.name !== "NotFoundError") console.warn("wipe", e); } store.set("wipe", "0");
+      if (q.get("wipe") === "1") { const u = new URL(location.href); u.searchParams.delete("wipe"); history.replaceState(null, "", u.href); } }   // or a reload would wipe the new machine too
     slow = setTimeout(() => rescue("This is taking longer than it should."), +(q.get("slow") || 75) * 1000);
     const boot = (disk) => createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
       // On an iPhone or iPad the tab was ended and loaded again, over and over, with the GPU on (also with a 768 MB machine) and not with

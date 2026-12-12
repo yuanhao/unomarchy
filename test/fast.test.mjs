@@ -222,6 +222,12 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   const home = await sh("ls -d ~/Pictures ~/Videos >/dev/null 2>&1 && echo dirs; e=$(cat ~/.local/state/omarchy/defaults/editor); command -v $e >/dev/null && echo editor:$e");
   check("the home folders and a default editor that exists", /dirs/.test(home) && /editor:\w+/.test(home), home);
   check("no page errors", errors.length === 0, errors.join("; "));
+  // The ways out of a broken machine: a reset link while a stored machine starts, and ?wipe=1, which leaves the address once done.
+  await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0&idle=0`);
+  check("a stored machine shows a reset link while it starts", await page.waitForSelector("#bootreset", { state: "attached", timeout: 30000 }).then(() => true, () => false));
+  await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0&idle=0&wipe=1`);
+  check("?wipe=1 leaves the address once it has wiped", await page.waitForFunction(() => !/wipe/.test(location.search), null, { timeout: 60000 }).then(() => true, () => false));
+  check("and the clean machine starts", await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 120000 }).then(() => page.evaluate(() => !window.bootErr), () => false));
 } catch (e) { check("the run finished", false, String(e).slice(0, 300)); }
 await page.screenshot({ path: ROOT + "test/last-fast.png" }).catch(() => {});
 await browser.close(); srv.kill(); console.log(failed ? `\n${failed} failed` : "\nall passed"); process.exit(failed ? 1 : 0);
