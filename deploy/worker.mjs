@@ -57,6 +57,8 @@ async function image(request, env, ctx, name) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), path = url.pathname;
+    // One address: a stored machine belongs to the address it was made at, so www must not be a second one.
+    if (url.hostname === "www.unomarchy.com") { url.hostname = "unomarchy.com"; return Response.redirect(url.href, 301); }
     // What the page needs to know before it starts: the image to boot and how much a start reads.
     if (path === "/config.js") return new Response(`window.UNOMARCHY_IMAGE=${JSON.stringify(env.IMAGE || "arch.erofs")};window.UNOMARCHY_START_BYTES=${+env.START_BYTES || 330e6};`, { headers: { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE } });
     if (/^\/[\w.-]+\.(erofs|pack)$/.test(path) && (request.method === "GET" || request.method === "HEAD")) return image(request, env, ctx, path.slice(1));

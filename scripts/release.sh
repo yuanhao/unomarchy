@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PUBLISH=""; [ "${1:-}" = "--publish" ] && PUBLISH=1
-SITE="${SITE:-https://unomarchy.yuanhao-li.workers.dev}"
+SITE="${SITE:-https://unomarchy.com}"
 IMAGE_FILE="${IMAGE_FILE:-arch.erofs}"
 stop() { echo "release: $*" >&2; exit 1; }
 ok() { echo "  ok  $*"; }
