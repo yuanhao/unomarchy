@@ -165,6 +165,7 @@
   #traymenu .tk { width: 1.1em; flex: none; color: var(--accent); } #traymenu hr { border: 0; border-top: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent); margin: 4px 0; }
   #toast { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--background); border: 1px solid var(--foreground); padding: 7px 14px; z-index: 10; display: none; max-width: 80vw; }
   #boot { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2; opacity: .6; pointer-events: none; white-space: pre-line; text-align: center; padding: 0 16px; } body.ready #boot { display: none; }
+  #bootreset { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 3; font: inherit; font-size: 12px; color: inherit; opacity: .55; background: none; border: 0; border-bottom: 1px solid currentColor; padding: 2px 0; cursor: pointer; } #bootreset:hover { opacity: 1; } body.ready #bootreset { display: none; }
 </style>
 <div id="bar"><div class="l"><button id="logo" class="w">&#xe900;</button><span id="ws"></span></div><div class="c"><span id="indc"></span><button id="clock"></button><span id="wid"></span></div><div class="r"><span id="st"></span><span id="tray"></span><span id="ind"></span></div></div>
 <div id="desktop"></div>
