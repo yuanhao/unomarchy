@@ -177,7 +177,7 @@ See `docs/measurements.md`. They are dated and say how they were taken.
 
 ## Licences
 
-unomarchy's own files are MIT (`LICENSE`). The image contains other people's work under their own
+unomarchy's own files are MIT (`LICENSE`), copyright Yuanhao Li, the same licence as Omarchy. The image contains other people's work under their own
 licences; `about.html` lists them and says how to get the source of every package in it.
 The fast page also serves wland's client files (MPL-2.0 AND MIT, unmodified, from the npm package) and
 the image holds its relay `wlandr`, taken unmodified from unkernel's Debian image.
