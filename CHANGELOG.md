@@ -7,10 +7,13 @@ a new image.
 
 How releases are made: [`docs/releases.md`](docs/releases.md).
 
-## Unreleased
+## v0.1.1 · 2026-12-13
 
 ### New
 
+- **unomarchy.com** is the site's address. `www.unomarchy.com` redirects to it, and the earlier
+  workers.dev address keeps working. A machine stored under the earlier address stays there: on
+  unomarchy.com everyone starts with a fresh one.
 - **A way out of a broken machine that is easy to find**: "Broke it? Reset this machine" on the
   loading screen whenever this browser holds a stored machine, and "Start a clean machine" on the
   homepage. Both ask before deleting.
