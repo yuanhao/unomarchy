@@ -8,19 +8,26 @@
 // sound is playing, or the toggle for either is off.
 
 export function createLock({ host }) {
-  const el = document.createElement("div"); el.id = "lock"; el.innerHTML = `<div class="bg"></div><div class="field"><span class="dots"></span><span class="ph"></span></div>`;
+  const el = document.createElement("div"); el.id = "lock"; el.innerHTML = `<div class="bg"></div><div class="field"><span class="dots"></span><span class="ph"></span></div><button class="go" type="button" aria-label="Unlock">\u{f061}</button><input class="tin" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-hidden="true" tabindex="-1">`;
   const sv = document.createElement("canvas"); sv.id = "saver"; document.body.append(el, sv);
   const field = el.querySelector(".field"), dots = el.querySelector(".dots"), ph = el.querySelector(".ph");
   let locked = false, text = "", busy = false, failure = "", fails = 0, noPassword = false;
+  // A touch screen has no keys until an input has the focus, and its keyboard may send text without key events: a touch on the lock
+  // gives the focus to a hidden input (the keyboard comes up), what lands in it is taken as typed, and an arrow button stands in for Enter.
+  const tin = el.querySelector(".tin"), go = el.querySelector(".go"), touchy = () => matchMedia("(pointer: coarse)").matches;
+  el.addEventListener("pointerup", (e) => { if (!locked || e.pointerType === "mouse") return; if (e.target === go) { e.preventDefault(); return void submit(); } tin.focus({ preventScroll: true }); });
+  go.addEventListener("click", (e) => { e.preventDefault(); if (locked) submit(); });
+  tin.addEventListener("input", () => { if (!locked || busy) return void (tin.value = ""); if (tin.value) { text += tin.value; tin.value = ""; failure = ""; draw(); } });
+  tin.addEventListener("beforeinput", (e) => { if (locked && !busy && e.inputType === "deleteContentBackward" && !tin.value) { text = text.slice(0, -1); draw(); } });
 
   // ---- the lock ----
   const draw = () => { dots.textContent = "●".repeat(text.length); ph.style.display = text.length ? "none" : "";
-    ph.textContent = busy ? host.t("lock.checking", "Checking…") : failure || (noPassword ? "No password set: press Enter" : host.t("lock.enterPassword", "Enter Password"));
+    ph.textContent = busy ? host.t("lock.checking", "Checking…") : failure || (noPassword ? (touchy() ? "No password set: tap the arrow" : "No password set: press Enter") : host.t("lock.enterPassword", "Enter Password"));
     ph.className = "ph" + (busy ? " busy" : failure ? " err" : ""); field.classList.toggle("err", !!failure && !busy); };
   const lock = async () => { if (locked) return; stopSaver(); locked = true; text = ""; failure = ""; fails = 0; host.store.set("locked", "1");
     el.querySelector(".bg").style.backgroundImage = host.wallpaper(); el.classList.add("on"); draw();
     noPassword = !(await host.hasPassword().catch(() => true)); draw(); };
-  const unlock = () => { locked = false; text = ""; host.store.set("locked", "0"); el.classList.remove("on"); touch(); };
+  const unlock = () => { locked = false; text = ""; tin.blur(); host.store.set("locked", "0"); el.classList.remove("on"); touch(); };
   const submit = async () => { if (busy) return; const pw = text; text = "";
     if (noPassword) return unlock(); if (!pw) return draw();
     busy = true; draw(); let ok = false; try { ok = await host.checkPassword(pw); } catch {} busy = false;

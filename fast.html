@@ -29,6 +29,9 @@
   #lock .field { position: absolute; left: 50%; top: 50%; width: 381px; height: 67px; margin: -33.5px 0 0 -190.5px; box-sizing: border-box; border: 3px solid var(--accent); border-radius: calc(6px * var(--s)); background: color-mix(in srgb, var(--background) 82%, transparent);
     display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--foreground); font: var(--f-heading, 20px) var(--ui); }
   #lock .field.err { border-color: var(--color1, #f7768e); } #lock .ph { opacity: .6; font-size: 1.125em; } #lock .ph.err { color: var(--color1, #f7768e); font-style: italic; opacity: 1; } #lock .ph.busy { opacity: 1; }
+  #lock .tin { position: absolute; left: 50%; top: 50%; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; font-size: 16px; }
+  #lock .go { display: none; position: absolute; left: 50%; top: 50%; margin: 50px 0 0 -33px; width: 66px; height: 54px; align-items: center; justify-content: center; border: 3px solid var(--accent); border-radius: calc(6px * var(--s)); background: color-mix(in srgb, var(--background) 82%, transparent); color: var(--foreground); font: 1.3em var(--ui); }
+  @media (pointer: coarse) { #lock .go { display: flex; } #lock .field { max-width: calc(100vw - 32px); margin-left: max(-190.5px, calc(-50vw + 16px)); } }
   #lock .dots { font-size: 1.33em; letter-spacing: .19em; white-space: nowrap; }
   #lock .field.shake { animation: lockshake .25s; } @keyframes lockshake { 18% { transform: translateX(-14px); } 44% { transform: translateX(12px); } 66% { transform: translateX(-8px); } 84% { transform: translateX(4px); } 100% { transform: none; } }
   #saver { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 310; display: none; background: #000; cursor: none; } #saver.on { display: block; }
