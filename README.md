@@ -1,44 +1,132 @@
-# unomarchy
+<h1 align="center">unomarchy</h1>
 
-**Try [Omarchy](https://omarchy.org) in a browser tab.** Open the page and you are in Omarchy: its look, key
-bindings, themes, menus and scripts, with real programs running in a Linux machine inside the tab.
-Nothing to install, nothing to sign up for.
+<p align="center"><b>Omarchy, in your browser tab.</b></p>
 
-The site opens on the fast page: the tiling, the bar, the menu and the panels are drawn by the page from
-Omarchy's own files, which is what makes it respond quickly (see "The fast page" below). The page that runs
-Hyprland and Omarchy's shell themselves is still there, at `/index.html`.
+<p align="center">
+  <a href="https://unomarchy.yuanhao-li.workers.dev/desktop"><b>Start Omarchy</b></a> ·
+  <a href="https://unomarchy.yuanhao-li.workers.dev/">Homepage</a> ·
+  <a href="https://unomarchy.yuanhao-li.workers.dev/options.html">Build a machine</a> ·
+  <a href="docs/fast-page.md">How it is built</a>
+</p>
 
-It is for trying Omarchy and learning its keys before you install it.
+What you need to try [Omarchy](https://omarchy.org):
+
+- ~~a spare laptop~~
+- ~~a USB stick and a wiped disk~~
+- ~~a free afternoon~~
+- ✓ a browser tab
+
+<p align="center">
+  <a href="https://unomarchy.yuanhao-li.workers.dev/desktop"><img src="home-desktop.jpg" width="820" alt="The unomarchy desktop in a browser: Omarchy's bar on top and a terminal showing fastfetch with Omarchy 4.6, Hyprland, Tokyo Night"></a>
+</p>
+
+<p align="center"><sub>Not a video. Not a mock-up. A screenshot of the page; the GPU line is the visitor's own graphics card.</sub></p>
+
+A real Arch Linux machine with Omarchy's desktop, started by opening a page. For fans, and for everyone
+who was curious but had no machine to give it. Free, no account, nothing to install.
 
 > **Unofficial.** Not affiliated with, endorsed by or supported by Omarchy, its author or 37signals.
-> **Not an Omarchy install.** Underneath is Arch Linux ARM with Omarchy's own package repository and its
-> `omarchy` package (with one local patch, for speed: `patches/`), so `pacman` and Omarchy's commands work; Omarchy's installer did not run
-> and there is no systemd session. `about.html` says exactly what is inside.
+> Underneath is Arch Linux ARM with Omarchy's own package repository and its `omarchy` package (with one
+> local patch, in `patches/`). Omarchy's installer did not run and there is no systemd session.
+> [`about.html`](https://unomarchy.yuanhao-li.workers.dev/about.html) says exactly what is inside.
+
+## About 15 seconds
+
+That is a first visit, from click to desktop. After that the machine is already in your browser.
+
+| | Measured |
+| --- | --- |
+| First visit, ready | 13 s |
+| Return visit, ready | 6 to 7 s |
+| Omarchy's menu opens | 7 to 10 ms |
+| A terminal opens | 0.3 s (the first one 1.2 to 1.9 s) |
+| Memory used at rest | 85 MB |
+
+One run each on an M2 with a fast connection; [`docs/measurements.md`](docs/measurements.md) has the
+dates and the method for every number here.
+
+## It is not a demo. It is the machine.
+
+```console
+~ ❯ sudo pacman -S htop
+~ ❯ nvim notes.md
+~ ❯ omarchy-theme-set gruvbox
+```
+
+- **The real thing.** Omarchy's own programs, menus, themes, key bindings and `omarchy-*` scripts. The
+  terminal is a real shell and `pacman` installs real packages.
+- **It remembers you.** Files, settings and installed software stay in your browser between visits, up to
+  4 GB. Nothing is uploaded.
+- **Your GPU, not ours.** Programs draw on your graphics card through WebGL2. Video is decoded by the
+  browser. With Vulkan on, a small language model ran at 13 to 17 tokens a second on the GPU.
+- **A browser inside, yours outside.** Chromium runs in the machine; a heavy site can be handed to your
+  own browser with a right click.
+- **Yours to break.** System > Reset This Machine gives you a clean one.
+
+## Pick your machine
+
+Every link starts a different computer. Same Omarchy, different build.
+
+| Machine | Build | For |
+| --- | --- | --- |
+| [**Resident**](https://unomarchy.yuanhao-li.workers.dev/desktop) | 2 GB · kept · online | The default. It remembers you between visits. |
+| [**Ghost**](https://unomarchy.yuanhao-li.workers.dev/desktop?keep=0) | 2 GB · this visit only · online | Leaves no trace. |
+| [**Airgap**](https://unomarchy.yuanhao-li.workers.dev/desktop?keep=0&net=0) | 2 GB · this visit only · offline | Trying things you would keep away from your own system. |
+| [**Heavy Forge**](https://unomarchy.yuanhao-li.workers.dev/desktop?mem=4096&cpus=4&vk=1) | 4 GB · 4 processors · Vulkan | Heavy programs and small language models. Experimental. |
+| [**Silent Pocket Pencil**](https://unomarchy.yuanhao-li.workers.dev/desktop?mem=1024&gpu=0&wallpaper=0&idle=0&warm=0) | 1 GB · no GPU · quiet | An old laptop, or a browser already full of tabs. |
+
+There are 20 start options in the address and 144 named combinations. [Build your own](https://unomarchy.yuanhao-li.workers.dev/options.html).
+
+## First keys
+
+| Keys | |
+| --- | --- |
+| `SUPER` `SPACE` | The Omarchy menu: apps, themes, setup, install, system |
+| `SUPER` `RETURN` | A terminal |
+| `SUPER` `SHIFT` `RETURN` | The browser |
+| `SUPER` `W` | Close the window |
+| `SUPER` `1` … `5` | Switch workspace |
+| `SUPER` `K` | Every key binding, searchable |
+
+Here `SUPER` is **Alt** (Option on a Mac), because browsers keep Windows-key and Command shortcuts for
+themselves. `?super=meta` switches it. On `/index.html` the `⋯` button (bottom right) does the same,
+enters fullscreen (where the browser hands over almost every key), and keeps or wipes the machine.
 
 ## How it works
 
-- [unkernel](https://github.com/pithings/unkernel) runs Linux compiled to WebAssembly in the tab, with a
-  processor, a GPU (WebGL) and a network card.
-- The system image (`build-arch.sh`) is Arch Linux ARM set up with Omarchy's own `pacman.conf`, with
-  the `omarchy` package (which brings Hyprland, Quickshell and the rest), foot and Omarchy's Chromium.
-  A lighter Debian image (`build-image.sh`: unkernel's Debian plus Omarchy's files at a pinned commit)
-  is kept as an alternative; `docs/measurements.md` compares the two.
-- The page boots it and sends it your keyboard, pointer and clipboard. `fast.html` (`fast*.mjs`) places the
-  apps' windows itself; `index.html` (`app.mjs`) draws Hyprland's whole screen on a canvas. Neither has settings for AI: agents are set up inside the desktop, by you, and
-  talk to their providers over the machine's own network. [yoyo](https://github.com/yologdev/yoyo-evolve)
-  is installed as one of them (in the launcher, or `yoyo` in a terminal).
-- A service worker (`sw.js`) fetches what a start needs in one stream (the boot pack,
-  `tools/make-pack.mjs`) and keeps it in the browser, so a return visit downloads nothing.
-- The web from inside goes through a relay (`deploy/relay/`) that opens the machine's TCP connections.
-  It admits only this page's visitors after a human check, limits each one, and refuses mail ports and
-  private addresses.
+```mermaid
+flowchart LR
+  subgraph tab["Your browser tab"]
+    page["The page<br/>tiling, bar, menu, panels"]
+    wland["wland<br/>Wayland compositor"]
+    subgraph vm["unkernel: Linux in WebAssembly"]
+      apps["Real programs<br/>foot, Chromium, nvim"]
+      scripts["Omarchy's own scripts<br/>and menu definitions"]
+    end
+  end
+  apps <-->|windows| wland
+  wland <--> page
+  scripts <-->|"omarchy-shell, hyprctl"| page
+  apps -->|OpenGL| gpu["Your GPU (WebGL2)"]
+  vm -->|disk| store["Browser storage (OPFS)"]
+  vm -->|TCP| relay["Relay"] --> net["Internet"]
+```
 
-## Keys
+1. **Linux runs in the page.** [unkernel](https://unkernel.dev/) runs a real Linux kernel in WebAssembly,
+   with a processor, a GPU and a network card. The image is Arch Linux ARM set up with Omarchy's own
+   `pacman.conf` and its `omarchy` package (`build-arch.sh`).
+2. **The page draws Omarchy's shell.** Running Hyprland and Omarchy's Quickshell inside an emulated
+   processor works (it is still at `/index.html`), but the menu took 1.5 s to open. So the page became the
+   compositor: it places the windows itself (`fast-wm.mjs`, on
+   [wland](https://www.npmjs.com/package/wland)) and draws the bar, the menu, the app grid and the panels.
+3. **It reads Omarchy, it does not copy it.** The menu's model and search code, the menu definitions, the
+   key bindings, the theme's colours and every `omarchy-*` script are Omarchy's own files, read from the
+   image at start. When those scripts call `omarchy-shell` or `hyprctl`, two small stand-ins in the
+   machine pass the call to the page, which answers as the real ones would (`guest-fast.sh`).
+4. **Programs are the real ones.** Everything in a window is the unmodified program, drawing through your
+   graphics card.
 
-Omarchy's SUPER key is **Option/Alt** here by default, because browsers keep Cmd/Win shortcuts for
-themselves. On `/index.html` the `⋯` button (bottom right) switches SUPER to Cmd/Win, enters fullscreen (where
-the browser hands over almost every key), keeps or wipes the machine; on the fast page `?super=meta` does the
-first and System > Reset This Machine the last.
+The whole account, feature by feature, is in [`docs/fast-page.md`](docs/fast-page.md).
 
 ## Run it locally
 
@@ -49,111 +137,39 @@ Needs Node 22+, Docker (to build the image) and a Chromium-based browser, Firefo
     bash scripts/build-yoyo.sh                              # yoyo.bin (a static aarch64 build), optional
     docker run --rm --privileged --platform linux/arm64 -v $PWD:/w debian:trixie bash /w/build-arch.sh   # arch.erofs; needs 6 GB free
     node tools/make-pack.mjs                                # arch.pack, from a recorded start
-    node tools/bench.mjs                                    # how it responds: key to pixel, opens, frames
     node serve.mjs                                          # http://localhost:8790
 
-`serve.mjs` answers on localhost only and serves only the page's files.
+`serve.mjs` answers on localhost only and serves only the page's files. `node tools/bench.mjs` measures
+how it responds (key to pixel, opens, frames).
 
-The Debian image instead: `node tools/fetch-base.mjs`, the same `docker run` with `build-image.sh`,
-`node tools/make-pack.mjs desktop.erofs`, then open `/?image=desktop.erofs`.
+A lighter Debian image is kept as an alternative: `node tools/fetch-base.mjs`, the same `docker run` with
+`build-image.sh`, `node tools/make-pack.mjs desktop.erofs`, then open `/?image=desktop.erofs`.
 
-## The fast page
+## Where things are
 
-The site opens on `fast.html` (the page that runs Hyprland itself is `/index.html`). It starts the same image without Hyprland and without Omarchy's shell. The page places the
-windows itself (`fast-wm.mjs`, on [wland](https://www.npmjs.com/package/wland), a Wayland compositor for
-web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mjs`), the app grid
-(`fast-apps.mjs`) and the theme picker (`fast-picker.mjs`). The programs are the real ones.
-
-- Omarchy's own, unchanged and read from the image at start: the menu's model and search code
-  (`MenuModel.js`, `AppSearch.js`), the menu definitions, the key bindings (`default/hypr/bindings`), the
-  theme's colours, fonts and wallpaper, and every `omarchy-*` script the menu and the bindings run.
-- The page's: the window manager, the drawing of the bar, menu, grid and picker, and two stand-ins the
-  scripts talk to: `omarchy-shell` and `hyprctl` (`guest-fast.sh`), both answered by the page.
-- Windows: sizes and positions, the resize keys, dragging a border, SUPER + right button (resize) and
-  SUPER + left button (move) give what Hyprland gives in this image, measured side by side
-  (`docs/measurements.md`). Animations use Omarchy's own durations and curves, and Appearance >
-  Animations turns them off and on.
-- Bluetooth (SUPER+CTRL+B, `fast-bt.mjs`): unkernel gives the machine a real adapter whose radio is the
-  browser's Web Bluetooth, so BlueZ in the machine reaches the Low Energy devices you pick in the
-  browser's chooser. Chromium-based browsers only; no audio devices; the image needs `bluez`
-  (`build-arch.sh` installs it).
-- The bar's panels (`fast-panels.mjs`) are Omarchy's, redrawn: audio, network, display, the calendar, the
-  world clock, the weather and the agents panel open under their bar icon with Omarchy's sizes, text and
-  glyphs, and run Omarchy's own panel models (`panels/*/Model.js`) and scripts (`omarchy-network-status`,
-  `omarchy-dns`, `omarchy-display-text-size`, `omarchy-agent-account-add`). Each was compared with a
-  screenshot of the real panel at 1440x900 and sits within a few pixels of it.
-- What Omarchy's rows call but is not in the machine is answered by the page through stand-ins (`guest-fast.sh`): the
-  screenshot (`omasnap`: wallpaper and windows, to `~/Pictures` and the clipboard), the colour picker (`hyprpicker`: the
-  browser's eyedropper), the screen recorder (the browser's), the night light (`hyprsunset`: a warm filter), the timezone
-  (`timedatectl`: the machine starts in the browser's zone) and `omarchy-bar`/`omarchy-dock` settings, applied at once.
-- The lock screen and screensaver are the page's (`fast-lock.mjs`): the lock follows Omarchy's layout and checks the
-  machine's password; the screensaver draws Omarchy's logo with the page's own effects, because Omarchy's program needs a
-  layer shell. Both come up on idle as `shell.json` says (`?idle=0` turns that off).
-- The bar sits on any edge and the dock on the bottom or a side (`omarchy-bar position`, `omarchy-dock position`).
-- Other add-ons fetched on first use: `capture` (tesseract and zbar, for Capture > Text and QR Code) and `mise` (for
-  Install > Development).
-- `ffmpeg` is an add-on fetched on first use (`tools/make-addon.sh ffmpeg` builds `addon-ffmpeg.txz` in 20 MB parts from
-  `tools/ffmpeg.urls`; 30 MB). Refresh the list with `pacman -Sp ffmpeg` in the machine after an image rebuild.
-- Menu rows that cannot work in a tab (`fast-unavailable.mjs`) stay listed but are dim, with a short
-  reason: no such hardware, no systemd, no Hyprland, or not built on this page yet. Remove a row's
-  key from that file when its feature lands.
-- Also drawn by the page (`fast-extra.mjs`, `fast.mjs`): emojis (Omarchy's list, search and the machine's
-  emoji font), the clipboard card, the dock (pinned apps from `shell.json`, Omarchy's "first-app"
-  visibility and right-click menu), notification cards (glyph, image, actions, sticky, do not disturb,
-  history), the clock's formats, the tray (a StatusNotifierWatcher in the machine, icons in the bar),
-  the update mark and the passwordless-sudo mark. The update mark's check is off unless the page is opened with `?updates=1`:
-  it downloads the package lists and competes with whatever is starting.
-- **A browser kept warm.** Once the desktop has settled, a Chromium without a window is started and stays (about
-  150 MB of the machine's memory): the first browser window then takes about 4 s where it took 7 to 8, later ones
-  about 2. `?warm=0` turns it off. A content blocker was tried and left out: it made the first start 7 s slower and
-  the pages measured no lighter (`docs/measurements.md`).
-- `?vk=1` turns on Vulkan for the machine's programs, drawn by the browser's WebGPU (OpenGL is always on). With it a
-  small language model ran on the GPU at 13 to 17 tokens a second against 4 to 5 on the processor (`docs/measurements.md`).
-- **A page can be handed to your own browser.** A site that is heavy on an emulated processor opens at full speed in a tab
-  of the browser this desktop runs in: in Chromium, right click > "Open in my own browser" (a page or a link), or
-  Alt+Shift+O; `unomarchy-open ADDRESS` in a terminal; or the app "My Own Browser", which can also be made the default
-  browser (`xdg-settings set default-web-browser unomarchy-own-browser.desktop`). If the browser holds the new tab back
-  as a pop-up, the address is offered as a link.
-- **The machine is kept between visits.** Its disk is stored in this browser (unkernel's data disk, in OPFS), so the
-  home folder, installed software, `/etc` and the downloaded add-ons are there at the next visit, and `/` has 4 GB instead
-  of the 1 GB of a machine in memory. Nothing leaves the browser. A second tab, or a browser that gives no storage, gets
-  a machine in memory and says so. `?keep=0` asks for that; `unomarchy-reset` in a terminal, or `?wipe=1`, deletes the
-  stored disk, and so does System > Reset This Machine. A start that fails or takes too long with a stored
-  machine offers a visit without it, or its deletion. Under a new image only the home folder is carried over: what
-  was changed in the old system is dropped, with one extra start. The browser may still evict it when short of space. When the browser has no room left for the
-  disk, the machine stops taking changes: the page says so, runs the next visit in memory, and tries the disk again
-  after that (a private window's limit is a fraction of the computer's memory, about 1 GB, while Chromium reports 10 GiB free
-  whatever the truth; a normal profile took 2.7 GB in a test without an error).
-- Omarchy's quick toggles sit unseen left of the clock and show under the pointer: Screen Recording (the
-  browser's capture of this tab, saved as a download), Reminder (Omarchy's prompt and `omarchy-reminder`;
-  `guest-fast.sh` stands in for the systemd user timers it needs), Night Light (a warm tint over the page),
-  Silence Notifications, and Stay Awake (the browser's wake lock). `unomarchy-tray-test` in a terminal
-  puts a test icon in the tray; the chevron opens "Tray icons", where an icon is pinned to the bar or hidden. A right click on an icon
-  shows the app's own menu (its dbusmenu, read by `unomarchy-tray-menu` and drawn by the page).
-- The red passwordless-sudo mark really switches it off. The image's account has no password, so the page
-  asks for one (twice), sets it, removes Omarchy's grant with `omarchy-sudo-passwordless --disable` and the
-  image's own rule, and keeps only the exact root commands the page still runs. It lasts until the page is
-  reloaded: the system disk is fresh on every visit.
-- Where it differs from Omarchy: the weather's place comes from the visitor's address (`/geo`), because
-  the machine's own address is the relay's. The clipboard keeps the text copied in this visit, not
-  images or files. Display scale is the browser's zoom, so the scale buttons only say so. The agents
-  panel is the set-up view; signing in runs in a terminal. A Bluetooth icon shows when the browser has
-  Web Bluetooth. Programs that draw with GL (Chromium, GTK 4) do so on the page's WebGL2 through unkernel's
-  renderer, and their windows arrive as GPU images (`?gpu=0` keeps everything in software). Sound plays through the browser (unkernel's sound card, PipeWire inside); an image built
-  before `build-arch.sh` installed PipeWire's sound halves gets them from `addon.txz` (`tools/make-addon.sh`). Chromium's video is decoded by the browser's own decoder
-  (unkernel's VA-API driver on WebCodecs; `?va=0` turns it off); libva comes in the same add-on.
-- Not there: the lock screen, screenshots and recording, the camera, power and keyboard panels, and
-  anything else that needs Hyprland itself. Asking for a panel that is missing says so.
-
-It is ready about 3 s after the page opens and the menu opens in about 10 ms, against 12 s and 1.5 s
-for the page that runs Hyprland (`docs/measurements.md`).
+| File | What it is |
+| --- | --- |
+| `home.html` | The homepage (`/`) |
+| `fast.html`, `fast.mjs` | The machine's page (`/desktop`): start-up, the bar, notifications, the tray |
+| `fast-wm.mjs` | The tiling window manager, with Omarchy's key bindings and animations |
+| `fast-menu.mjs`, `fast-apps.mjs`, `fast-picker.mjs` | Omarchy's menu, app grid and theme picker |
+| `fast-panels.mjs`, `fast-extra.mjs`, `fast-lock.mjs`, `fast-bt.mjs` | The bar's panels, the dock and emoji list, the lock screen, Bluetooth |
+| `fast-unavailable.mjs` | Menu rows that cannot work in a tab, each with its reason |
+| `guest-fast.sh` | What runs inside the machine at start, including the stand-ins |
+| `index.html`, `app.mjs`, `guest-start.sh` | The page that runs Hyprland itself |
+| `sw.js`, `tools/make-pack.mjs` | The boot pack: what a start needs, in one stream, kept in the browser |
+| `options.html` | The 20 start options and the machine builder |
+| `track.mjs` | Usage counts (see below) |
+| `build-arch.sh`, `build-image.sh` | The system images |
+| `deploy/` | The Cloudflare Worker, the relay and the deploy script |
+| `docs/` | Measurements, requirements, and the fast page in detail |
 
 ## Test
 
     node --test test/relay.test.mjs      # the relay's admission rules
-    node test/desktop.test.mjs           # the page end to end in a headless browser (about 4 minutes)
-    node test/fast.test.mjs              # the fast page end to end (about 1 minute)
-    node test/return.test.mjs            # return visits and the browser download next to nothing
+    node test/fast.test.mjs              # the machine's page end to end (about 1 minute)
+    node test/desktop.test.mjs           # the Hyprland page end to end (about 4 minutes)
+    node test/return.test.mjs            # return visits download next to nothing
 
 ## Deploy (Cloudflare)
 
@@ -161,7 +177,7 @@ for the page that runs Hyprland (`docs/measurements.md`).
     bash deploy/deploy.sh
 
 This uploads the image and its boot pack to R2 (bucket `unomarchy-images`), deploys the Worker with the
-page, and builds the relay as a container. It needs a Workers Paid plan (containers). Then set the human
+pages, and builds the relay as a container. It needs a Workers Paid plan (containers). Then set the human
 check, or the relay admits anyone (within its limits):
 
     # create a Turnstile widget for your hostname in the Cloudflare dashboard, then
@@ -171,26 +187,42 @@ check, or the relay admits anyone (within its limits):
 Limits are in `deploy/relay/relay.mjs` (`LIMITS`); override them with a `RELAY_LIMITS` variable holding
 JSON such as `{"MAX_MB_PER_HOUR":"500"}`.
 
-## Measurements
+## It runs on your computer. Not ours.
 
-See `docs/measurements.md`. They are dated and say how they were taken.
+The machine lives in the tab. Files and settings are stored in the browser and are never uploaded. There
+is no account.
 
-## The homepage and usage counts
+Two things do reach a server:
 
-`home.html` is the homepage (`/`); the machine is at `/desktop` (`fast.html`), and `/?mem=…` redirects there.
-The homepage uses one self-hosted font (JetBrains Mono, OFL) and no third-party files. `track.mjs` sends
-PostHog a page view, a desktop start with the options in its address, and how long the start took: a
-random id per browser, no cookie, nothing typed. Off on localhost and with `?track=0`.
+- **Usage counts.** `track.mjs` sends PostHog a page view, a desktop start with the options in its
+  address, and how long the start took. A random id per browser, no cookie, nothing typed. Off on
+  localhost and with `?track=0`.
+- **The relay.** When the machine goes online, its TCP connections pass through `deploy/relay/`. It admits
+  only this page's visitors after a human check, limits each one, and refuses mail ports and private
+  addresses.
 
-## Start options
+## What it is not
 
-The fast page reads 20 options from the address (`?mem=4096&keep=0&super=meta`): memory, processors,
-the GPU, what is kept, the internet, the SUPER key, text size and more. `options.html` lists them all
-with their defaults, and the site serves it at `/options.html`.
+- **Not fast at heavy work.** The processor is emulated: tight loops run about 5 times slower than on the
+  same computer, interpreters about 30 times. Typing and menus are instant; compiling and big websites are
+  not.
+- **Not an Intel machine.** It is ARM, so Steam and other Intel-only programs do not run.
+- **Not a whole computer.** No Wi-Fi settings, no suspend, one screen, no systemd session.
+- **Not for phones yet.** It starts there, but it is not comfortable.
 
-## Licences
+## Built on
 
-unomarchy's own files are MIT (`LICENSE`), copyright Yuanhao Li, the same licence as Omarchy. The image contains other people's work under their own
-licences; `about.html` lists them and says how to get the source of every package in it.
-The fast page also serves wland's client files (MPL-2.0 AND MIT, unmodified, from the npm package) and
-the image holds its relay `wlandr`, taken unmodified from unkernel's Debian image.
+- [Omarchy](https://omarchy.org), by David Heinemeier Hansson. MIT.
+- [unkernel](https://unkernel.dev/) and [wland](https://www.npmjs.com/package/wland), by Pooya Parsa.
+  unomarchy would not exist without them. Thank you.
+- [Arch Linux ARM](https://archlinuxarm.org/) and every package in the image, each under its own licence.
+
+## Licence
+
+unomarchy's own files are MIT ([`LICENSE`](LICENSE)), copyright Yuanhao Li, the same licence as Omarchy.
+The image contains other people's work under their own licences; [`about.html`](https://unomarchy.yuanhao-li.workers.dev/about.html) lists
+them and says how to get the source of every package in it. The page also serves wland's client files
+(MPL-2.0 AND MIT, unmodified, from the npm package), and the image holds its relay `wlandr`, taken
+unmodified from unkernel's Debian image.
+
+If it saved you an afternoon, [a coffee](https://ko-fi.com/yuanhao) supports its development.
