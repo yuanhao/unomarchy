@@ -6,7 +6,8 @@
   <a href="https://unomarchy.yuanhao-li.workers.dev/desktop"><b>Start Omarchy</b></a> ·
   <a href="https://unomarchy.yuanhao-li.workers.dev/">Homepage</a> ·
   <a href="https://unomarchy.yuanhao-li.workers.dev/options.html">Build a machine</a> ·
-  <a href="docs/fast-page.md">How it is built</a>
+  <a href="docs/fast-page.md">How it is built</a> ·
+  <a href="https://ko-fi.com/yuanhao">Buy me a coffee</a>
 </p>
 
 What you need to try [Omarchy](https://omarchy.org):
