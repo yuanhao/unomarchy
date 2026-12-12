@@ -21,10 +21,10 @@
   #link { display: block; word-break: break-all; color: #9ece6a; margin: 0 0 14px; } .go { display: inline-flex; align-items: center; min-height: 52px; padding: 0 26px; background: #7aa2f7; color: #1a1b26; font-weight: 700; text-decoration: none; border-radius: 6px; margin-right: 8px; } .go:hover { background: #c0caf5; }
 </style>
 <h1>Start options</h1>
-<p class="dim">Build a machine and get a link to start it, or read the 20 things you can set in the address. <a href="/">Back to the desktop</a> · <a href="/about.html">What is inside</a></p>
+<p class="dim">Build a machine and get a link to start it, or read the 20 things you can set in the address. <a href="/">Home</a> · <a href="/desktop">The desktop</a> · <a href="/about.html">What is inside</a></p>
 
 <p>Add them after a <code>?</code>, joined with <code>&amp;</code>. They apply to that start of the machine, so change the address and reload. Example, a machine with 4 GB of memory, kept nowhere, with Cmd/Win as SUPER:</p>
-<p><a href="/?mem=4096&amp;keep=0&amp;super=meta"><code>/?mem=4096&amp;keep=0&amp;super=meta</code></a></p>
+<p><a href="/desktop?mem=4096&amp;keep=0&amp;super=meta"><code>/desktop?mem=4096&amp;keep=0&amp;super=meta</code></a></p>
 
 <h2>Build your machine</h2>
 <div class="cfg">
@@ -100,7 +100,9 @@
 
 <p class="dim">The text size is remembered by this browser once you change it in the desktop, and the SUPER key and whether the machine is kept are remembered once set with the settings button of the other page; an option in the address wins for that visit. These options belong to this page. The version that runs Hyprland itself (<a href="/index.html">/index.html</a>) has its own settings button.</p>
 
-<script>
+<script type="module">
+import { track } from "/track.mjs";
+track("$pageview");
 const $ = (id) => document.getElementById(id), ids = ["mem", "cpus", "gpu", "keep", "net", "super", "text"];
 const presets = [{}, { keep: "0" }, { keep: "0", net: "0" }, { mem: "4096", cpus: "4", gpu: "vk" }, { mem: "1024", gpu: "0", quiet: true }, { keep: "wipe" }];
 function query() {
@@ -132,7 +134,7 @@ function naming() {
   return { name: [quiet, size, who === "Resident" && craft ? "" : who, craft].filter(Boolean).join(" "), why };
 }
 function render() {
-  const url = location.origin + "/" + query(), n = naming();
+  const url = location.origin + "/desktop" + query(), n = naming();
   $("name").textContent = n.name; $("why").textContent = n.why; $("link").textContent = url; $("go").href = url; $("go").textContent = "Start " + n.name; $("copy").textContent = "Copy link";
 }
 function apply(set) {

@@ -1,5 +1,6 @@
 // The page-drawn shell (fast.html). See the comment at the top of fast.html for what this is and is not.
 import { createKernel, createAudioOut } from "/vendor/unkernel/web.mjs";
+import { track } from "/track.mjs";
 import { createStreamLink, createWland } from "/vendor/wland/client.mjs";
 import { createTiler, parseBindings, workspaceBindings, matches } from "/fast-wm.mjs";
 import { createMenu, loadModel } from "/fast-menu.mjs";
@@ -9,6 +10,7 @@ import { createBluetooth } from "/fast-bt.mjs";
 import { createList, createDock } from "/fast-extra.mjs";
 import { createLock } from "/fast-lock.mjs";
 import { createPanels, qmlLib } from "/fast-panels.mjs";
+track("desktop_start", { options: location.search.slice(1) });
 
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), t0 = performance.now(), mark = window.mark = {};
 const store = { get: (k, d) => { try { return localStorage.getItem("unomarchy." + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem("unomarchy." + k, v); } catch {} } };
@@ -809,7 +811,7 @@ echo done`;
 
   try { await started; } catch (e) { return fail("Omarchy did not start", String(e?.message || e)); }
   trail.at("desktop ready"); if (trail.text) setTimeout(() => window.notify9?.({ id: "last-stop", summary: "The last visit stopped by itself", body: trail.text.replace(/^[^:]*: /, "") + " If this keeps happening, this is what to report.", urgency: 1, timeout: 0 }), 1500);
-  clearTimeout(slow); mark.ready = window.readyMs = Math.round(performance.now() - t0); document.body.classList.add("ready"); clearInterval(arriving);
+  clearTimeout(slow); mark.ready = window.readyMs = Math.round(performance.now() - t0); track("desktop_ready", { seconds: Math.round(window.readyMs / 100) / 10, kept: kept ? 1 : 0 }); document.body.classList.add("ready"); clearInterval(arriving);
   setTimeout(moreFonts, 400);
   $("st").textContent = `ready in ${(mark.ready / 1000).toFixed(1)} s`; setTimeout(() => ($("st").textContent = ""), 8000);
   menu.evaluateGuards(); loadApps().catch((e) => console.warn("apps", e)); fontsRead.then(() => {});

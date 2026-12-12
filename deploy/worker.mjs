@@ -88,7 +88,10 @@ export default {
       return env.RELAY.getByName(`relay-${h % shards}`).fetch(new Request(request, { headers }));
     }
 
-    const res = await env.ASSETS.fetch(path === "/" ? new Request(new URL("/fast.html", url), request) : request);
+    // "/" is the homepage and "/desktop" the machine. "/?mem=…" is how machines were linked before the homepage existed.
+    if (path === "/" && url.search) return Response.redirect(new URL("/desktop" + url.search, url).href, 302);
+    const page = path === "/" ? "/home.html" : path === "/desktop" ? "/fast.html" : null;
+    const res = await env.ASSETS.fetch(page ? new Request(new URL(page, url), request) : request);
     const out = new Response(res.body, res);
     if (path !== "/check.html") for (const [k, v] of Object.entries(ISOLATE)) out.headers.set(k, v);
     out.headers.set("x-content-type-options", "nosniff"); out.headers.set("referrer-policy", "no-referrer");

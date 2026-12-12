@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>unomarchy: Omarchy in your browser tab</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Omarchy in your browser tab: a real Arch Linux machine with Omarchy's desktop, started by opening a page. Free, no account, nothing to install.">
+<meta property="og:title" content="Omarchy, in your browser tab.">
+<meta property="og:description" content="A real Arch Linux machine with Omarchy's desktop, started by opening a page. Free, no account, nothing to install.">
+<meta property="og:image" content="https://unomarchy.com/home-desktop.jpg">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<style>
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 800;font-display:swap;src:url(/jetbrains-mono-latin.woff2) format("woff2")}
+body{margin:0;background:#1a1b26}
+.page{--bg:#1a1b26;--panel:#1f2335;--line:#2f3449;--fg:#a9b1d6;--hi:#c0caf5;--mute:#8b90b0;--accent:#7aa2f7;--green:#9ece6a;--amber:#e0af68;--red:#f7768e;transition:background .4s,color .4s}
+a{color:var(--accent)}a:hover{color:var(--hi)}
+section{scroll-margin-top:56px}
+.btn{transition:transform .15s,filter .15s}.btn:hover{transform:translateY(-2px);filter:brightness(1.12);color:var(--bg)}
+.tile{transition:border-color .2s,transform .2s}.tile:hover{border-color:var(--accent)!important;transform:translateY(-3px)}
+.chip:hover{border-color:var(--accent)!important}
+.chore{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:3px;animation:strike .5s backwards}
+.yes{animation:rise .7s backwards 2.5s}
+.cur{animation:blink 1.1s steps(1) infinite}
+.bar5{transform-origin:left;animation:fill 15s linear infinite}
+@keyframes strike{from{color:var(--hi);text-decoration-color:transparent}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.show-s{display:none}
+@media (max-width:820px){.tile{grid-column:1/-1!important}.hide-s{display:none!important}.show-s{display:block}.cta{width:100%;justify-content:center;box-sizing:border-box}}
+@media (prefers-reduced-motion:reduce){.chore,.yes,.cur,.bar5{animation:none!important}}
+.ws.on{font-size:0}.ws.on::before{content:"";display:inline-block;width:11px;height:11px;background:var(--hi);border-radius:3px}
+.chip{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;background:transparent;border:2px solid var(--line);border-radius:6px;color:var(--fg);font:inherit;cursor:pointer}
+.chip i{display:inline-block;width:14px;height:14px;border-radius:3px;border:2px solid var(--mute);box-sizing:border-box}
+.chip[aria-pressed=true]{background:var(--panel);border-color:var(--accent);color:var(--hi);font-weight:700}.chip[aria-pressed=true] i{background:var(--accent);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+<div id="page" class="page" style="background: var(--bg); color: var(--fg); font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 15px; line-height: 1.6; min-height: 100vh">
+
+<header style="position: sticky; top: 0; z-index: 10; background: var(--bg); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 8px 20px; border-bottom: 1px solid var(--line); font-size: 13px">
+<nav aria-label="Workspaces" style="display: flex; align-items: center; gap: 4px">
+<a class="ws" href="#top" aria-label="Workspace 1" style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; color: var(--mute); text-decoration: none">1</a><a class="ws" href="#what" aria-label="Workspace 2" style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; color: var(--mute); text-decoration: none">2</a><a class="ws" href="#keys" aria-label="Workspace 3" style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; color: var(--mute); text-decoration: none">3</a><a class="ws" href="#how" aria-label="Workspace 4" style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; color: var(--mute); text-decoration: none">4</a><a class="ws" href="#support" aria-label="Workspace 5" style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; color: var(--mute); text-decoration: none">5</a>
+<span style="color: var(--hi); font-weight: 700; margin-left: 12px">unomarchy</span>
+</nav>
+<div class="hide-s" style="color: var(--hi)" id="clock" aria-label="Local time"></div>
+<div style="display: flex; align-items: center; gap: 18px">
+<a class="hide-s" href="#how" style="color: var(--fg); text-decoration: none">How it works</a>
+<a class="hide-s" href="https://github.com/yuanhao/unomarchy" style="color: var(--fg); text-decoration: none">GitHub</a>
+<a href="#support" style="color: var(--amber); text-decoration: none">Buy me a coffee</a>
+</div>
+</header>
+
+<main style="max-width: 1180px; margin: 0 auto; padding: 0 20px">
+
+<section id="top" style="padding: clamp(48px, 9vw, 110px) 0 56px; display: flex; flex-direction: column; gap: 10px">
+<div style="color: var(--green); font-size: 14px; margin-bottom: 14px">~ ❯ what you need to try Omarchy</div>
+<div class="chore" style="font-size: clamp(20px, 3.2vw, 38px); font-weight: 700; animation-delay: 0.5s">a spare laptop</div>
+<div class="chore" style="font-size: clamp(20px, 3.2vw, 38px); font-weight: 700; animation-delay: 1.1s">a USB stick and a wiped disk</div>
+<div class="chore" style="font-size: clamp(20px, 3.2vw, 38px); font-weight: 700; animation-delay: 1.7s">a free afternoon</div>
+<div class="yes" style="font-size: clamp(20px, 3.2vw, 38px); font-weight: 700; color: var(--green)">✓ a browser tab</div>
+<h1 style="margin: 34px 0 0; font-size: clamp(40px, 7vw, 100px); line-height: 0.98; font-weight: 800; color: var(--hi); letter-spacing: -0.04em">Omarchy,<br>in your <span style="color: var(--accent); white-space: nowrap">browser tab.</span></h1>
+<p style="margin: 26px 0 0; max-width: 640px; font-size: clamp(16px, 1.6vw, 20px)">A real Arch Linux machine with Omarchy's desktop, started by opening a page. For fans, and for everyone who was curious but had no machine to give it.</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 22px">
+<a class="btn cta" href="/desktop" style="display: inline-flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 34px; background: var(--accent); color: var(--bg); font-weight: 800; font-size: 18px; text-decoration: none; border-radius: 6px">Start Omarchy <span aria-hidden="true">❯</span></a>
+<span style="color: var(--mute); font-size: 13px">Free. No account. Nothing to install.</span>
+</div>
+<p class="show-s" style="margin: 14px 0 0; font-size: 13px; color: var(--amber)">Made for a computer with a keyboard. On a phone it starts, but it is not comfortable yet.</p>
+</section>
+
+<section aria-label="How long it takes" style="border-top: 1px solid var(--line); padding: clamp(40px, 7vw, 72px) 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 56px">
+<div style="flex: 0 1 auto">
+<div style="color: var(--mute); font-size: 13px">from click to desktop, the first time, about</div>
+<div style="font-size: clamp(72px, 15vw, 210px); font-weight: 800; line-height: 0.9; color: var(--hi); letter-spacing: -0.05em">15<span style="font-size: 0.32em; color: var(--accent); letter-spacing: 0"> seconds</span></div>
+</div>
+<div style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 14px; padding-bottom: 10px">
+<div style="height: 14px; border: 2px solid var(--line); border-radius: 4px; overflow: hidden" aria-hidden="true"><div class="bar5" style="height: 100%; background: var(--accent)"></div></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 13px; color: var(--mute)"><span>the page loads</span><span>Linux boots</span><span>the desktop appears</span><span style="color: var(--green)">a terminal is waiting</span></div>
+<div>This bar takes fifteen seconds to fill. That is the whole install. After the first visit it is about six, because the machine is already in your browser.</div>
+</div>
+</section>
+
+<section aria-label="The desktop" style="display: flex; flex-direction: column; gap: 12px">
+<div style="border: 2px solid var(--accent); border-radius: 6px; overflow: hidden; background: #16161e; box-shadow: 0 30px 80px rgba(0,0,0,0.45)">
+<img src="/home-desktop.jpg" width="1600" height="1000" alt="The unomarchy desktop in a browser: Omarchy's bar on top and a terminal showing fastfetch with Omarchy 4.6, Hyprland, Tokyo Night" style="display: block; width: 100%; height: auto">
+</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; font-size: 13px; color: var(--mute)"><span>Not a video. Not a mock-up. A screenshot of the page.</span><span>The GPU line is the visitor's own graphics card.</span></div>
+</section>
+
+<section id="what" style="padding: clamp(64px, 10vw, 120px) 0 0">
+<div style="color: var(--mute); font-size: 13px; margin-bottom: 6px">workspace 2</div>
+<h2 style="margin: 0 0 32px; font-size: clamp(30px, 5vw, 60px); line-height: 1.05; color: var(--hi); font-weight: 800; letter-spacing: -0.03em">It is not a demo.<br><span style="color: var(--accent)">It is the machine.</span></h2>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px">
+<div class="tile" style="grid-column: span 4; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="color: var(--accent); font-weight: 700">The real thing</div>
+<div style="font-size: 14px; line-height: 1.9; color: var(--hi); overflow-x: auto; white-space: nowrap">
+<div><span style="color: var(--green)">~ ❯</span> sudo pacman -S htop</div>
+<div><span style="color: var(--green)">~ ❯</span> nvim notes.md</div>
+<div><span style="color: var(--green)">~ ❯</span> omarchy-theme-set gruvbox</div>
+<div><span style="color: var(--green)">~ ❯</span> <span class="cur" aria-hidden="true">▊</span></div>
+</div>
+<div>Arch Linux with Omarchy's own programs, menus, themes and keybindings. The terminal is a real shell and pacman installs real packages.</div>
+</div>
+<div class="tile" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<div style="color: var(--accent); font-weight: 700">Fast where it counts</div>
+<div style="font-size: clamp(34px, 4.4vw, 56px); font-weight: 800; color: var(--hi); line-height: 1.1">10 ms</div>
+<div style="font-size: 13px; color: var(--mute)">to open the Omarchy menu</div>
+<div style="font-size: clamp(34px, 4.4vw, 56px); font-weight: 800; color: var(--hi); line-height: 1.1; margin-top: 6px">0.4 s</div>
+<div style="font-size: 13px; color: var(--mute)">to open a terminal</div>
+</div>
+<div class="tile" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<div style="color: var(--accent); font-weight: 700">It remembers you</div>
+<div>Close the tab. Come back later. Your files, settings and installed software are still there, up to 4 GB, kept in this browser.</div>
+</div>
+<div class="tile" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<div style="color: var(--accent); font-weight: 700">Your GPU, not ours</div>
+<div>Programs draw on your own graphics card. Video plays, 3D runs, and a small language model can answer from your GPU.</div>
+</div>
+<div class="tile" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<div style="color: var(--accent); font-weight: 700">A browser inside, yours outside</div>
+<div>Chromium runs in the machine. A heavy site can be handed to your own browser with a right click.</div>
+</div>
+<div class="tile" style="grid-column: span 6; border: 2px solid var(--line); border-radius: 6px; padding: 28px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 40px">
+<div style="flex: 1 1 320px; font-size: clamp(24px, 3.4vw, 40px); font-weight: 800; color: var(--hi); line-height: 1.1; letter-spacing: -0.02em">Yours to break.</div>
+<div style="flex: 2 1 420px">Rewrite a config. Remove something important. Do the thing you would never dare on your real laptop. System › Reset This Machine hands you a clean one.</div>
+</div>
+</div>
+</section>
+
+<section id="machines" style="padding: clamp(64px, 10vw, 120px) 0 0">
+<h2 style="margin: 0 0 12px; font-size: clamp(30px, 5vw, 60px); line-height: 1.05; color: var(--hi); font-weight: 800; letter-spacing: -0.03em">Pick your machine.</h2>
+<p style="margin: 0 0 24px; max-width: 680px">Every link starts a different computer. Same Omarchy, different build.</p>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px">
+<a class="tile" href="/desktop" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Resident</span><span style="font-size: 13px; color: var(--green)">2 GB · kept · online</span><span>The default. It remembers your files and settings between visits.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
+<a class="tile" href="/desktop?keep=0" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Ghost</span><span style="font-size: 13px; color: var(--green)">2 GB · this visit only · online</span><span>Leaves no trace. Close the tab and it never existed.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
+<a class="tile" href="/desktop?keep=0&amp;net=0" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Airgap</span><span style="font-size: 13px; color: var(--green)">2 GB · this visit only · offline</span><span>No internet and nothing stored. For trying things you would rather keep away from your own system.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
+<a class="tile" href="/desktop?mem=4096&amp;cpus=4&amp;vk=1" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Heavy Forge</span><span style="font-size: 13px; color: var(--green)">4 GB · 4 processors · Vulkan</span><span>The big one, for heavy programs and small language models on your own GPU. Experimental.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
+<a class="tile" href="/desktop?mem=1024&amp;gpu=0&amp;wallpaper=0&amp;idle=0&amp;warm=0" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Silent Pocket Pencil</span><span style="font-size: 13px; color: var(--green)">1 GB · no GPU · quiet</span><span>The lightest build, for an old laptop or a browser that is already full of tabs.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
+<a class="tile" href="/options.html" style="grid-column: span 2; border: 2px dashed var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--accent); line-height: 1.15">Build your own</span><span style="font-size: 13px; color: var(--green)">144 named machines</span><span>Pick the memory, the graphics, what is kept and more. It gets a name and a link you can share.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Open the builder ❯</span></a>
+</div>
+</section>
+
+<section id="themes" style="padding: clamp(64px, 10vw, 120px) 0 0">
+<h2 style="margin: 0 0 12px; font-size: clamp(30px, 5vw, 60px); line-height: 1.05; color: var(--hi); font-weight: 800; letter-spacing: -0.03em">One menu changes everything.</h2>
+<p style="margin: 0 0 24px; max-width: 680px">In Omarchy, a theme repaints the whole desktop at once. Try it on this page, then try it on the real thing.</p>
+<div id="themes" style="display: flex; flex-wrap: wrap; gap: 10px"></div>
+</section>
+
+<section id="keys" style="padding: clamp(64px, 10vw, 120px) 0 0">
+<div style="color: var(--mute); font-size: 13px; margin-bottom: 6px">workspace 3</div>
+<h2 style="margin: 0 0 32px; font-size: clamp(30px, 5vw, 60px); line-height: 1.05; color: var(--hi); font-weight: 800; letter-spacing: -0.03em">Hands on the keyboard.</h2>
+<div style="display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 16px 0; border-top: 1px solid var(--line)"><div style="flex: 0 0 300px; display: flex; flex-wrap: wrap; gap: 6px"><kbd style="font: inherit; font-weight: 700; color: var(--hi); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 6px; padding: 4px 10px">SUPER</kbd><kbd style="font: inherit; font-weight: 700; color: var(--hi); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 6px; padding: 4px 10px">SPACE</kbd></div><div style="flex: 1 1 240px; font-size: 17px">The Omarchy menu: apps, themes, setup, install, system</div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 16px 0; border-top: 1px solid var(--line)"><div style="flex: 0 0 300px; display: flex; flex-wrap: wrap; gap: 6px"><kbd style="font: inherit; font-weight: 700; color: var(--hi); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 6px; padding: 4px 10px">SUPER</kbd><kbd style="font: inherit; font-weight: 700; color: var(--hi); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 6px; padding: 4px 10px">RETURN</kbd></div><div style="flex: 1 1 240px; font-size: 17px">A terminal</div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 16px 0; border-top: 1px solid var(--line)"><div style="flex: 0 0 300px; display: flex; flex-wrap: wrap; gap: 6px"><kbd style="font: inherit; font-weight: 700; color: var(--hi); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 6px; padding: 4px 10px">SUPER</kbd><kbd style="font: inherit; font-weight: 700; color: var(--hi); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 6px; padding: 4px 10px">SHIFT</kbd><kbd style="font: inherit; font-weight: 700; color: var(--hi); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 6px; padding: 4px 10px">RETURN</kbd></div><div style="flex: 1 1 240px; font-size: 17px">The browser</div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 16px 0; border-top: 1px solid var(--line)"><div style="flex: 0 0 300px; display: flex; flex-wrap: wrap; gap: 6px"><kbd style="font: inherit; font-weight: 700; color: var(--hi); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 6px; padding: 4px 10px">SUPER</kbd><kbd style="font: inherit; font-weight: 700; color: var(--hi); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 6px; padding: 4px 10px">W</kbd></div><div style="flex: 1 1 240px; font-size: 17px">Close the window</div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 16px 0; border-top: 1px solid var(--line)"><div style="flex: 0 0 300px; display: flex; flex-wrap: wrap; gap: 6px"><kbd style="font: inherit; font-weight: 700; color: var(--hi); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 6px; padding: 4px 10px">SUPER</kbd><kbd style="font: inherit; font-weight: 700; color: var(--hi); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 6px; padding: 4px 10px">1 … 5</kbd></div><div style="flex: 1 1 240px; font-size: 17px">Switch workspace</div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)"><div style="flex: 0 0 300px; display: flex; flex-wrap: wrap; gap: 6px"><kbd style="font: inherit; font-weight: 700; color: var(--hi); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 6px; padding: 4px 10px">SUPER</kbd><kbd style="font: inherit; font-weight: 700; color: var(--hi); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 6px; padding: 4px 10px">K</kbd></div><div style="flex: 1 1 240px; font-size: 17px">Every keybinding, searchable</div></div>
+</div>
+<p style="margin: 14px 0 0; font-size: 13px; color: var(--mute)">Here SUPER is the Alt key, because browsers keep Windows-key shortcuts for themselves.</p>
+<p style="margin: 10px 0 0; font-size: 13px"><span style="color: var(--amber); font-weight: 700">On a Mac:</span> SUPER is the Option key.</p>
+</section>
+
+<section id="how" style="padding: clamp(64px, 10vw, 120px) 0 0">
+<div style="color: var(--mute); font-size: 13px; margin-bottom: 6px">workspace 4</div>
+<h2 style="margin: 0 0 32px; font-size: clamp(30px, 5vw, 60px); line-height: 1.05; color: var(--hi); font-weight: 800; letter-spacing: -0.03em">How it works</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 64px; font-weight: 800; line-height: 1; color: var(--line)" aria-hidden="true">01</div><div style="color: var(--hi); font-weight: 700; font-size: 18px">Linux runs in the page</div><div><a href="https://unkernel.dev/">unkernel</a> runs a real Linux kernel in WebAssembly, inside your tab.</div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 64px; font-weight: 800; line-height: 1; color: var(--line)" aria-hidden="true">02</div><div style="color: var(--hi); font-weight: 700; font-size: 18px">The page draws Omarchy's shell</div><div>The bar, menu, launcher and window tiling are drawn by the page from Omarchy's own definitions. That is why they are instant.</div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 64px; font-weight: 800; line-height: 1; color: var(--line)" aria-hidden="true">03</div><div style="color: var(--hi); font-weight: 700; font-size: 18px">Programs are the real ones</div><div>Everything in a window is the unmodified program from Arch, drawing through your graphics card.</div></div>
+</div>
+<p style="margin: 28px 0 0; font-size: 13px; color: var(--mute)">Want more memory, no internet, or a machine that leaves no trace? <a href="/options.html">Build your own machine</a>: pick the parts, get a name like <span style="color: var(--green)">Heavy Forge</span> or <span style="color: var(--green)">Ghost</span>, and a link that starts it.</p>
+</section>
+
+<section id="privacy" style="padding: clamp(64px, 10vw, 120px) 0 0">
+<h2 style="margin: 0; font-size: clamp(34px, 7vw, 96px); line-height: 1; color: var(--hi); font-weight: 800; letter-spacing: -0.04em">It runs on your computer.<br><span style="color: var(--green)">Not ours.</span></h2>
+<div style="display: flex; flex-wrap: wrap; gap: 14px 48px; margin-top: 28px">
+<div style="flex: 1 1 380px; font-size: 17px">The machine lives in this tab. Your files and settings are stored in your browser and are never uploaded. There is no account to make.</div>
+<div style="flex: 1 1 380px; font-size: 13px; color: var(--mute)">Two things do reach a server. We count simple usage (visits and starts) with PostHog. And when the machine goes online, its traffic passes through our relay to reach the internet.</div>
+</div>
+</section>
+
+<section id="support" style="padding: clamp(64px, 10vw, 120px) 0 0">
+<div style="color: var(--mute); font-size: 13px; margin-bottom: 6px">workspace 5</div>
+<div style="border: 2px solid var(--line); border-radius: 6px; background: var(--panel); padding: 32px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 22px">
+<div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 26px; color: var(--hi); font-weight: 700">Support the project</h2>
+<p style="margin: 0">If you enjoy it, a coffee supports its development.</p>
+</div>
+<span style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 22px; border: 2px dashed var(--line); border-radius: 6px; color: var(--mute)">Coffee link coming soon</span>
+</div>
+</section>
+
+<section aria-label="Start" style="padding: clamp(72px, 12vw, 150px) 0 0; display: flex; flex-direction: column; align-items: flex-start; gap: 26px">
+<div style="font-size: clamp(28px, 6.4vw, 88px); font-weight: 800; line-height: 1; color: var(--hi); letter-spacing: -0.04em"><span style="color: var(--green)">~ ❯</span> omarchy<span class="cur" style="color: var(--accent)" aria-hidden="true">▊</span></div>
+<p style="margin: 0; font-size: 17px">The spare laptop can stay in the drawer.</p>
+<a class="btn cta" href="/desktop" style="display: inline-flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 34px; background: var(--accent); color: var(--bg); font-weight: 800; font-size: 18px; text-decoration: none; border-radius: 6px">Start Omarchy <span aria-hidden="true">❯</span></a>
+</section>
+
+</main>
+
+<footer style="margin-top: clamp(64px, 10vw, 110px); border-top: 1px solid var(--line); padding: 26px 20px 40px">
+<div style="max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 40px; font-size: 13px; color: var(--mute)">
+<div style="flex: 1 1 520px">Built on <a href="https://unkernel.dev/">unkernel</a>, which runs Linux in the browser. Thank you to its authors: unomarchy would not exist without it.<br><br>Open source, made by <a href="https://x.com/yuanhao">@yuanhao</a>. unomarchy is an independent project. It is not affiliated with or endorsed by Omarchy or its authors. Omarchy and Arch Linux belong to their owners; the desktop runs their software under its own licences.</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 20px"><a href="https://github.com/yuanhao/unomarchy">GitHub</a><a href="https://x.com/yuanhao">X</a><a href="https://omarchy.org">omarchy.org</a><a href="/options.html">Start options</a><a href="/about.html">Licences</a></div>
+</div>
+</footer>
+
+</div>
+
+<script type="module">
+import { track } from "/track.mjs";
+track("$pageview");
+for (const a of document.querySelectorAll('a[href^="/desktop"]')) a.addEventListener("click", () => track("start_click", { machine: a.getAttribute("href").replace("/desktop", "") || "default" }));
+const page = document.getElementById("page"), ids = ["top", "what", "keys", "how", "support"], ws = [...document.querySelectorAll(".ws")];
+const onScroll = () => { let at = 0; ids.forEach((id, i) => { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= 140) at = i; }); ws.forEach((w, i) => w.classList.toggle("on", i === at)); };
+addEventListener("scroll", onScroll, { passive: true }); onScroll();
+const clock = () => { const d = new Date(); document.getElementById("clock").textContent = d.toLocaleDateString("en-US", { weekday: "long" }) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+clock(); setInterval(clock, 15000);
+const names = ["--bg", "--panel", "--line", "--fg", "--hi", "--mute", "--accent", "--green", "--amber", "--red"];
+const palettes = [
+{ id: 'tokyo', name: 'Tokyo Night', v: ['#1a1b26', '#1f2335', '#2f3449', '#a9b1d6', '#c0caf5', '#8b90b0', '#7aa2f7', '#9ece6a', '#e0af68', '#f7768e'] },
+{ id: 'catppuccin', name: 'Catppuccin', v: ['#1e1e2e', '#28283d', '#3a3b52', '#bac2de', '#cdd6f4', '#9399b2', '#89b4fa', '#a6e3a1', '#f9e2af', '#f38ba8'] },
+{ id: 'gruvbox', name: 'Gruvbox', v: ['#282828', '#32302f', '#4a4541', '#d5c4a1', '#ebdbb2', '#a89984', '#fabd2f', '#b8bb26', '#fe8019', '#fb4934'] },
+{ id: 'nord', name: 'Nord', v: ['#2e3440', '#3b4252', '#4c566a', '#d8dee9', '#eceff4', '#a9b3c5', '#88c0d0', '#a3be8c', '#ebcb8b', '#d08770'] },
+{ id: 'everforest', name: 'Everforest', v: ['#2d353b', '#343f44', '#4a555b', '#d3c6aa', '#e2d8bd', '#a3aea5', '#a7c080', '#83c092', '#dbbc7f', '#e67e80'] },
+{ id: 'kanagawa', name: 'Kanagawa', v: ['#1f1f28', '#2a2a37', '#3a3a4c', '#c8c093', '#dcd7ba', '#9a91b0', '#7e9cd8', '#98bb6c', '#e6c384', '#e46876'] },
+{ id: 'latte', name: 'Catppuccin Latte', v: ['#eff1f5', '#e6e9ef', '#bcc0cc', '#4c4f69', '#2f3146', '#5f6278', '#1e66f5', '#2c7d1c', '#9a5a00', '#d20f39'] }
+];
+const box = document.getElementById("themes");
+for (const p of palettes) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.setAttribute("aria-pressed", String(p.id === "tokyo")); b.append(document.createElement("i"), p.name);
+  b.onclick = () => { names.forEach((n, i) => page.style.setProperty(n, p.v[i])); document.body.style.background = p.v[0]; for (const o of box.children) o.setAttribute("aria-pressed", String(o === b)); };
+  box.append(b);
+}
+</script>
+</body>
+</html>

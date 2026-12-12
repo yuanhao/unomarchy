@@ -18,7 +18,7 @@
 <script>
   // This page is not cross-origin isolated (the check is another site's frame); the desktop's page is.
   const msg = (t) => (document.getElementById("msg").textContent = t);
-  const back = new URLSearchParams(location.search).get("to") === "hyprland" ? "/index.html" : "/";   // the page that sent the visitor here
+  const back = new URLSearchParams(location.search).get("to") === "hyprland" ? "/index.html" : "/desktop";   // the page that sent the visitor here
   async function pass(token) {
     const r = await fetch("/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) });
     if (r.ok) return location.replace(back);

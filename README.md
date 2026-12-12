@@ -175,6 +175,13 @@ JSON such as `{"MAX_MB_PER_HOUR":"500"}`.
 
 See `docs/measurements.md`. They are dated and say how they were taken.
 
+## The homepage and usage counts
+
+`home.html` is the homepage (`/`); the machine is at `/desktop` (`fast.html`), and `/?mem=…` redirects there.
+The homepage uses one self-hosted font (JetBrains Mono, OFL) and no third-party files. `track.mjs` sends
+PostHog a page view, a desktop start with the options in its address, and how long the start took: a
+random id per browser, no cookie, nothing typed. Off on localhost and with `?track=0`.
+
 ## Start options
 
 The fast page reads 20 options from the address (`?mem=4096&keep=0&super=meta`): memory, processors,

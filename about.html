@@ -11,7 +11,7 @@
   table { border-collapse: collapse; width: 100%; } td { padding: 4px 16px 4px 0; vertical-align: top; } td:first-child { color: #c0caf5; white-space: nowrap; }
 </style>
 <h1>unomarchy</h1>
-<p class="dim">Omarchy in a browser tab. Unofficial. <a href="/">Back to the desktop</a> · <a href="/index.html">The version that runs Hyprland itself</a></p>
+<p class="dim">Omarchy in a browser tab. Unofficial. <a href="/">Home</a> · <a href="/desktop">The desktop</a> · <a href="/options.html">Start options</a> · <a href="/index.html">The version that runs Hyprland itself</a></p>
 
 <h2>What this is</h2>
 <p>A Linux machine that runs inside this browser tab, started into <a href="https://omarchy.org" rel="noopener">Omarchy</a>: the Hyprland window manager with Omarchy's own shell, key bindings, themes, menus and scripts. Nothing is installed on your computer, and closing the tab ends it.</p>
@@ -27,10 +27,11 @@
 <h2>Your data</h2>
 <ul>
   <li>The machine runs on your computer, in this tab. What you type in it is not sent to this site.</li>
-  <li>By default nothing is kept: each visit starts clean. If you turn on “Keep this machine”, its disk is stored in this browser's own storage and nowhere else, and “Wipe and restart” deletes it.</li>
+  <li>The machine's disk (your files, settings and installed software, up to 4 GB) is kept in this browser's own storage and nowhere else. System › Reset This Machine deletes it, and <code>?keep=0</code> starts a machine that stores nothing. On the version that runs Hyprland itself nothing is kept unless you turn on “Keep this machine”.</li>
   <li>When the desktop uses the internet, its connections pass through this site's relay, which opens them on your behalf. The relay sees which hosts are contacted and how much data flows, as any network does; encrypted traffic (https) stays encrypted. It keeps counts to enforce limits and keeps no record of contents.</li>
   <li>AI agents are set up inside the desktop, by you. Any key you enter stays in the machine in this tab.</li>
-  <li>A one-time check that you are a person (Cloudflare Turnstile) guards the relay. No account, no analytics.</li>
+  <li>A one-time check that you are a person (Cloudflare Turnstile) guards the relay. No account.</li>
+  <li>We count usage with PostHog: a page view, a desktop start with the options in its address, and how long the start took. Each browser gets a random id, kept in this browser. Nothing you type, no clicks, no recording, no cookie. <code>?track=0</code> turns it off for a visit.</li>
 </ul>
 
 <h2>Limits of the internet from inside</h2>

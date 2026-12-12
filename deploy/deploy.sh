@@ -11,7 +11,7 @@ W="npx --yes wrangler"
 
 # The page: only what a visitor's browser needs.
 rm -rf public; mkdir -p public/vendor/unkernel
-cp $ROOT/index.html $ROOT/about.html $ROOT/options.html $ROOT/check.html $ROOT/app.mjs $ROOT/sw.js $ROOT/guest-start.sh public/
+cp $ROOT/index.html $ROOT/home.html $ROOT/home-desktop.jpg $ROOT/jetbrains-mono-latin.woff2 $ROOT/track.mjs $ROOT/about.html $ROOT/options.html $ROOT/check.html $ROOT/app.mjs $ROOT/sw.js $ROOT/guest-start.sh public/
 cp -R $ROOT/node_modules/unkernel/dist/. public/vendor/unkernel/
 rm -f public/vendor/unkernel/cli.* public/vendor/unkernel/node.* public/vendor/unkernel/*.d.mts
 # The page-drawn shell (fast.html) and the Wayland compositor it places windows with (wland, its client part).
