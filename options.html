@@ -11,12 +11,42 @@
   .scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; min-width: 560px; }
   th { text-align: left; color: #8b90b0; font-weight: 400; padding: 4px 16px 6px 0; border-bottom: 1px solid #2f3449; }
   td { padding: 7px 16px 7px 0; vertical-align: top; border-bottom: 1px solid #24283b; } td:first-child { color: #c0caf5; white-space: nowrap; } td:nth-child(2) { white-space: nowrap; }
+  .cfg { border: 2px solid #2f3449; border-radius: 6px; padding: 20px; margin: 22px 0 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px 20px; }
+  label { display: flex; flex-direction: column; gap: 4px; color: #8b90b0; font-size: 12px; } label.ck { flex-direction: row; align-items: center; gap: 10px; color: #a9b1d6; font-size: 14px; min-height: 44px; }
+  select { font: inherit; min-height: 44px; background: #1f2335; color: #c0caf5; border: 2px solid #2f3449; border-radius: 6px; padding: 0 10px; } input[type=checkbox] { flex: none; width: 20px; height: 20px; accent-color: #7aa2f7; }
+  select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid #7aa2f7; outline-offset: 2px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; } button { font: inherit; min-height: 44px; padding: 0 14px; background: transparent; color: #a9b1d6; border: 2px solid #2f3449; border-radius: 6px; cursor: pointer; } button:hover { border-color: #7aa2f7; color: #c0caf5; }
+  .out { margin-top: 20px; padding-top: 18px; border-top: 1px solid #2f3449; } #name { font-size: clamp(26px, 6vw, 44px); font-weight: 800; color: #c0caf5; line-height: 1.1; letter-spacing: -0.02em; } #why { margin: 6px 0 14px; }
+  #link { display: block; word-break: break-all; color: #9ece6a; margin: 0 0 14px; } .go { display: inline-flex; align-items: center; min-height: 52px; padding: 0 26px; background: #7aa2f7; color: #1a1b26; font-weight: 700; text-decoration: none; border-radius: 6px; margin-right: 8px; } .go:hover { background: #c0caf5; }
 </style>
 <h1>Start options</h1>
-<p class="dim">20 things you can set in the address when you start the desktop. <a href="/">Back to the desktop</a> · <a href="/about.html">What is inside</a></p>
+<p class="dim">Build a machine and get a link to start it, or read the 20 things you can set in the address. <a href="/">Back to the desktop</a> · <a href="/about.html">What is inside</a></p>
 
 <p>Add them after a <code>?</code>, joined with <code>&amp;</code>. They apply to that start of the machine, so change the address and reload. Example, a machine with 4 GB of memory, kept nowhere, with Cmd/Win as SUPER:</p>
 <p><a href="/?mem=4096&amp;keep=0&amp;super=meta"><code>/?mem=4096&amp;keep=0&amp;super=meta</code></a></p>
+
+<h2>Build your machine</h2>
+<div class="cfg">
+<div class="presets" id="presets" aria-label="Ready-made machines"></div>
+<div class="grid">
+<label>Memory<select id="mem"><option value="1024">1 GB</option><option value="2048" selected>2 GB</option><option value="3072">3 GB</option><option value="4096">4 GB</option></select></label>
+<label>Processors<select id="cpus"><option value="" selected>Automatic (up to 4)</option><option value="1">1</option><option value="2">2</option><option value="4">4</option></select></label>
+<label>Graphics<select id="gpu"><option value="" selected>Your graphics card</option><option value="0">Software only</option><option value="vk">Your card, with Vulkan (experimental)</option></select></label>
+<label>What is kept<select id="keep"><option value="" selected>Kept in this browser</option><option value="0">This visit only</option><option value="wipe">Start over: delete the stored machine</option></select></label>
+<label>Internet<select id="net"><option value="" selected>Online</option><option value="0">Offline</option></select></label>
+<label>SUPER key<select id="super"><option value="" selected>Alt / Option</option><option value="meta">Windows / Command</option></select></label>
+<label>Text size<select id="text"><option value="12">12 (Omarchy's own)</option><option value="14" selected>14</option><option value="16">16</option><option value="18">18</option></select></label>
+<label class="ck"><input type="checkbox" id="app"> Open a terminal at start</label>
+<label class="ck"><input type="checkbox" id="quiet"> Quiet: no wallpaper, no screensaver, no browser warm-up</label>
+</div>
+<div class="out" aria-live="polite">
+<div id="name"></div>
+<p id="why" class="dim"></p>
+<code id="link"></code>
+<a class="go" id="go" href="/">Start</a><button type="button" id="copy">Copy link</button>
+</div>
+</div>
 
 <h2>The machine</h2>
 <div class="scroll"><table>
@@ -69,3 +99,49 @@
 </table></div>
 
 <p class="dim">The text size is remembered by this browser once you change it in the desktop, and the SUPER key and whether the machine is kept are remembered once set with the settings button of the other page; an option in the address wins for that visit. These options belong to this page. The version that runs Hyprland itself (<a href="/index.html">/index.html</a>) has its own settings button.</p>
+
+<script>
+const $ = (id) => document.getElementById(id), ids = ["mem", "cpus", "gpu", "keep", "net", "super", "text"];
+const presets = [{}, { keep: "0" }, { keep: "0", net: "0" }, { mem: "4096", cpus: "4", gpu: "vk" }, { mem: "1024", gpu: "0", quiet: true }, { keep: "wipe" }];
+function query() {
+  const p = [], v = (id) => $(id).value;
+  if (v("mem") !== "2048") p.push("mem=" + v("mem"));
+  if (v("cpus")) p.push("cpus=" + v("cpus"));
+  if (v("gpu") === "0") p.push("gpu=0"); if (v("gpu") === "vk") p.push("vk=1");
+  if (v("keep") === "0") p.push("keep=0"); if (v("keep") === "wipe") p.push("wipe=1");
+  if (v("net") === "0") p.push("net=0");
+  if (v("super")) p.push("super=meta");
+  if (v("text") !== "14") p.push("text=" + v("text"));
+  if ($("app").checked) p.push("app=foot");
+  if ($("quiet").checked) p.push("wallpaper=0", "idle=0", "warm=0");
+  return p.length ? "?" + p.join("&") : "";
+}
+// The name: Silent (quiet), then size, then character (kept, online), then craft (graphics). Each combination of those has its own.
+function naming() {
+  const v = (id) => $(id).value, mem = +v("mem"), off = v("net") === "0", once = v("keep") === "0", wipe = v("keep") === "wipe";
+  const size = mem <= 1024 ? "Pocket" : mem === 2048 ? (v("cpus") === "1" ? "Slow" : "Daily") : mem === 3072 ? "Roomy" : "Heavy";
+  const who = wipe ? (off ? "Castaway" : "Newcomer") : once ? (off ? "Airgap" : "Ghost") : off ? "Hermit" : "Resident";
+  const craft = v("gpu") === "vk" ? "Forge" : v("gpu") === "0" ? "Pencil" : "", quiet = $("quiet").checked ? "Silent" : "";
+  const why = [
+    mem <= 1024 ? "Light enough for an old laptop." : mem >= 4096 ? "Room for the heavy programs." : mem === 3072 ? "A little more room than usual." : "The usual size.",
+    wipe ? "Deletes the stored machine and starts a clean one." : once ? "Leaves no trace: nothing is stored when you close the tab." : "Remembers your files and settings in this browser.",
+    off ? "Cut off from the internet." : "",
+    v("gpu") === "vk" ? "Vulkan on, for local language models." : v("gpu") === "0" ? "Draws without your graphics card." : "",
+    $("quiet").checked ? "No wallpaper, no screensaver, no background browser." : "",
+  ].filter(Boolean).join(" ");
+  return { name: [quiet, size, who === "Resident" && craft ? "" : who, craft].filter(Boolean).join(" "), why };
+}
+function render() {
+  const url = location.origin + "/" + query(), n = naming();
+  $("name").textContent = n.name; $("why").textContent = n.why; $("link").textContent = url; $("go").href = url; $("go").textContent = "Start " + n.name; $("copy").textContent = "Copy link";
+}
+function apply(set) {
+  for (const id of ids) $(id).value = set[id] ?? ({ mem: "2048", text: "14" }[id] || "");
+  $("app").checked = !!set.app; $("quiet").checked = !!set.quiet; render();
+}
+for (const set of presets) { apply(set); const b = document.createElement("button"); b.type = "button"; b.textContent = naming().name; b.onclick = () => apply(set); $("presets").append(b); }
+apply({});
+for (const id of [...ids, "app", "quiet"]) $(id).addEventListener("change", render);
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText($("link").textContent); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Select the link above to copy"; } };
+render();
+</script>
