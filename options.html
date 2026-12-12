@@ -116,10 +116,10 @@ function query() {
   if ($("quiet").checked) p.push("wallpaper=0", "idle=0", "warm=0");
   return p.length ? "?" + p.join("&") : "";
 }
-// The name: Silent (quiet), then size, then character (kept, online), then craft (graphics). Each combination of those has its own.
+// The name: Silent (quiet), then size (none for the usual 2 GB), then character (kept, online), then craft (graphics). Each combination of those has its own.
 function naming() {
   const v = (id) => $(id).value, mem = +v("mem"), off = v("net") === "0", once = v("keep") === "0", wipe = v("keep") === "wipe";
-  const size = mem <= 1024 ? "Pocket" : mem === 2048 ? (v("cpus") === "1" ? "Slow" : "Daily") : mem === 3072 ? "Roomy" : "Heavy";
+  const size = mem <= 1024 ? "Pocket" : mem === 2048 ? "" : mem === 3072 ? "Roomy" : "Heavy";
   const who = wipe ? (off ? "Castaway" : "Newcomer") : once ? (off ? "Airgap" : "Ghost") : off ? "Hermit" : "Resident";
   const craft = v("gpu") === "vk" ? "Forge" : v("gpu") === "0" ? "Pencil" : "", quiet = $("quiet").checked ? "Silent" : "";
   const why = [
