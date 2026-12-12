@@ -32,6 +32,7 @@ window.lastStop = trail.stop;
 // A phone or tablet: its browser ends a tab that takes too much memory and loads it again (seen on iOS as "it keeps restarting"), so
 // the machine gets 1 GB there unless ?mem says otherwise; and typing comes from an on-screen keyboard (softKeys, below).
 const PHONE = /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 // The on-screen keyboard. wland keeps a hidden editable element and shows the keyboard only for an app that asks through Wayland's
 // text-input protocol; a terminal does not, so a touch on a window asks for it here. An on-screen keyboard also sends keys without a
 // physical key's code (iOS: an empty code; Android: no key at all, only the text), which wland cannot map: each character becomes
@@ -317,7 +318,9 @@ async function main() {
     if (q.get("wipe") === "1" || store.get("wipe", "0") === "1") { try { await (await navigator.storage.getDirectory()).removeEntry("kwdisk", { recursive: true }); } catch (e) { if (e?.name !== "NotFoundError") console.warn("wipe", e); } store.set("wipe", "0"); }
     slow = setTimeout(() => rescue("This is taking longer than it should."), +(q.get("slow") || 75) * 1000);
     const boot = (disk) => createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
-      ...(q.get("gpu") !== "0" ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}), ...(q.get("vk") === "1" ? { vk: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
+      // On an iPhone or iPad the tab was ended and loaded again, over and over, with the GPU on (also with a 768 MB machine) and not with
+      // ?gpu=0 (the creator's phone, 2026-12-12; which part of the GPU path is too much there is not known). Off there unless ?gpu=1.
+      ...((q.get("gpu") ? q.get("gpu") !== "0" : !IOS) ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}), ...(q.get("vk") === "1" ? { vk: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
       commands: { "shell-page": (c) => called("shell", c.args, shellCall(c.args)), "hypr-page": (c) => called("hypr", c.args, hyprCall(c.args)),
         // An add-on the image lacks, fetched on first use and unpacked over / (tools/make-addon.sh NAME; the guest's ffmpeg stand-in asks).
         "addon-page": async (c) => { const name = c.args[0]; if (!["ffmpeg", "capture", "mise"].includes(name)) return 1; try { const parts = [];
