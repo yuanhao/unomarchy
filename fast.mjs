@@ -18,6 +18,17 @@ const store = { get: (k, d) => { try { return localStorage.getItem("unomarchy." 
 const keep = q.has("keep") ? q.get("keep") === "1" : store.get("keep", "1") === "1"; let kept = keep, keptWhy = "", slow = 0;
 let textPx = Math.min(20, Math.max(9, +(q.get("text") || store.get("text", "14")) || 14));   // Omarchy's own text size (its default is 12)
 const metaSuper = (q.get("super") || store.get("super", "alt")) === "meta";                     // which key is SUPER: Alt/Option (default) or Meta/Cmd
+// Where the last visit stopped. A browser that ends a tab (too much memory, a crashed GPU process) loads the page again without a
+// word, and from outside that looks like "it keeps restarting". The page writes down how far it got and how long it ran; a visit that
+// did not end by the visitor leaving is reported at the next start (on the start screen, in a note once the desktop is up, and
+// in window.lastStop), so that the place it dies can be read off a phone.
+const trail = (() => { let prev = null; try { prev = JSON.parse(store.get("trail", "null")); } catch {} const began = Date.now(), stop = prev && !prev.left ? { ...prev, n: (prev.n || 0) + 1 } : null; let stage = "page loaded", left = false;
+  const put = () => { if (!left) store.set("trail", JSON.stringify({ stage, ran: Math.round((Date.now() - began) / 1000), n: stop ? stop.n : 0, left: false, wins: document.querySelectorAll("#desktop canvas").length, hidden: document.hidden })); };
+  put(); setInterval(put, 2000); addEventListener("pagehide", () => { left = true; store.set("trail", JSON.stringify({ left: true })); });
+  const text = stop ? `Last visit stopped by itself: ${stop.ran} s in, at "${stop.stage}"${stop.wins ? ", " + stop.wins + " windows open" : ""}${stop.hidden ? ", tab in the background" : ""} (${stop.n} in a row).` : "";
+  if (text) { const b = document.getElementById("boot"); if (b) b.textContent += "\n" + text; }
+  return { at: (st) => { stage = st; put(); }, stop, text }; })();
+window.lastStop = trail.stop;
 // A phone or tablet: its browser ends a tab that takes too much memory and loads it again (seen on iOS as "it keeps restarting"), so
 // the machine gets 1 GB there unless ?mem says otherwise; and typing comes from an on-screen keyboard (softKeys, below).
 const PHONE = /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
@@ -331,7 +342,7 @@ async function main() {
     const wasFull = keep && store.get("full", "0") === "1"; if (wasFull) { store.set("full", "0"); kept = false; keptWhy = "This browser's storage was full last time, so this visit is not kept. Free disk space on your computer and reload, or use System > Reset This Machine."; }
     try { vm = await boot(keep && !wasFull); } catch (e) { if (!keep) throw e; console.warn("stored disk:", e); kept = false; keptWhy = /InUse|in use|held/i.test(e?.name + " " + e?.message) ? "Open in another tab, so this visit's changes are not kept." : "This browser gave no storage, so this visit's changes are not kept."; vm = await boot(false); }
   } catch (e) { return fail("The machine did not start", String(e?.message || e)); }
-  window.vm = vm; mark.boot = Math.round(performance.now() - t0); $("boot").textContent = "Starting Omarchy…";
+  window.vm = vm; mark.boot = Math.round(performance.now() - t0); $("boot").textContent = "Starting Omarchy…" + (trail.text ? "\n" + trail.text : ""); trail.at("linux up, starting the desktop");
   const dec = new TextDecoder(), str = (x) => (typeof x === "string" ? x : dec.decode(x));
   const ENV = ". ~/.desktop-env 2>/dev/null; ";
   // The stored disk brings back every change to the machine, the home folder's too. The page needs root at each start, so the
@@ -794,6 +805,7 @@ echo done`;
   addEventListener("keyup", (e) => { if (grid.opened || picker.opened || bt.opened || list.opened) e.stopImmediatePropagation(); if (menu.opened) { e.stopImmediatePropagation(); menu.keyup(e); } }, true);
 
   try { await started; } catch (e) { return fail("Omarchy did not start", String(e?.message || e)); }
+  trail.at("desktop ready"); if (trail.text) setTimeout(() => window.notify9?.({ id: "last-stop", summary: "The last visit stopped by itself", body: trail.text.replace(/^[^:]*: /, "") + " If this keeps happening, this is what to report.", urgency: 1, timeout: 0 }), 1500);
   clearTimeout(slow); mark.ready = window.readyMs = Math.round(performance.now() - t0); document.body.classList.add("ready"); clearInterval(arriving);
   setTimeout(moreFonts, 400);
   $("st").textContent = `ready in ${(mark.ready / 1000).toFixed(1)} s`; setTimeout(() => ($("st").textContent = ""), 8000);
