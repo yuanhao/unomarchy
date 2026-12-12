@@ -16,8 +16,8 @@ the easiest to take.
 Needs Node 22+, Docker (to build the image) and a Chromium-based browser, Firefox or Safari with JSPI.
 
     npm install
-    bash fetch-omarchy.sh
-    docker run --rm --privileged --platform linux/arm64 -v $PWD:/w debian:trixie bash /w/build-arch.sh
+    bash image/fetch-omarchy.sh
+    docker run --rm --privileged --platform linux/arm64 -v $PWD:/w debian:trixie bash /w/image/build-arch.sh
     node tools/make-pack.mjs
     node serve.mjs            # http://localhost:8790
 
@@ -31,7 +31,7 @@ what. `docs/fast-page.md` describes every feature of the machine's page.
     node test/desktop.test.mjs           # the Hyprland page end to end (about 4 minutes)
     node test/return.test.mjs            # return visits
 
-Run `test/fast.test.mjs` before sending a change to anything named `fast*` or `guest-fast.sh`, and add a
+Run `test/fast.test.mjs` before sending a change to anything in `site/` named `fast*` or `guest-fast.sh`, and add a
 check to it for what you changed.
 
 ## What a good change looks like

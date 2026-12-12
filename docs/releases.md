@@ -2,7 +2,7 @@
 
 A release is a tag on `main`, a GitHub Release with its notes, and a deploy of exactly that commit.
 Between releases the live site may run ahead of the last tag; the version it shows is the one in
-`version.mjs`.
+`site/version.mjs`.
 
 ## The number
 
@@ -12,7 +12,7 @@ One version for the whole project, `0.x.y`:
 - **y** goes up when a release only fixes things.
 - **1.0.0** is a decision, not a count: the day the project is called finished enough to stand behind.
 
-The number is written in `version.mjs`. `package.json` and the top entry of `CHANGELOG.md` must say
+The number is written in `site/version.mjs`. `package.json` and the top entry of `CHANGELOG.md` must say
 the same, and `scripts/release.sh` refuses to go on when they do not.
 
 ## The image
@@ -24,12 +24,12 @@ browser keeps only its home folder across a new image.
 
 ## Where the version shows
 
-The homepage's footer, the top of the licences page (`about.html`), every usage count (`version`),
+The homepage's footer, the top of the licences page (`site/about.html`), every usage count (`version`),
 and the issue templates ask for it.
 
 ## Making one
 
-1. On a branch: raise the number in `version.mjs` and `package.json` (`npm version --no-git-tag-version 0.2.0`
+1. On a branch: raise the number in `site/version.mjs` and `package.json` (`npm version --no-git-tag-version 0.2.0`
    does the second), and add the entry at the top of `CHANGELOG.md` as `## v0.2.0 · 2026-12-30`
    with **New**, **Fixed** and **Image** as they apply. Open a pull request and merge it.
 2. On `main`, up to date:

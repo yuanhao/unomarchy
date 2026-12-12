@@ -12,15 +12,15 @@ IMAGE_FILE="${IMAGE_FILE:-arch.erofs}"
 stop() { echo "release: $*" >&2; exit 1; }
 ok() { echo "  ok  $*"; }
 
-V=$(sed -n 's/^export const VERSION = "\(.*\)";$/\1/p' version.mjs)
-[[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "version.mjs holds no version like 0.1.0"
+V=$(sed -n 's/^export const VERSION = "\(.*\)";$/\1/p' site/version.mjs)
+[[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "site/version.mjs holds no version like 0.1.0"
 echo "unomarchy v$V"
 
 P=$(node -p 'require("./package.json").version')
-[ "$P" = "$V" ] || stop "package.json says $P, version.mjs says $V"
+[ "$P" = "$V" ] || stop "package.json says $P, site/version.mjs says $V"
 TOP=$(grep -m1 '^## v' CHANGELOG.md || true)
 [[ "$TOP" =~ ^"## v$V · "[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || stop "CHANGELOG.md's top entry is '$TOP', expected '## v$V · YYYY-MM-DD'"
-ok "version.mjs, package.json and CHANGELOG.md agree"
+ok "site/version.mjs, package.json and CHANGELOG.md agree"
 
 git fetch -q origin --tags
 git rev-parse -q --verify "refs/tags/v$V" >/dev/null && stop "the tag v$V already exists"
@@ -34,7 +34,7 @@ else ok "clean, and HEAD is origin/main"; fi
 
 # Nothing that should not be public: keys, tokens, private keys, a home folder's path. The PostHog
 # key in track.mjs is a public client key and is the one exception.
-LEAK=$(git grep -n -I -E '(sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[bap]-[A-Za-z0-9-]{10,}|BEGIN [A-Z ]*PRIVATE KEY|AIza[0-9A-Za-z_-]{30,}|/Users/[A-Za-z]|phc_[A-Za-z0-9]{20,})' -- . ':!scripts/release.sh' | grep -v '^track\.mjs:.*const KEY = "phc_' || true)
+LEAK=$(git grep -n -I -E '(sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[bap]-[A-Za-z0-9-]{10,}|BEGIN [A-Z ]*PRIVATE KEY|AIza[0-9A-Za-z_-]{30,}|/Users/[A-Za-z]|phc_[A-Za-z0-9]{20,})' -- . ':!scripts/release.sh' | grep -v '^site/track\.mjs:.*const KEY = "phc_' || true)
 [ -z "$LEAK" ] || { echo "$LEAK" | cut -c1-160 >&2; stop "the lines above look like a key, a token or a private path"; }
 ok "no key, token or private path in the tracked files"
 

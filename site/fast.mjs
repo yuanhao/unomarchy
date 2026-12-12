@@ -321,7 +321,7 @@ async function main() {
     slow = setTimeout(() => rescue("This is taking longer than it should."), +(q.get("slow") || 75) * 1000);
     const boot = (disk) => createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
       // On an iPhone or iPad the tab was ended and loaded again, over and over, with the GPU on (also with a 768 MB machine) and not with
-      // ?gpu=0 (the creator's phone, 2026-12-12; which part of the GPU path is too much there is not known). Off there unless ?gpu=1.
+      // ?gpu=0 (seen on one iPhone, 2026-12-12; which part of the GPU path is too much there is not known). Off there unless ?gpu=1.
       ...((q.get("gpu") ? q.get("gpu") !== "0" : !IOS) ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}), ...(q.get("vk") === "1" ? { vk: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
       commands: { "shell-page": (c) => called("shell", c.args, shellCall(c.args)), "hypr-page": (c) => called("hypr", c.args, hyprCall(c.args)),
         // An add-on the image lacks, fetched on first use and unpacked over / (tools/make-addon.sh NAME; the guest's ffmpeg stand-in asks).
