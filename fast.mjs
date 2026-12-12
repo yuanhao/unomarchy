@@ -18,6 +18,27 @@ const store = { get: (k, d) => { try { return localStorage.getItem("unomarchy." 
 const keep = q.has("keep") ? q.get("keep") === "1" : store.get("keep", "1") === "1"; let kept = keep, keptWhy = "", slow = 0;
 let textPx = Math.min(20, Math.max(9, +(q.get("text") || store.get("text", "14")) || 14));   // Omarchy's own text size (its default is 12)
 const metaSuper = (q.get("super") || store.get("super", "alt")) === "meta";                     // which key is SUPER: Alt/Option (default) or Meta/Cmd
+// A phone or tablet: its browser ends a tab that takes too much memory and loads it again (seen on iOS as "it keeps restarting"), so
+// the machine gets 1 GB there unless ?mem says otherwise; and typing comes from an on-screen keyboard (softKeys, below).
+const PHONE = /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+// The on-screen keyboard. wland keeps a hidden editable element and shows the keyboard only for an app that asks through Wayland's
+// text-input protocol; a terminal does not, so a touch on a window asks for it here. An on-screen keyboard also sends keys without a
+// physical key's code (iOS: an empty code; Android: no key at all, only the text), which wland cannot map: each character becomes
+// the key presses of a US keyboard, with Shift where the character needs it.
+const softKeys = (root) => { const sink = [...document.querySelectorAll('[contenteditable="true"][inputmode]')].find((e) => e.getAttribute("aria-hidden") === "true"); if (!sink) return false;
+  const PLAIN = "`1234567890-=[]\\;',./", SHIFT = "~!@#$%^&*()_+{}|:\"<>?", CODES = ["Backquote", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus", "Equal", "BracketLeft", "BracketRight", "Backslash", "Semicolon", "Quote", "Comma", "Period", "Slash"];
+  const NAMED = { Enter: "Enter", Backspace: "Backspace", Tab: "Tab", Escape: "Escape", " ": "Space", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", Delete: "Delete" };
+  const codeOf = (ch) => { if (NAMED[ch]) return [NAMED[ch], false]; if (/^[a-z]$/.test(ch)) return ["Key" + ch.toUpperCase(), false]; if (/^[A-Z]$/.test(ch)) return ["Key" + ch, true]; let i = PLAIN.indexOf(ch); if (i >= 0) return [CODES[i], false]; i = SHIFT.indexOf(ch); return i >= 0 ? [CODES[i], true] : null; };
+  const fire = (type, code, key, shiftKey) => sink.dispatchEvent(new KeyboardEvent(type, { code, key, shiftKey, bubbles: true, cancelable: true }));
+  const press = (ch) => { const c = codeOf(ch); if (!c) return false; if (c[1]) fire("keydown", "ShiftLeft", "Shift", true); fire("keydown", c[0], ch, c[1]); fire("keyup", c[0], ch, c[1]); if (c[1]) fire("keyup", "ShiftLeft", "Shift", false); return true; };
+  window.softType = (text) => [...text].map((ch) => press(ch === "\n" ? "Enter" : ch));
+  addEventListener("keydown", (e) => { if (!e.isTrusted || e.target !== sink || e.code || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return; if (press(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  sink.addEventListener("beforeinput", (e) => { if (!e.isTrusted || sink.inputMode !== "text" || !sink.dataset.soft) return; const t = e.inputType; let done = false;
+    if (t === "insertText" && e.data) done = [...e.data].map(press).some(Boolean); else if (t === "deleteContentBackward") done = press("Backspace"); else if (t === "insertLineBreak" || t === "insertParagraph") done = press("Enter");
+    if (done) e.preventDefault(); }, true);
+  // A touch on a window raises the keyboard (it must be asked for inside the touch itself); a touch on the wallpaper or the bar lowers it.
+  root.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") return; if (e.target?.tagName === "CANVAS") { sink.dataset.soft = "1"; sink.inputMode = "text"; sink.blur(); sink.focus({ preventScroll: true }); } else if (sink.dataset.soft) { delete sink.dataset.soft; sink.inputMode = "none"; sink.blur(); } }, true);
+  return true; };
 // A page handed to the visitor's own browser (a new tab, at that browser's speed). Asked from the machine, so the browser may refuse
 // the new tab as a pop-up: then the address is offered as a link to click.
 const openOutside = (url) => { url = /^https?:\/\//i.test(url || "") ? url : "about:blank"; let w = null; try { w = window.open(url, "_blank"); if (w) w.opener = null; } catch {} (window.opened9 ||= []).push({ url, tab: !!w }); if (w) return true;
@@ -303,7 +324,7 @@ async function main() {
         console.error(m); },
       ...(relay ? { net: { kind: "net", backend: { kind: "wisp", servers: new URL(relay, location.href.replace(/^http/, "ws")).href } } } : {}),
       ...(q.has("profile") ? { profile: { insns: +q.get("profile") || 1000000 } } : {}),
-      memoryMiB: +(q.get("mem") || 2048), cpus: +(q.get("cpus") || Math.min(4, navigator.hardwareConcurrency || 2)) });
+      memoryMiB: +(q.get("mem") || (PHONE ? 1024 : 2048)), cpus: +(q.get("cpus") || Math.min(4, navigator.hardwareConcurrency || 2)) });
     // The stored disk can be refused (a private window, no OPFS) or held (this page is open in another tab): then a machine in memory.
     // After a visit that ran out of storage the stored disk would stop taking writes again within seconds, which leaves a machine
     // that cannot save anything, anywhere. The next visit runs in memory and says why; the one after tries the disk again.
@@ -368,7 +389,7 @@ sync; echo carried`;
     // over as an ImageBitmap with no readback (as unkernel's own page does, web/src/wayland/buffers.ts). Without it they draw in software.
     ...(vm.gl?.gpu ? { gpu: { resolve(ref) { gpuStat.commits++; if (ref.offset !== 0) return null; const t = performance.now(), opts = { width: ref.width, height: ref.height, opaque: ref.format === 0x34325258 || ref.format === 0x34324258, flipY: !!(ref.flags & 1) };
         const got = (img) => { if (img) gpuStat.images++; gpuStat.ms += performance.now() - t; return img; }, r = vm.gl.gpu.image(ref.resource, opts); return r instanceof Promise ? r.then(got) : got(r); }, release: (img) => img.close() } } : {}) });
-  tiler.attach(wl); vm.exited?.then(() => wl.dispose()); renderBar();
+  tiler.attach(wl); vm.exited?.then(() => wl.dispose()); renderBar(); window.softKeysOn = softKeys(desk);
   // A GPU-drawn app may keep a buffer bigger than its window after it shrinks and show only the top-left part of it
   // (wp_viewport's source; Chromium does on every resize down). The link carries the window's size but not that source,
   // so the whole buffer would be squeezed into the window. Where a canvas holds more than its box shows, it is laid out
