@@ -175,6 +175,12 @@ JSON such as `{"MAX_MB_PER_HOUR":"500"}`.
 
 See `docs/measurements.md`. They are dated and say how they were taken.
 
+## Start options
+
+The fast page reads 20 options from the address (`?mem=4096&keep=0&super=meta`): memory, processors,
+the GPU, what is kept, the internet, the SUPER key, text size and more. `options.html` lists them all
+with their defaults, and the site serves it at `/options.html`.
+
 ## Licences
 
 unomarchy's own files are MIT (`LICENSE`), copyright Yuanhao Li, the same licence as Omarchy. The image contains other people's work under their own

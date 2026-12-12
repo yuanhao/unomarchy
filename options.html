@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>unomarchy: start options</title>
+<style>
+  html { background: #1a1b26; color: #a9b1d6; font: 14px/1.6 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; }
+  body { max-width: 820px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 22px; color: #c0caf5; margin: 0 0 4px; } h2 { font-size: 15px; color: #c0caf5; margin: 34px 0 8px; }
+  a { color: #7aa2f7; } p, li { margin: 8px 0; } .dim { color: #8b90b0; } code { color: #9ece6a; }
+  .scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; min-width: 560px; }
+  th { text-align: left; color: #8b90b0; font-weight: 400; padding: 4px 16px 6px 0; border-bottom: 1px solid #2f3449; }
+  td { padding: 7px 16px 7px 0; vertical-align: top; border-bottom: 1px solid #24283b; } td:first-child { color: #c0caf5; white-space: nowrap; } td:nth-child(2) { white-space: nowrap; }
+</style>
+<h1>Start options</h1>
+<p class="dim">20 things you can set in the address when you start the desktop. <a href="/">Back to the desktop</a> · <a href="/about.html">What is inside</a></p>
+
+<p>Add them after a <code>?</code>, joined with <code>&amp;</code>. They apply to that start of the machine, so change the address and reload. Example, a machine with 4 GB of memory, kept nowhere, with Cmd/Win as SUPER:</p>
+<p><a href="/?mem=4096&amp;keep=0&amp;super=meta"><code>/?mem=4096&amp;keep=0&amp;super=meta</code></a></p>
+
+<h2>The machine</h2>
+<div class="scroll"><table>
+<tr><th>Option</th><th>Default</th><th>What it does</th></tr>
+<tr><td>mem=&lt;MB&gt;</td><td>2048 (1024 on phones)</td><td>Memory of the machine. Tried from 768 to 4096. More lets heavy programs run; a browser may end a tab that asks for too much.</td></tr>
+<tr><td>cpus=&lt;n&gt;</td><td>your cores, at most 4</td><td>Processors of the machine.</td></tr>
+<tr><td>gpu=0 | 1</td><td>1 (0 on iPhone and iPad)</td><td>Programs draw on your graphics card. <code>gpu=0</code> draws in software: slower for video and 3D, the same for terminals and menus.</td></tr>
+<tr><td>va=0</td><td>on, with the GPU</td><td>Turns off video decoding on your graphics card.</td></tr>
+<tr><td>vk=1</td><td>off</td><td>Adds Vulkan (experimental) for programs that ask for it, such as local language models. Needs a browser with WebGPU.</td></tr>
+<tr><td>image=&lt;name&gt;.erofs</td><td>the site's image</td><td>Starts another system image that this site serves.</td></tr>
+</table></div>
+
+<h2>What is kept</h2>
+<div class="scroll"><table>
+<tr><th>Option</th><th>Default</th><th>What it does</th></tr>
+<tr><td>keep=0 | 1</td><td>1</td><td><code>keep=0</code>: a machine in memory for this visit only. Nothing is stored and the stored machine is left untouched.</td></tr>
+<tr><td>wipe=1</td><td>off</td><td>Deletes the stored machine before starting, for a clean one. The same as System › Reset This Machine.</td></tr>
+<tr><td>sw=0</td><td>on</td><td>Skips the helper that keeps the system's start-up files in this browser. Every start then downloads them again.</td></tr>
+</table></div>
+
+<h2>The internet</h2>
+<div class="scroll"><table>
+<tr><th>Option</th><th>Default</th><th>What it does</th></tr>
+<tr><td>net=0</td><td>on</td><td>Starts the machine with no internet. No check that you are a person, and nothing passes through the relay.</td></tr>
+<tr><td>updates=1</td><td>off</td><td>Checks for Omarchy updates in the background and shows the update button in the bar. Off because the check slows the machine; Update in the menu works either way.</td></tr>
+</table></div>
+
+<h2>Look and keys</h2>
+<div class="scroll"><table>
+<tr><th>Option</th><th>Default</th><th>What it does</th></tr>
+<tr><td>super=meta | alt</td><td>alt</td><td>Which key is Omarchy's SUPER. <code>alt</code>: Alt, or Option on a Mac. <code>meta</code>: the Windows key, or Command on a Mac; the browser and the system keep some of those shortcuts for themselves.</td></tr>
+<tr><td>text=&lt;px&gt;</td><td>14</td><td>Text size of the bar, menu and terminals, from 9 to 20. Omarchy's own default is 12.</td></tr>
+<tr><td>wallpaper=0</td><td>on</td><td>Does not load the theme's wallpaper; a plain background.</td></tr>
+</table></div>
+
+<h2>Behaviour</h2>
+<div class="scroll"><table>
+<tr><th>Option</th><th>Default</th><th>What it does</th></tr>
+<tr><td>app=foot</td><td>none</td><td>Opens a terminal as soon as the desktop is ready.</td></tr>
+<tr><td>warm=0</td><td>on</td><td>Does not start Chromium quietly in the background. It saves memory; the first browser window then takes longer.</td></tr>
+<tr><td>idle=0</td><td>on</td><td>The screensaver and the lock never start by themselves.</td></tr>
+<tr><td>slow=&lt;seconds&gt;</td><td>75</td><td>How long a start may take before the page offers help.</td></tr>
+</table></div>
+
+<h2>For developers</h2>
+<div class="scroll"><table>
+<tr><th>Option</th><th>Default</th><th>What it does</th></tr>
+<tr><td>bt=fake</td><td>off</td><td>A made-up Bluetooth device in place of the browser's chooser, for the tests.</td></tr>
+<tr><td>profile=&lt;n&gt;</td><td>off</td><td>Turns on the machine's profiler, sampling every n instructions (1,000,000 if no number is given).</td></tr>
+</table></div>
+
+<p class="dim">The text size is remembered by this browser once you change it in the desktop, and the SUPER key and whether the machine is kept are remembered once set with the settings button of the other page; an option in the address wins for that visit. These options belong to this page. The version that runs Hyprland itself (<a href="/index.html">/index.html</a>) has its own settings button.</p>
