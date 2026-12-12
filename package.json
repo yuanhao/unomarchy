@@ -1,6 +1,6 @@
 {
   "name": "unomarchy",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "description": "Try Omarchy in your browser: Hyprland and Omarchy's own shell and config, running in Linux-in-WebAssembly (unkernel). Unofficial.",
   "license": "MIT",

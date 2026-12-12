@@ -1,13 +1,13 @@
 #!/bin/bash
 # Fetches Omarchy at the commit the desktop image was built and tested with, into vendor/omarchy.
-#   bash fetch-omarchy.sh            # the pinned commit
-#   bash fetch-omarchy.sh <commit>   # another one (then rebuild the image and rerun the tests)
+#   bash image/fetch-omarchy.sh            # the pinned commit
+#   bash image/fetch-omarchy.sh <commit>   # another one (then rebuild the image and rerun the tests)
 # Omarchy is not copied into this repo: it is a separate project (basecamp/omarchy, MIT).
 set -euo pipefail
 OMARCHY_REPO=https://github.com/basecamp/omarchy.git
 OMARCHY_COMMIT=48acf783dd4a13826cefbd115aec5f929a057131   # branch quattro, 2026-12-07
 commit="${1:-$OMARCHY_COMMIT}"
-dir="$(cd "$(dirname "$0")" && pwd)/vendor/omarchy"
+dir="$(cd "$(dirname "$0")/.." && pwd)/vendor/omarchy"
 if [ -d "$dir/.git" ] && [ "$(git -C "$dir" rev-parse HEAD)" = "$commit" ]; then
     echo "omarchy is already at $commit"
     exit 0

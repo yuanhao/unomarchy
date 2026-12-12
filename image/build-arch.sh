@@ -1,7 +1,7 @@
 #!/bin/bash
 # unomarchy on a real Arch base: Arch Linux ARM (aarch64) with pacman, made into an image unkernel boots.
 # Runs inside a debian:trixie arm64 container (it only supplies tar, curl and mkfs.erofs):
-#   docker run --rm --privileged -v $PWD:/w debian:trixie bash /w/build-arch.sh     # -> arch.erofs
+#   docker run --rm --privileged -v $PWD:/w debian:trixie bash /w/image/build-arch.sh     # -> arch.erofs
 # It needs about 6 GB free: 2 GB of downloads kept in .cache, the tree (3 GB, in Docker's disk) and the image.
 # STAGE=1: Arch and unkernel's init only (boots to a shell). STAGE=2: + Hyprland, foot, Quickshell.
 # STAGE=3 (default): + Omarchy from its own package, fonts, a browser, yoyo, and the user's home prepared.
@@ -68,9 +68,9 @@ elif [ "$STAGE" -ge 3 ]; then
   if [ -f /w/debian-base.erofs ] && dump.erofs --cat --path=/usr/lib/kw/wlandr /w/debian-base.erofs > /tmp/wlandr 2>/dev/null && [ -s /tmp/wlandr ]; then
     install -D -m 755 /tmp/wlandr $R/usr/lib/kw/wlandr && echo "wland relay: $(stat -c %s /tmp/wlandr) bytes"
   else echo "WARNING: no wland relay (debian-base.erofs missing or unreadable); fast.html will not open windows"; fi
-  # unomarchy's own patches to the image's copy of Omarchy (patches/*.patch, each says why). One that
+  # unomarchy's own patches to the image's copy of Omarchy (image/patches/*.patch, each says why). One that
   # no longer applies, after an Omarchy update, is left out with a warning: the image is then stock there.
-  for p in /w/patches/*.patch; do [ -e "$p" ] || continue
+  for p in /w/image/patches/*.patch; do [ -e "$p" ] || continue
     if patch -d $R/usr/share/omarchy -p1 -s --dry-run < "$p" >/dev/null 2>&1; then patch -d $R/usr/share/omarchy -p1 -s < "$p" && echo "patched: $(basename $p)"
     else echo "WARNING: $(basename $p) does not apply to this Omarchy ($(ch pacman -Q omarchy 2>/dev/null)); left out"; fi
   done
@@ -83,7 +83,7 @@ fi
 # ---- what unkernel asks of an image (its guest/README.md, "Adding a distro") ----
 echo omarchy > $R/etc/hostname
 echo arch > $R/usr/lib/kw-distro; echo "arch-$(date +%Y%m%d)" > $R/usr/lib/kw-image
-install -D -m 755 /w/arch/kw-init $R/usr/local/sbin/kw-init
+install -D -m 755 /w/image/arch/kw-init $R/usr/local/sbin/kw-init
 ch userdel -r alarm 2>/dev/null || true
 ch useradd -m -u 1000 -s /bin/bash -G wheel,audio,video,input user
 printf '# unkernel: the image'"'"'s user is its administrator.\nuser ALL=(ALL:ALL) NOPASSWD: ALL\n' > $R/etc/sudoers.d/kw-user; chmod 440 $R/etc/sudoers.d/kw-user
@@ -94,7 +94,7 @@ if [ "$STAGE" -ge 3 ]; then
   mkdir -p $R/usr/local/share/applications
   printf '[Desktop Entry]\nType=Application\nName=yoyo\nComment=A coding agent that grows up in public\nExec=foot -D /home/user/work -e yoyo\nIcon=utilities-terminal\nCategories=Development;\n' > $R/usr/local/share/applications/yoyo.desktop
   # The user's home, prepared once here instead of at every start (guest-start.sh, part 1).
-  install -D -m 755 /w/guest-start.sh $R/usr/local/lib/unomarchy-start.sh
+  install -D -m 755 /w/site/guest-start.sh $R/usr/local/lib/unomarchy-start.sh
   chroot $R su user -c 'cd ~ && UNOMARCHY_PREPARE=1 bash /usr/local/lib/unomarchy-start.sh' 2>&1 | grep -v 'unable to resolve host' || true
   test -e $R/home/user/.local/state/unomarchy/home-ready && test -e $R/home/user/.local/state/omarchy/current/theme/colors.toml || { echo 'the home was not prepared'; cat $R/tmp/theme.log; exit 1; }
   rm -rf $R/tmp/theme.log $R/run/user; pkill -u 1000 2>/dev/null || true

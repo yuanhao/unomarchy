@@ -11,11 +11,9 @@ W="npx --yes wrangler"
 
 # The page: only what a visitor's browser needs.
 rm -rf public; mkdir -p public/vendor/unkernel
-cp $ROOT/index.html $ROOT/home.html $ROOT/home-desktop.jpg $ROOT/social-preview.png $ROOT/jetbrains-mono-latin.woff2 $ROOT/track.mjs $ROOT/about.html $ROOT/options.html $ROOT/check.html $ROOT/app.mjs $ROOT/sw.js $ROOT/guest-start.sh public/
+cp -R $ROOT/site/. public/   # the pages, their modules and assets, and the two scripts the machine runs at start
 cp -R $ROOT/node_modules/unkernel/dist/. public/vendor/unkernel/
 rm -f public/vendor/unkernel/cli.* public/vendor/unkernel/node.* public/vendor/unkernel/*.d.mts
-# The page-drawn shell (fast.html) and the Wayland compositor it places windows with (wland, its client part).
-cp $ROOT/fast.html $ROOT/fast.mjs $ROOT/fast-wm.mjs $ROOT/fast-menu.mjs $ROOT/fast-apps.mjs $ROOT/fast-picker.mjs $ROOT/fast-bt.mjs $ROOT/fast-extra.mjs $ROOT/fast-panels.mjs $ROOT/fast-unavailable.mjs $ROOT/fast-lock.mjs $ROOT/guest-fast.sh public/
 for f in $ROOT/addon-*.txz.[0-9]; do [ -f "$f" ] && cp "$f" public/; done   # add-ons fetched on first use, in parts (ffmpeg)
 [ -f $ROOT/addon.txz ] && cp $ROOT/addon.txz public/   # sound and libva for images built without them (tools/make-addon.sh)
 mkdir -p public/vendor/wland; cp -R $ROOT/node_modules/wland/dist/. public/vendor/wland/

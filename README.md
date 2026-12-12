@@ -18,7 +18,7 @@ What you need to try [Omarchy](https://omarchy.org):
 - ✓ a browser tab
 
 <p align="center">
-  <a href="https://unomarchy.yuanhao-li.workers.dev/desktop"><img src="home-desktop.jpg" width="820" alt="The unomarchy desktop in a browser: Omarchy's bar on top and a terminal showing fastfetch with Omarchy 4.6, Hyprland, Tokyo Night"></a>
+  <a href="https://unomarchy.yuanhao-li.workers.dev/desktop"><img src="site/assets/home-desktop.jpg" width="820" alt="The unomarchy desktop in a browser: Omarchy's bar on top and a terminal showing fastfetch with Omarchy 4.6, Hyprland, Tokyo Night"></a>
 </p>
 
 <p align="center"><sub>Not a video. Not a mock-up. A screenshot of the page; the GPU line is the visitor's own graphics card.</sub></p>
@@ -28,7 +28,7 @@ who was curious but had no machine to give it. Free, no account, nothing to inst
 
 > **Unofficial.** Not affiliated with, endorsed by or supported by Omarchy, its author or 37signals.
 > Underneath is Arch Linux ARM with Omarchy's own package repository and its `omarchy` package (with one
-> local patch, in `patches/`). Omarchy's installer did not run and there is no systemd session.
+> local patch, in `image/patches/`). Omarchy's installer did not run and there is no systemd session.
 > [`about.html`](https://unomarchy.yuanhao-li.workers.dev/about.html) says exactly what is inside.
 
 ## About 15 seconds
@@ -115,7 +115,7 @@ flowchart LR
 
 1. **Linux runs in the page.** [unkernel](https://unkernel.dev/) runs a real Linux kernel in WebAssembly,
    with a processor, a GPU and a network card. The image is Arch Linux ARM set up with Omarchy's own
-   `pacman.conf` and its `omarchy` package (`build-arch.sh`).
+   `pacman.conf` and its `omarchy` package (`image/build-arch.sh`).
 2. **The page draws Omarchy's shell.** Running Hyprland and Omarchy's Quickshell inside an emulated
    processor works (it is still at `/index.html`), but the menu took 1.5 s to open. So the page became the
    compositor: it places the windows itself (`fast-wm.mjs`, on
@@ -134,9 +134,9 @@ The whole account, feature by feature, is in [`docs/fast-page.md`](docs/fast-pag
 Needs Node 22+, Docker (to build the image) and a Chromium-based browser, Firefox or Safari with JSPI.
 
     npm install
-    bash fetch-omarchy.sh                                   # Omarchy at the pinned commit -> vendor/omarchy
-    bash scripts/build-yoyo.sh                              # yoyo.bin (a static aarch64 build), optional
-    docker run --rm --privileged --platform linux/arm64 -v $PWD:/w debian:trixie bash /w/build-arch.sh   # arch.erofs; needs 6 GB free
+    bash image/fetch-omarchy.sh                                   # Omarchy at the pinned commit -> vendor/omarchy
+    bash image/build-yoyo.sh                              # yoyo.bin (a static aarch64 build), optional
+    docker run --rm --privileged --platform linux/arm64 -v $PWD:/w debian:trixie bash /w/image/build-arch.sh   # arch.erofs; needs 6 GB free
     node tools/make-pack.mjs                                # arch.pack, from a recorded start
     node serve.mjs                                          # http://localhost:8790
 
@@ -144,11 +144,22 @@ Needs Node 22+, Docker (to build the image) and a Chromium-based browser, Firefo
 how it responds (key to pixel, opens, frames).
 
 A lighter Debian image is kept as an alternative: `node tools/fetch-base.mjs`, the same `docker run` with
-`build-image.sh`, `node tools/make-pack.mjs desktop.erofs`, then open `/?image=desktop.erofs`.
+`image/build-image.sh`, `node tools/make-pack.mjs desktop.erofs`, then open `/?image=desktop.erofs`.
 
 ## Where things are
 
-| File | What it is |
+```
+site/      what a visitor's browser is served, at the same paths
+image/     how the system image is built
+deploy/    the Cloudflare Worker, the relay and the deploy script
+tools/     the boot pack, add-ons, benchmarks, the live check
+scripts/   the release script
+test/      end-to-end tests
+docs/      measurements, releases, the machine's page in detail
+serve.mjs  the local server
+```
+
+| In `site/` | What it is |
 | --- | --- |
 | `home.html` | The homepage (`/`) |
 | `fast.html`, `fast.mjs` | The machine's page (`/desktop`): start-up, the bar, notifications, the tray |
@@ -158,12 +169,21 @@ A lighter Debian image is kept as an alternative: `node tools/fetch-base.mjs`, t
 | `fast-unavailable.mjs` | Menu rows that cannot work in a tab, each with its reason |
 | `guest-fast.sh` | What runs inside the machine at start, including the stand-ins |
 | `index.html`, `app.mjs`, `guest-start.sh` | The page that runs Hyprland itself |
-| `sw.js`, `tools/make-pack.mjs` | The boot pack: what a start needs, in one stream, kept in the browser |
+| `sw.js` | Keeps what a start needs in the browser (the boot pack, built by `tools/make-pack.mjs`) |
 | `options.html` | The 20 start options and the machine builder |
-| `track.mjs` | Usage counts (see below) |
-| `build-arch.sh`, `build-image.sh` | The system images |
-| `deploy/` | The Cloudflare Worker, the relay and the deploy script |
-| `docs/` | Measurements, requirements, and the fast page in detail |
+| `about.html` | Licences and what is inside |
+| `track.mjs`, `version.mjs` | Usage counts (see below) and the version |
+| `assets/` | The homepage's font and pictures |
+
+| In `image/` | What it is |
+| --- | --- |
+| `build-arch.sh` | Builds the Arch image (`arch.erofs`) |
+| `build-image.sh` | Builds the lighter Debian image (`desktop.erofs`) |
+| `fetch-omarchy.sh` | Fetches Omarchy at the pinned commit |
+| `build-yoyo.sh` | Builds the yoyo agent installed in the image |
+| `patches/`, `arch/` | The one patch to Omarchy, and the image's first process |
+
+Built files (`*.erofs`, `*.pack`, `addon*.txz`) land at the top of the repository and are not tracked.
 
 ## Test
 

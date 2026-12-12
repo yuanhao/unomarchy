@@ -51,13 +51,13 @@ cp /w/vendor/omarchy/default/fonts/omarchy/omarchy.ttf $R/usr/share/fonts/omarch
 cp /w/vendor/omarchy/default/fontconfig/conf.avail/50-omarchy.conf $R/etc/fonts/conf.d/
 chroot $R sh -c 'curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz | tar -xJ -C /usr/share/fonts/nerd --wildcards "JetBrainsMonoNerdFont-Regular.ttf" "JetBrainsMonoNerdFont-Bold.ttf" "JetBrainsMonoNerdFont-Italic.ttf"'
 chroot $R fc-cache -f; chroot $R fc-list | grep -ciE "nerd|omarchy"
-# yoyo himself (static aarch64 binary from scripts/build-yoyo.sh).
+# yoyo himself (static aarch64 binary from image/build-yoyo.sh).
 install -m 755 /w/yoyo.bin $R/usr/local/bin/yoyo
 # In the launcher (SUPER+Space) like any terminal program; its own first-run setup asks for the model.
 mkdir -p $R/usr/local/share/applications
 printf '[Desktop Entry]\nType=Application\nName=yoyo\nComment=A coding agent that grows up in public\nExec=foot -D /home/user/work -e yoyo\nIcon=utilities-terminal\nCategories=Development;\n' > $R/usr/local/share/applications/yoyo.desktop
 # The user's home, prepared once here instead of at every start (guest-start.sh, part 1).
-install -m 755 /w/guest-start.sh $R/usr/local/lib/unomarchy-start.sh 2>/dev/null || { mkdir -p $R/usr/local/lib && install -m 755 /w/guest-start.sh $R/usr/local/lib/unomarchy-start.sh; }
+install -m 755 /w/site/guest-start.sh $R/usr/local/lib/unomarchy-start.sh 2>/dev/null || { mkdir -p $R/usr/local/lib && install -m 755 /w/site/guest-start.sh $R/usr/local/lib/unomarchy-start.sh; }
 chroot $R su user -c 'cd ~ && UNOMARCHY_PREPARE=1 bash /usr/local/lib/unomarchy-start.sh' 2>&1 | grep -v 'unable to resolve host' || true
 test -e $R/home/user/.local/state/unomarchy/home-ready && test -e $R/home/user/.local/state/omarchy/current/theme/colors.toml || { echo 'the home was not prepared'; cat $R/tmp/theme.log; exit 1; }
 rm -rf $R/tmp/theme.log $R/run/user

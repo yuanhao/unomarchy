@@ -1,5 +1,5 @@
 // Omarchy menu rows that cannot do anything on this page, each with the reason shown under the row (kept under 27 characters: the card is narrow).
-// A key covers the row and everything below it. Found by running every row (private notes, 2026-12-11).
+// A key covers the row and everything below it. Found by running every row (2026-12-11).
 const HYPR = "Hyprland does not run here", HW = "No such hardware here", SYSD = "Needs systemd services";
 const SOON = "Not built here yet";
 export const UNAVAILABLE = {

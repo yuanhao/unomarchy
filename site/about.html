@@ -10,7 +10,7 @@
   a { color: #7aa2f7; } p, li { margin: 8px 0; } ul { padding-left: 20px; } .dim { color: #565f89; }
   table { border-collapse: collapse; width: 100%; } td { padding: 4px 16px 4px 0; vertical-align: top; } td:first-child { color: #c0caf5; white-space: nowrap; }
 </style>
-<h1>unomarchy</h1>
+<h1>unomarchy <a id="version" class="dim" style="font-size: 14px; font-weight: 400; text-decoration: none" href="https://github.com/yuanhao/unomarchy/blob/main/CHANGELOG.md"></a></h1>
 <p class="dim">Omarchy in a browser tab. Unofficial. <a href="/">Home</a> · <a href="/desktop">The desktop</a> · <a href="/options.html">Start options</a> · <a href="/index.html">The version that runs Hyprland itself</a></p>
 
 <h2>What this is</h2>
@@ -57,4 +57,5 @@
 
 <h2>Names</h2>
 <p class="dim">Omarchy is a project of David Heinemeier Hansson and 37signals. Hyprland, Debian, Arch Linux, Chromium and the other names here belong to their owners. They are used to say what this runs; no endorsement is implied.</p>
+<script type="module">import { VERSION } from "/version.mjs"; document.getElementById("version").textContent = "v" + VERSION;</script>
 </html>

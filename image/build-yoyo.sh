@@ -6,7 +6,7 @@
 # works too. Set DOCKER_HOST to choose. Kiri starts with 2 CPUs: give it more in
 # its Settings (or ~/.kiri/vm.json) or this build is slow.
 #
-#   scripts/build-yoyo.sh [REF]      REF: a yoyo-evolve branch or tag (default: main)
+#   image/build-yoyo.sh [REF]      REF: a yoyo-evolve branch or tag (default: main)
 #
 # Output: build/yoyo (stripped), build/yoyo.gz and build/yoyo.version.
 set -euo pipefail
