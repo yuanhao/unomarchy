@@ -210,7 +210,7 @@ Buy me a coffee</a>
 <footer style="margin-top: clamp(64px, 10vw, 110px); border-top: 1px solid var(--line); padding: 26px 20px 40px">
 <div style="max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 40px; font-size: 13px; color: var(--mute)">
 <div style="flex: 1 1 520px">Built on <a href="https://unkernel.dev/">unkernel</a>, which runs Linux in the browser. Thank you to its authors: unomarchy would not exist without it.<br><br>Open source, made by <a href="https://x.com/yuanhao">@yuanhao</a>. unomarchy is an independent project. It is not affiliated with or endorsed by Omarchy or its authors. Omarchy and Arch Linux belong to their owners; the desktop runs their software under its own licences.</div>
-<div style="display: flex; flex-wrap: wrap; gap: 8px 20px"><a href="https://github.com/yuanhao/unomarchy">GitHub</a><a href="https://x.com/yuanhao">X</a><a href="https://omarchy.org">omarchy.org</a><a href="/options.html">Start options</a><a href="/about.html">Licences</a></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 20px"><a href="https://github.com/yuanhao/unomarchy">GitHub</a><a href="https://x.com/yuanhao">X</a><a href="https://omarchy.org">omarchy.org</a><a href="/options.html">Start options</a><a id="version" href="https://github.com/yuanhao/unomarchy/blob/main/CHANGELOG.md"></a><a href="/about.html">Licences</a></div>
 </div>
 </footer>
 
@@ -218,6 +218,8 @@ Buy me a coffee</a>
 
 <script type="module">
 import { track } from "/track.mjs";
+import { VERSION } from "/version.mjs";
+document.getElementById("version").textContent = "v" + VERSION;
 track("$pageview");
 for (const a of document.querySelectorAll('a[href^="/desktop"]')) a.addEventListener("click", () => track("start_click", { machine: a.getAttribute("href").replace("/desktop", "") || "default" }));
 const page = document.getElementById("page"), ids = ["top", "what", "keys", "how", "support"], ws = [...document.querySelectorAll(".ws")];

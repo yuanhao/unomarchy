@@ -1,0 +1,43 @@
+# Changelog
+
+What changed in each release, in plain words. **New** is something a visitor can see or use,
+**Fixed** is something that was wrong, **Image** is the system inside the machine. A release that
+changes the image says so, because a machine kept in a browser carries only its home folder over to
+a new image.
+
+How releases are made: [`docs/releases.md`](docs/releases.md).
+
+## v0.1.0 · 2026-12-12
+
+The first numbered release: everything built so far.
+
+### New
+
+- **The machine** at `/desktop`: Arch Linux with Omarchy's desktop, running in the tab on unkernel.
+  The page places the windows and draws Omarchy's bar, menu, app grid, theme picker, panels, dock,
+  notifications, tray, lock screen and screensaver from Omarchy's own files; the programs are the
+  real ones. Details in [`docs/fast-page.md`](docs/fast-page.md).
+- **Kept between visits**: the machine's disk is stored in the browser, up to 4 GB. System > Reset
+  This Machine wipes it.
+- **Your graphics card**: programs draw through WebGL2, video is decoded by the browser, and `?vk=1`
+  turns on Vulkan (experimental).
+- **Online** through a relay that admits visitors after a human check, with limits for each.
+- **Sound, Bluetooth Low Energy, screenshots, screen recording, the colour picker and night light**,
+  each through the browser's own feature.
+- **A page handed to your own browser** when a site is too heavy for the machine's.
+- **The homepage** at `/`, with five named machines to start.
+- **20 start options** in the address and a builder that names each machine (`/options.html`).
+- **Usage counts** through PostHog: a page view, a desktop start and how long it took. `?track=0`
+  turns them off.
+- The page that runs Hyprland and Omarchy's shell themselves stays at `/index.html`.
+
+### Image
+
+- Omarchy 4.6.1 on Arch Linux ARM, built 2026-12-10, with one local patch (`patches/`).
+
+### Known limits
+
+- The processor is emulated: tight loops run about 5 times slower, interpreters about 30 times.
+- ARM only; no systemd session; one screen.
+- Phones: it starts, but it is not comfortable.
+- Safari may delete a stored machine after seven days without a visit.

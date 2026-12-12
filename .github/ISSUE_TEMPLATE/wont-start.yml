@@ -20,6 +20,12 @@ body:
     validations:
       required: true
   - type: input
+    id: version
+    attributes:
+      label: unomarchy version
+      description: At the bottom of the homepage, such as v0.1.0
+      placeholder: v0.1.0
+  - type: input
     id: address
     attributes:
       label: The address you opened, with its options
