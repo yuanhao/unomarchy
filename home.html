@@ -46,7 +46,7 @@ section{scroll-margin-top:56px}
 <header style="position: sticky; top: 0; z-index: 10; background: var(--bg); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 8px 20px; border-bottom: 1px solid var(--line); font-size: 13px">
 <nav aria-label="Workspaces" style="display: flex; align-items: center; gap: 4px">
 <a class="ws" href="#top" aria-label="Workspace 1" style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; color: var(--mute); text-decoration: none">1</a><a class="ws" href="#what" aria-label="Workspace 2" style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; color: var(--mute); text-decoration: none">2</a><a class="ws" href="#keys" aria-label="Workspace 3" style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; color: var(--mute); text-decoration: none">3</a><a class="ws" href="#how" aria-label="Workspace 4" style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; color: var(--mute); text-decoration: none">4</a><a class="ws" href="#support" aria-label="Workspace 5" style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; color: var(--mute); text-decoration: none">5</a>
-<span style="color: var(--hi); font-weight: 700; margin-left: 12px">unomarchy</span>
+<a href="#top" style="color: var(--hi); font-weight: 800; font-size: 18px; letter-spacing: -0.03em; margin-left: 12px; text-decoration: none"><span style="color: var(--accent)">un</span>omarchy</a>
 </nav>
 <div class="hide-s" style="color: var(--hi)" id="clock" aria-label="Local time"></div>
 <div style="display: flex; align-items: center; gap: 18px">
@@ -58,13 +58,14 @@ section{scroll-margin-top:56px}
 
 <main style="max-width: 1180px; margin: 0 auto; padding: 0 20px">
 
-<section id="top" style="padding: clamp(48px, 9vw, 110px) 0 56px; display: flex; flex-direction: column; gap: 10px">
+<section id="top" style="padding: clamp(36px, 6vw, 80px) 0 56px; display: flex; flex-direction: column; gap: 10px">
+<div aria-hidden="true" style="font-size: clamp(54px, 12.5vw, 168px); line-height: 0.9; font-weight: 800; color: var(--hi); letter-spacing: -0.055em; margin-left: -0.04em"><span style="color: var(--accent)">un</span>omarchy</div>
+<h1 style="margin: 12px 0 clamp(28px, 4vw, 48px); font-size: clamp(21px, 3.9vw, 50px); line-height: 1.05; font-weight: 800; color: var(--hi); letter-spacing: -0.03em"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">unomarchy: </span>Omarchy, in your <span style="color: var(--accent); white-space: nowrap">browser tab.</span></h1>
 <div style="color: var(--green); font-size: 14px; margin-bottom: 14px">~ ❯ what you need to try Omarchy</div>
-<div class="chore" style="font-size: clamp(20px, 3.2vw, 38px); font-weight: 700; animation-delay: 0.5s">a spare laptop</div>
-<div class="chore" style="font-size: clamp(20px, 3.2vw, 38px); font-weight: 700; animation-delay: 1.1s">a USB stick and a wiped disk</div>
-<div class="chore" style="font-size: clamp(20px, 3.2vw, 38px); font-weight: 700; animation-delay: 1.7s">a free afternoon</div>
-<div class="yes" style="font-size: clamp(20px, 3.2vw, 38px); font-weight: 700; color: var(--green)">✓ a browser tab</div>
-<h1 style="margin: 34px 0 0; font-size: clamp(40px, 7vw, 100px); line-height: 0.98; font-weight: 800; color: var(--hi); letter-spacing: -0.04em">Omarchy,<br>in your <span style="color: var(--accent); white-space: nowrap">browser tab.</span></h1>
+<div class="chore" style="font-size: clamp(18px, 2.6vw, 30px); font-weight: 700; animation-delay: 0.5s">a spare laptop</div>
+<div class="chore" style="font-size: clamp(18px, 2.6vw, 30px); font-weight: 700; animation-delay: 1.1s">a USB stick and a wiped disk</div>
+<div class="chore" style="font-size: clamp(18px, 2.6vw, 30px); font-weight: 700; animation-delay: 1.7s">a free afternoon</div>
+<div class="yes" style="font-size: clamp(18px, 2.6vw, 30px); font-weight: 700; color: var(--green)">✓ a browser tab</div>
 <p style="margin: 26px 0 0; max-width: 640px; font-size: clamp(16px, 1.6vw, 20px)">A real Arch Linux machine with Omarchy's desktop, started by opening a page. For fans, and for everyone who was curious but had no machine to give it.</p>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 22px">
 <a class="btn cta" href="/desktop" style="display: inline-flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 34px; background: var(--accent); color: var(--bg); font-weight: 800; font-size: 18px; text-decoration: none; border-radius: 6px">Start Omarchy <span aria-hidden="true">❯</span></a>
