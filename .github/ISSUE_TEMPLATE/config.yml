@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/yuanhao/unomarchy/security/advisories/new
+    about: Please report it privately, not as an issue.
+  - name: A problem in Omarchy itself
+    url: https://github.com/basecamp/omarchy/issues
+    about: If it also happens on a real Omarchy install, it belongs there.

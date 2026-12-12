@@ -1,0 +1,62 @@
+name: It does not start in my browser
+description: The desktop never appears, stops by itself, or the page says the browser is not supported.
+labels: ["does-not-start"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks. These few answers usually show the cause straight away.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 131, Firefox 133, Safari 18.2
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Computer or phone, and its system
+      placeholder: MacBook Air M2 with macOS 15, ThinkPad with Fedora 41, iPhone 15
+    validations:
+      required: true
+  - type: input
+    id: address
+    attributes:
+      label: The address you opened, with its options
+      description: Everything after the site's name, such as /desktop?mem=4096&vk=1
+      placeholder: /desktop
+    validations:
+      required: true
+  - type: textarea
+    id: saw
+    attributes:
+      label: What you saw
+      description: The last message on the screen, how far it got and after how long. A screenshot helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: plain
+    attributes:
+      label: Does it start with /desktop?keep=0&gpu=0 ?
+      description: That is a machine kept nowhere, drawn without your graphics card.
+      options:
+        - "Yes"
+        - "No"
+        - Not tried
+    validations:
+      required: true
+  - type: checkboxes
+    id: where
+    attributes:
+      label: Anything unusual?
+      options:
+        - label: A private or incognito window
+        - label: Opened inside another app (a link in a chat or social app)
+        - label: An ad or content blocker, or a privacy extension
+        - label: A work or school network
+  - type: textarea
+    id: console
+    attributes:
+      label: Browser console, if you can
+      description: Open the developer tools, choose Console, and paste what is red.
+      render: text

@@ -1,0 +1,49 @@
+name: Bug
+description: The desktop starts, but something in it is wrong or differs from Omarchy.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: If Omarchy on a real computer does it differently, say how.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: |
+        1. SUPER + SPACE
+        2. Style > Theme
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      placeholder: Chrome 131 on macOS 15
+    validations:
+      required: true
+  - type: input
+    id: address
+    attributes:
+      label: The address you opened, with its options
+      placeholder: /desktop
+  - type: dropdown
+    id: fresh
+    attributes:
+      label: Does it also happen on a clean machine (/desktop?keep=0)?
+      options:
+        - "Yes"
+        - "No"
+        - Not tried
+    validations:
+      required: true
