@@ -4,6 +4,9 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-11-09",
   "workers_dev": true,
+  // unomarchy.com: the domain is registered at GoDaddy and is not a zone on this Cloudflare account yet.
+  // Once it is (nameservers moved), add:
+  //   "routes": [{ "pattern": "unomarchy.com", "custom_domain": true }, { "pattern": "www.unomarchy.com", "custom_domain": true }],
   "observability": { "enabled": true },
   // The page. Everything goes through the Worker first, which adds the isolation headers.
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
