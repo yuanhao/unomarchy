@@ -3,9 +3,9 @@
 <p align="center"><b>Omarchy, in your browser tab.</b></p>
 
 <p align="center">
-  <a href="https://unomarchy.yuanhao-li.workers.dev/desktop"><b>Start Omarchy</b></a> ·
-  <a href="https://unomarchy.yuanhao-li.workers.dev/">Homepage</a> ·
-  <a href="https://unomarchy.yuanhao-li.workers.dev/options.html">Build a machine</a> ·
+  <a href="https://unomarchy.com/desktop"><b>Start Omarchy</b></a> ·
+  <a href="https://unomarchy.com/">Homepage</a> ·
+  <a href="https://unomarchy.com/options.html">Build a machine</a> ·
   <a href="docs/fast-page.md">How it is built</a> ·
   <a href="https://ko-fi.com/yuanhao">Buy me a coffee</a>
 </p>
@@ -18,7 +18,7 @@ What you need to try [Omarchy](https://omarchy.org):
 - ✓ a browser tab
 
 <p align="center">
-  <a href="https://unomarchy.yuanhao-li.workers.dev/desktop"><img src="site/assets/home-desktop.jpg" width="820" alt="The unomarchy desktop in a browser: Omarchy's bar on top and a terminal showing fastfetch with Omarchy 4.6, Hyprland, Tokyo Night"></a>
+  <a href="https://unomarchy.com/desktop"><img src="site/assets/home-desktop.jpg" width="820" alt="The unomarchy desktop in a browser: Omarchy's bar on top and a terminal showing fastfetch with Omarchy 4.6, Hyprland, Tokyo Night"></a>
 </p>
 
 <p align="center"><sub>Not a video. Not a mock-up. A screenshot of the page; the GPU line is the visitor's own graphics card.</sub></p>
@@ -29,7 +29,7 @@ who was curious but had no machine to give it. Free, no account, nothing to inst
 > **Unofficial.** Not affiliated with, endorsed by or supported by Omarchy, its author or 37signals.
 > Underneath is Arch Linux ARM with Omarchy's own package repository and its `omarchy` package (with one
 > local patch, in `image/patches/`). Omarchy's installer did not run and there is no systemd session.
-> [`about.html`](https://unomarchy.yuanhao-li.workers.dev/about.html) says exactly what is inside.
+> [`about.html`](https://unomarchy.com/about.html) says exactly what is inside.
 
 ## About 15 seconds
 
@@ -70,13 +70,13 @@ Every link starts a different computer. Same Omarchy, different build.
 
 | Machine | Build | For |
 | --- | --- | --- |
-| [**Resident**](https://unomarchy.yuanhao-li.workers.dev/desktop) | 2 GB · kept · online | The default. It remembers you between visits. |
-| [**Ghost**](https://unomarchy.yuanhao-li.workers.dev/desktop?keep=0) | 2 GB · this visit only · online | Leaves no trace. |
-| [**Airgap**](https://unomarchy.yuanhao-li.workers.dev/desktop?keep=0&net=0) | 2 GB · this visit only · offline | Trying things you would keep away from your own system. |
-| [**Heavy Forge**](https://unomarchy.yuanhao-li.workers.dev/desktop?mem=4096&cpus=4&vk=1) | 4 GB · 4 processors · Vulkan | Heavy programs and small language models. Experimental. |
-| [**Silent Pocket Pencil**](https://unomarchy.yuanhao-li.workers.dev/desktop?mem=1024&gpu=0&wallpaper=0&idle=0&warm=0) | 1 GB · no GPU · quiet | An old laptop, or a browser already full of tabs. |
+| [**Resident**](https://unomarchy.com/desktop) | 2 GB · kept · online | The default. It remembers you between visits. |
+| [**Ghost**](https://unomarchy.com/desktop?keep=0) | 2 GB · this visit only · online | Leaves no trace. |
+| [**Airgap**](https://unomarchy.com/desktop?keep=0&net=0) | 2 GB · this visit only · offline | Trying things you would keep away from your own system. |
+| [**Heavy Forge**](https://unomarchy.com/desktop?mem=4096&cpus=4&vk=1) | 4 GB · 4 processors · Vulkan | Heavy programs and small language models. Experimental. |
+| [**Silent Pocket Pencil**](https://unomarchy.com/desktop?mem=1024&gpu=0&wallpaper=0&idle=0&warm=0) | 1 GB · no GPU · quiet | An old laptop, or a browser already full of tabs. |
 
-There are 20 start options in the address and 144 named combinations. [Build your own](https://unomarchy.yuanhao-li.workers.dev/options.html).
+There are 20 start options in the address and 144 named combinations. [Build your own](https://unomarchy.com/options.html).
 
 ## First keys
 
@@ -241,7 +241,7 @@ Two things do reach a server:
 ## Licence
 
 unomarchy's own files are MIT ([`LICENSE`](LICENSE)), copyright Yuanhao Li, the same licence as Omarchy.
-The image contains other people's work under their own licences; [`about.html`](https://unomarchy.yuanhao-li.workers.dev/about.html) lists
+The image contains other people's work under their own licences; [`about.html`](https://unomarchy.com/about.html) lists
 them and says how to get the source of every package in it. The page also serves wland's client files
 (MPL-2.0 AND MIT, unmodified, from the npm package), and the image holds its relay `wlandr`, taken
 unmodified from unkernel's Debian image.
