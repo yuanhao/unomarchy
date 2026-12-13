@@ -74,6 +74,13 @@ section{scroll-margin-top:56px}
 <p class="show-s" style="margin: 14px 0 0; font-size: 13px; color: var(--amber)">Made for a computer with a keyboard. On a phone it starts, but it is not comfortable yet.</p>
 </section>
 
+<section aria-label="The film" style="display: flex; flex-direction: column; gap: 12px; padding-bottom: clamp(40px, 7vw, 72px)">
+<div style="border: 2px solid var(--line); border-radius: 6px; overflow: hidden; background: #000">
+<video id="film" src="/assets/next-tab.mp4" poster="/assets/next-tab.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="A twenty-second film: your free Linux PC, in your next tab. Open a shell, write some code, make it yours, break it, reset, go again." style="display: block; width: 100%; height: auto; aspect-ratio: 16 / 9"></video>
+</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; font-size: 13px; color: var(--mute)"><span>The idea, in twenty seconds.</span><span>It has sound. It starts muted.</span></div>
+</section>
+
 <section aria-label="How long it takes" style="border-top: 1px solid var(--line); padding: clamp(40px, 7vw, 72px) 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 56px">
 <div style="flex: 0 1 auto">
 <div style="color: var(--mute); font-size: 13px">from click to desktop, the first time, about</div>
@@ -222,6 +229,10 @@ import { track } from "/track.mjs";
 import { VERSION } from "/version.mjs";
 document.getElementById("version").textContent = "v" + VERSION;
 track("$pageview");
+// The film plays, muted, only while it is on screen; not at all for a visitor who asked for less motion or less data.
+{ const film = document.getElementById("film"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData;
+  if (!calm) new IntersectionObserver(([e]) => { if (e.isIntersecting) film.play().catch(() => {}); else film.pause(); }, { threshold: 0.5 }).observe(film);
+  film.addEventListener("volumechange", () => { if (!film.muted) track("film_sound"); }, { once: true }); }
 document.getElementById("clean").addEventListener("click", (e) => { if (!confirm("Delete the machine stored in this browser (files, settings, installed software) and start a clean one?")) e.preventDefault(); });
 for (const a of document.querySelectorAll('a[href^="/desktop"]')) a.addEventListener("click", () => track("start_click", { machine: a.getAttribute("href").replace("/desktop", "") || "default" }));
 const page = document.getElementById("page"), ids = ["top", "what", "keys", "how", "support"], ws = [...document.querySelectorAll(".ws")];

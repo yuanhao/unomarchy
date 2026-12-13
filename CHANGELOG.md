@@ -7,6 +7,13 @@ a new image.
 
 How releases are made: [`docs/releases.md`](docs/releases.md).
 
+## Unreleased
+
+### New
+
+- A twenty-second film on the homepage, under the first screen. It plays muted while it is on screen,
+  and not by itself for visitors who asked their system for less motion or less data.
+
 ## v0.2.0 · 2026-12-13
 
 ### New
