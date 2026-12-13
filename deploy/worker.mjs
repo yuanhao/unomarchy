@@ -58,7 +58,12 @@ export default {
     if (path === "/" && url.search) return Response.redirect(new URL("/desktop" + url.search, url).href, 302);
     const page = path === "/" ? "/home.html" : path === "/desktop" ? "/fast.html" : null;
     const res = await env.ASSETS.fetch(page ? new Request(new URL(page, url), request) : request);
-    const out = new Response(res.body, res);
+    // A film is asked for in parts (Safari plays nothing otherwise), and the assets answer a part request with the whole file.
+    const part = path.endsWith(".mp4") && res.status === 200 && /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") || "");
+    if (part && (part[1] || part[2])) { const all = await res.arrayBuffer(), n = all.byteLength, a = part[1] ? +part[1] : Math.max(0, n - +part[2]), b = part[1] && part[2] ? Math.min(+part[2], n - 1) : n - 1;
+      if (a > b || a >= n) return new Response(null, { status: 416, headers: { "content-range": `bytes */${n}`, ...ISOLATE } });
+      return new Response(all.slice(a, b + 1), { status: 206, headers: { "content-type": "video/mp4", "accept-ranges": "bytes", "content-range": `bytes ${a}-${b}/${n}`, "cache-control": res.headers.get("cache-control") || "public, max-age=0, must-revalidate", "x-content-type-options": "nosniff", ...ISOLATE } }); }
+    const out = new Response(res.body, res); if (path.endsWith(".mp4")) out.headers.set("accept-ranges", "bytes");
     for (const [k, v] of Object.entries(ISOLATE)) out.headers.set(k, v);
     out.headers.set("x-content-type-options", "nosniff"); out.headers.set("referrer-policy", "no-referrer");
     return out;
