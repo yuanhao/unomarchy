@@ -46,6 +46,7 @@ while True:
   put "$IMAGE_FILE" "$name"
   # The boot pack (tools/make-pack.mjs): what a start reads, fetched in one stream by the service worker.
   [ -f "${IMAGE_FILE%.erofs}.fast.pack" ] && put "${IMAGE_FILE%.erofs}.fast.pack" "${name%.erofs}.fast.pack"   # the fast page's own, smaller pack (make-pack.mjs --fast)
+  [ -f "${IMAGE_FILE%.erofs}.fast.more.pack" ] && put "${IMAGE_FILE%.erofs}.fast.more.pack" "${name%.erofs}.fast.more.pack"
   [ -f "${IMAGE_FILE%.erofs}.more.pack" ] && put "${IMAGE_FILE%.erofs}.more.pack" "${name%.erofs}.more.pack"
   [ -f "${IMAGE_FILE%.erofs}.pack" ] && put "${IMAGE_FILE%.erofs}.pack" "${name%.erofs}.pack" || echo "NOTE: no boot pack beside the image; starts will be slower (node tools/make-pack.mjs)"
 fi
