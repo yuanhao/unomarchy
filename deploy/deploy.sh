@@ -1,9 +1,8 @@
 #!/bin/bash
-# Deploys unomarchy to Cloudflare: the page and the Worker, the system image to R2, the relay container.
+# Deploys unomarchy to Cloudflare: the page and the Worker, and the system image to R2.
 #   bash deploy/deploy.sh                 # everything
 #   SKIP_IMAGE=1 bash deploy/deploy.sh    # the page and Worker only (the image is already uploaded)
-# Needs: wrangler logged in (npx wrangler login), Docker running (the relay is built as a container),
-# a Workers Paid plan (containers), and a built image (arch.erofs, or IMAGE_FILE=desktop.erofs for the Debian one).
+# Needs: wrangler logged in (npx wrangler login) and a built image (arch.erofs, or IMAGE_FILE=desktop.erofs for the Debian one).
 set -euo pipefail
 cd "$(dirname "$0")"; ROOT=..; BUCKET=unomarchy-images; PART=$((32 * 1048576))
 IMAGE_FILE="${IMAGE_FILE:-$ROOT/arch.erofs}"
@@ -12,6 +11,8 @@ W="npx --yes wrangler"
 # The page: only what a visitor's browser needs.
 rm -rf public; mkdir -p public/vendor/unkernel
 cp -R $ROOT/site/. public/   # the pages, their modules and assets, and the two scripts the machine runs at start
+# The relay a visitor runs on their own computer: the starter script, and the program as one readable file.
+cp $ROOT/relay/relay.sh public/relay.sh; node $ROOT/tools/build-relay.mjs "$PWD/public/relay.mjs" >/dev/null
 cp -R $ROOT/node_modules/unkernel/dist/. public/vendor/unkernel/
 rm -f public/vendor/unkernel/cli.* public/vendor/unkernel/node.* public/vendor/unkernel/*.d.mts
 for f in $ROOT/addon-*.txz.[0-9]; do [ -f "$f" ] && cp "$f" public/; done   # add-ons fetched on first use, in parts (ffmpeg)
@@ -49,8 +50,4 @@ while True:
   [ -f "${IMAGE_FILE%.erofs}.pack" ] && put "${IMAGE_FILE%.erofs}.pack" "${name%.erofs}.pack" || echo "NOTE: no boot pack beside the image; starts will be slower (node tools/make-pack.mjs)"
 fi
 
-# The pass that signs a visitor's check; made once, never printed.
-$W secret list 2>/dev/null | grep -q PASS_SECRET || openssl rand -hex 32 | $W secret put PASS_SECRET >/dev/null 2>&1 || true
 $W deploy --var "IMAGE:$name" --var "START_BYTES:${START_BYTES:-$(stat -f%z "${IMAGE_FILE%.erofs}.pack" 2>/dev/null || stat -c%s "${IMAGE_FILE%.erofs}.pack" 2>/dev/null || echo 330000000)}"
-$W secret list 2>/dev/null | grep -q PASS_SECRET || { openssl rand -hex 32 | $W secret put PASS_SECRET >/dev/null; echo "PASS_SECRET set"; }
-$W secret list 2>/dev/null | grep -q TURNSTILE_SECRET || echo "NOTE: no human check is configured (TURNSTILE_SITEKEY, TURNSTILE_SECRET): the relay admits anyone. See README."

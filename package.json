@@ -1,6 +1,6 @@
 {
   "name": "unomarchy",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "Try Omarchy in your browser: Hyprland and Omarchy's own shell and config, running in Linux-in-WebAssembly (unkernel). Unofficial.",
   "license": "MIT",
@@ -14,6 +14,7 @@
   },
   "devDependencies": {
     "@mercuryworkshop/wisp-js": "^0.5.4",
+    "esbuild": "^0.28.2",
     "playwright": "^1.65.2"
   }
 }

@@ -26,7 +26,7 @@ what. `docs/fast-page.md` describes every feature of the machine's page.
 
 ## Test
 
-    node --test test/relay.test.mjs      # the relay's admission rules
+    node --test test/relay.test.mjs      # who the relay answers
     node test/fast.test.mjs              # the machine's page end to end (about 1 minute)
     node test/desktop.test.mjs           # the Hyprland page end to end (about 4 minutes)
     node test/return.test.mjs            # return visits

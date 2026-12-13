@@ -70,13 +70,13 @@ Every link starts a different computer. Same Omarchy, different build.
 
 | Machine | Build | For |
 | --- | --- | --- |
-| [**Resident**](https://unomarchy.com/desktop) | 2 GB · kept · online | The default. It remembers you between visits. |
-| [**Ghost**](https://unomarchy.com/desktop?keep=0) | 2 GB · this visit only · online | Leaves no trace. |
+| [**Resident**](https://unomarchy.com/desktop) | 2 GB · kept | The default. It remembers you between visits. |
+| [**Ghost**](https://unomarchy.com/desktop?keep=0) | 2 GB · this visit only | Leaves no trace. |
 | [**Airgap**](https://unomarchy.com/desktop?keep=0&net=0) | 2 GB · this visit only · offline | Trying things you would keep away from your own system. |
 | [**Heavy Forge**](https://unomarchy.com/desktop?mem=4096&cpus=4&vk=1) | 4 GB · 4 processors · Vulkan | Heavy programs and small language models. Experimental. |
 | [**Silent Pocket Pencil**](https://unomarchy.com/desktop?mem=1024&gpu=0&wallpaper=0&idle=0&warm=0) | 1 GB · no GPU · quiet | An old laptop, or a browser already full of tabs. |
 
-There are 20 start options in the address and 144 named combinations. [Build your own](https://unomarchy.com/options.html).
+There are 21 start options in the address and 144 named combinations. [Build your own](https://unomarchy.com/options.html).
 
 ## First keys
 
@@ -110,7 +110,7 @@ flowchart LR
   scripts <-->|"omarchy-shell, hyprctl"| page
   apps -->|OpenGL| gpu["Your GPU (WebGL2)"]
   vm -->|disk| store["Browser storage (OPFS)"]
-  vm -->|TCP| relay["Relay"] --> net["Internet"]
+  vm -->|TCP| relay["Relay on your computer<br/>(relay.sh)"] --> net["Internet"]
 ```
 
 1. **Linux runs in the page.** [unkernel](https://unkernel.dev/) runs a real Linux kernel in WebAssembly,
@@ -151,7 +151,8 @@ A lighter Debian image is kept as an alternative: `node tools/fetch-base.mjs`, t
 ```
 site/      what a visitor's browser is served, at the same paths
 image/     how the system image is built
-deploy/    the Cloudflare Worker, the relay and the deploy script
+relay/     the relay a visitor runs on their own computer
+deploy/    the Cloudflare Worker and the deploy script
 tools/     the boot pack, add-ons, benchmarks, the live check
 scripts/   the release script
 test/      end-to-end tests
@@ -170,7 +171,8 @@ serve.mjs  the local server
 | `guest-fast.sh` | What runs inside the machine at start, including the stand-ins |
 | `index.html`, `app.mjs`, `guest-start.sh` | The page that runs Hyprland itself |
 | `sw.js` | Keeps what a start needs in the browser (the boot pack, built by `tools/make-pack.mjs`) |
-| `options.html` | The 20 start options and the machine builder |
+| `options.html` | The 21 start options and the machine builder |
+| `internet.html` | How to connect the machine to the internet, and why |
 | `about.html` | Licences and what is inside |
 | `track.mjs`, `version.mjs` | Usage counts (see below) and the version |
 | `assets/` | The homepage's font and pictures |
@@ -187,7 +189,7 @@ Built files (`*.erofs`, `*.pack`, `addon*.txz`) land at the top of the repositor
 
 ## Test
 
-    node --test test/relay.test.mjs      # the relay's admission rules
+    node --test test/relay.test.mjs      # who the relay answers
     node test/fast.test.mjs              # the machine's page end to end (about 1 minute)
     node test/desktop.test.mjs           # the Hyprland page end to end (about 4 minutes)
     node test/return.test.mjs            # return visits download next to nothing
@@ -197,30 +199,37 @@ Built files (`*.erofs`, `*.pack`, `addon*.txz`) land at the top of the repositor
     npx wrangler login
     bash deploy/deploy.sh
 
-This uploads the image and its boot pack to R2 (bucket `unomarchy-images`), deploys the Worker with the
-pages, and builds the relay as a container. It needs a Workers Paid plan (containers). Then set the human
-check, or the relay admits anyone (within its limits):
-
-    # create a Turnstile widget for your hostname in the Cloudflare dashboard, then
-    npx wrangler secret put TURNSTILE_SITEKEY -c deploy/wrangler.jsonc
-    npx wrangler secret put TURNSTILE_SECRET  -c deploy/wrangler.jsonc
-
-Limits are in `deploy/relay/relay.mjs` (`LIMITS`); override them with a `RELAY_LIMITS` variable holding
-JSON such as `{"MAX_MB_PER_HOUR":"500"}`.
+This uploads the image and its boot pack to R2 (bucket `unomarchy-images`) and deploys the Worker with
+the pages. Nothing else runs on a server: no container, no database, no secret.
 
 ## It runs on your computer. Not ours.
 
 The machine lives in the tab. Files and settings are stored in the browser and are never uploaded. There
 is no account.
 
-Two things do reach a server:
+One thing reaches a server: **usage counts.** `track.mjs` sends PostHog a page view, a desktop start with
+the options in its address, and how long the start took. A random id per browser, no cookie, nothing
+typed. Off on localhost and with `?track=0`.
 
-- **Usage counts.** `track.mjs` sends PostHog a page view, a desktop start with the options in its
-  address, and how long the start took. A random id per browser, no cookie, nothing typed. Off on
-  localhost and with `?track=0`.
-- **The relay.** When the machine goes online, its TCP connections pass through `deploy/relay/`. It admits
-  only this page's visitors after a human check, limits each one, and refuses mail ports and private
-  addresses.
+## The internet goes through your computer
+
+A web page cannot open network connections of its own, so the machine needs a relay outside the browser.
+unomarchy does not run one: a relay shared by everybody carries everybody's traffic and invites abuse in
+other people's names. A visitor runs it on their own computer, with one command:
+
+    curl -fsSL https://unomarchy.com/relay.sh | sh
+
+- [`relay/relay.sh`](relay/relay.sh) finds Node.js (or fetches the official build into `~/.cache`, no
+  sudo) and runs the relay.
+- [`relay/relay.mjs`](relay/relay.mjs) is the relay: it listens on `127.0.0.1` only, answers only the
+  unomarchy page, refuses addresses inside the visitor's network unless started with `--lan`, and keeps
+  no log.
+- The machine's traffic leaves from the visitor's network, as their own browser's does. None of it
+  passes through unomarchy.com.
+
+The page says how at [`/internet.html`](https://unomarchy.com/internet.html), and a notification in the
+desktop points there when the machine is offline. Chromium-based browsers ask once for permission to
+reach a program on the same computer; Safari does not allow it.
 
 ## What it is not
 

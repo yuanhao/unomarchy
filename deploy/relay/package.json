@@ -1,1 +1,0 @@
-{ "name": "unomarchy-relay", "private": true, "type": "module", "dependencies": { "@mercuryworkshop/wisp-js": "0.5.4" } }

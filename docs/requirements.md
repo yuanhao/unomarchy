@@ -38,9 +38,9 @@ must not make worse.
 
 11. **Hosting on Cloudflare**: the page and the image served with the headers the machine needs, byte
     ranges cached at the edge; deployable with one command from this repository.
-12. **The relay is not an open proxy**: an invisible human check when the desktop starts, then limits
-    per visitor (data, connections at once, session length), no mail ports, no private or
-    link-local addresses, no inbound connections.
+12. **No shared relay** (changed 2026-12-13; before, a hosted relay behind a human check with limits
+    per visitor): the machine goes online through a relay the visitor runs on their own computer, which
+    answers only this page, listens on that computer only and refuses private addresses unless asked.
 13. **No visitor data is collected** beyond what the limits need; no keys, no page content, no
     analytics that identify a person.
 14. **Licences are honoured**: notices for everything in the image, and the source offer the GPL parts

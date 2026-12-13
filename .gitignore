@@ -19,3 +19,4 @@ addon-*.txz*
 desktop-*.erofs
 .cache/
 test/last-fast.png
+relay.bundle.mjs

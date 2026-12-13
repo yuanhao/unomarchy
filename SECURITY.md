@@ -11,9 +11,10 @@ as soon as the maintainer has read it; this is a one-person project, so allow a 
 
 ## What matters most here
 
-- **The relay** (`deploy/relay/`, and the Worker in `deploy/worker.mjs`). It opens TCP connections on
-  behalf of visitors. Ways around the human check, the per-visitor limits, or the refusal of private
-  addresses and mail ports are the most serious kind of report.
+- **The relay** (`relay/`), which a visitor runs on their own computer. Anything that lets a website
+  other than the unomarchy page use it, makes it listen beyond `127.0.0.1`, or lets the machine reach
+  the visitor's own network without `--lan` is the most serious kind of report. So is anything in
+  `relay.sh` that could run or fetch something other than what it says.
 - **The page and the machine's boundary.** Anything that lets the machine in the tab, or a website
   opened inside it, read or change things in the visitor's browser beyond what the page hands over
   (keyboard, pointer, clipboard text, a tab opened on request).

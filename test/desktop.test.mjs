@@ -1,5 +1,5 @@
 // The page end to end, in a headless browser: boot to Omarchy, keys, typing, clipboard both ways, the
-// web from inside and what the relay refuses, resizing, keep and wipe, and the failure messages.
+// web from inside (through the relay) and what the relay refuses, resizing, keep and wipe, and the failure messages.
 // Run: node test/desktop.test.mjs   (IMG=other.erofs picks an image; ONLY=boot,keep,fail picks parts)
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
@@ -12,7 +12,7 @@ await new Promise((r) => setTimeout(r, 1200));
 const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const results = []; let failed = 0;
 const check = (name, ok, detail = "") => { results.push([ok, name, detail]); if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? "  (" + detail + ")" : ""}`); };
-const url = (qs = "") => `http://localhost:${PORT}/index.html?image=${IMG}${qs}`;
+const url = (qs = "") => `http://localhost:${PORT}/index.html?image=${IMG}${/net=0/.test(qs) ? "" : "&relay=/wisp/"}${qs}`;   // the test server's own relay stands in for the visitor's
 async function open(qs = "", { init } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ["clipboard-read", "clipboard-write"] }), page = await ctx.newPage();
   if (init) await page.addInitScript(init);
@@ -51,7 +51,6 @@ try {
     check("the web works from inside", (await sh("curl -sS -m 25 -o /dev/null -w '%{http_code}' https://example.com 2>&1")) === "200");
     check("a private address is refused", !/^[1-5]\d\d$/.test(await sh("curl -sS -m 8 -o /dev/null -w '%{http_code}' http://192.168.1.1/ 2>/dev/null; true")));
     check("this computer's own services are refused", !/^[1-5]\d\d$/.test(await sh(`curl -sS -m 8 -o /dev/null -w '%{http_code}' http://127.0.0.2:${PORT}/ 2>/dev/null; curl -sS -m 8 -o /dev/null -w '%{http_code}' http://localhost.localdomain:${PORT}/ 2>/dev/null; true`).then((x) => x.slice(-3))));
-    check("mail ports are refused", /fail|refused|timed out|reset|closed|couldn't|000/i.test(await sh("curl -sS -m 8 smtp://smtp.gmail.com:25 2>&1 | tail -1; true")));
     // size follows the window
     await page.setViewportSize({ width: 1100, height: 700 });
     check("the desktop follows the window's size", !!(await until(async () => (await sh(". ~/.desktop-env; hyprctl -j monitors | jq -r '.[0] | \"\\(.width)x\\(.height)\"'")) === "1100x700", 15000)));

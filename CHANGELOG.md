@@ -7,6 +7,32 @@ a new image.
 
 How releases are made: [`docs/releases.md`](docs/releases.md).
 
+## v0.2.0 · 2026-12-13
+
+### New
+
+- **The internet goes through your own computer.** One command starts a small relay there
+  (`curl -fsSL https://unomarchy.com/relay.sh | sh`); the page `/internet.html` says how and why,
+  and a notification in the desktop points to it while the machine is offline. Your machine's
+  traffic leaves from your network and none of it passes through unomarchy.com. There is no
+  allowance and no time limit, and with `--lan` the machine can reach your own network, for example
+  a model server you run locally.
+- `?relay=1` uses the relay for one visit without connecting it first.
+
+### Fixed
+
+- The bar's network icon and the network panel show Omarchy's wired icon when the machine is online
+  (they always showed "no connection"), and the panel measures latency by opening a connection,
+  since a relay carries no ping.
+- The dock's icons take the new theme's colours after a theme change.
+- The reset link on the loading screen no longer sits on top of the dock.
+
+### Changed
+
+- **The hosted relay is gone**, and with it the check that you are a person. A machine now starts
+  offline until a relay on your computer is connected. Safari cannot reach one, so there the machine
+  stays offline.
+
 ## v0.1.1 · 2026-12-13
 
 ### New

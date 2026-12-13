@@ -154,7 +154,7 @@ export function createPanels({ root, host }) {
       const up = !!info.iface && !!info.ip, phrases = [1, 2, 3, 4, 5, 6, 7].map((n) => tr("network.phrase" + n, "")).filter(Boolean); let ph = Math.floor(Math.random() * Math.max(1, phrases.length));
       const title = up ? (info.type === "ethernet" ? tr("network.ethernet", "Ethernet") : info.iface) : tr("network.noConnection", "No Connection");
       const speed = h("button", "ibtn", "\u{f04c5}"); hint(speed, tr("network.runSpeedTest", "Run speed test")); speed.onclick = () => { close(); host.terminal("omarchy-speedtest"); };
-      const hd = hero("\u{f092e}", title, (up ? phrases[ph] || "" : tr("network.notConnected", "Not connected")).toUpperCase(), up ? speed : null), col = h("div", "col", [hd]); el.append(col); if (!up) return;
+      const hd = hero(window.netGlyph?.() || "\u{f092e}", title, (up ? phrases[ph] || "" : tr("network.notConnected", "Not connected")).toUpperCase(), up ? speed : null), col = h("div", "col", [hd]); el.append(col); if (!up) return;
       const g = h("div", "info"), cells = {}; for (const k of ["ping", "packetLoss", "receiving", "sending", "downloaded", "uploaded", "ipAddress", "gateway"]) { cells[k] = h("span", "v", "--"); g.append(h("div", "", [h("span", "l", tr("network." + k, k)), cells[k]])); }
       for (const k of ["ipAddress", "gateway"]) { cells[k].classList.add("copy"); hint(cells[k], tr(k === "ipAddress" ? "network.copyIp" : "network.copyGateway", "Copy")); cells[k].onclick = () => navigator.clipboard.writeText(cells[k].textContent).catch(() => {}); }
       let samples = [];
@@ -165,7 +165,7 @@ export function createPanels({ root, host }) {
       every(1500, async () => { const o = (await host.sh(`cat /sys/class/net/${info.iface}/statistics/rx_bytes /sys/class/net/${info.iface}/statistics/tx_bytes 2>/dev/null`)).trim().split("\n").map(Number); if (o.length < 2) return; const now = performance.now(), dt = (now - last.at) / 1000;
         thr = { downloadRate: Math.max(0, (o[0] - last.rx) / dt), uploadRate: Math.max(0, (o[1] - last.tx) / dt) }; last = { rx: o[0], tx: o[1], at: now }; info.rx_bytes = String(o[0]); info.tx_bytes = String(o[1]); draw(); });
       every(3000, () => { if (phrases.length) hd.c.textContent = phrases[(ph = (ph + 1) % phrases.length)].toUpperCase(); });
-      every(5000, async () => { const o = (await host.sh("ping -c1 -W2 1.1.1.1 2>/dev/null | sed -n 's/.*time=\\([0-9.]*\\).*/\\1/p'")).trim(); samples = M.appendPingSample(samples, o, 20); draw(); });
+      every(5000, async () => { const o = (await host.sh("curl -s -o /dev/null -m 3 -w '%{time_connect}' http://1.1.1.1/ 2>/dev/null | awk '$1 > 0 { printf \"%.1f\", $1 * 1000 }'")   /* the time to open a connection: a relay carries TCP, not ping's ICMP */).trim(); samples = M.appendPingSample(samples, o, 20); draw(); });
       const pick = async (p, b, grp) => { if (p === "Custom") { close(); return host.terminal("omarchy-dns Custom"); } for (const x of grp.children) x.classList.toggle("sel", x === b); await host.sh(`omarchy-dns ${p} >/dev/null 2>&1`); };
       col.append(g, sep(), h("div", "col tight net", [sec(tr("network.dnsProvider", "DNS PROVIDER")), group(["DHCP", "Cloudflare", "Google", "Custom"].map((p) => ({ value: p, label: p === "Custom" ? tr("network.dnsCustom", "Custom") : p, tip: p === "DHCP" ? tr("network.dnsFromDhcp", "") : p === "Custom" ? tr("network.setCustomDns", "") : tr("network.setDnsTo", "").replace("%1", p) })), dns, pick)])); },
 
