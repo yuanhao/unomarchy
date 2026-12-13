@@ -130,3 +130,63 @@ captures window state and JIT counters without page content. The previous
 Untitled stall remains unresolved. Before any rollout, compare repeated
 windowed launches, capture the failing renderer state if it recurs and
 test grid scroll position during delayed metadata refresh.
+
+## Chromium standby on an unused workspace
+
+Experimental, disabled by default. Use `/desktop?standby=1&keep=0&warm=1`
+on desktop with at least 2048 MiB of guest RAM. **keep=0 is temporary.**
+Files created during the test disappear on reload. Existing persistent
+disks are not used. Omit standby to go back to normal browser warmup.
+
+The default warmup starts a windowless Chromium process. Standby starts
+an ordinary Chromium window and places a recognized blank new tab on
+unused workspace 9. The first plain browser launch can switch there.
+Workspace 9 remains accessible in the bar. Visiting it relinquishes the
+shortcut. A URL, private launch, extra argument or changed window takes
+the normal path. An early request lets the pending window open on the
+current workspace, with one normal launch retry if no window arrives.
+The first launch uses the default browser checked at warmup time. Changing
+defaults during preparation, unrecognized new-tab titles and overlapping
+terminal launches remain edge cases. Window identification uses title and
+app ID, not process identity. Starting a whole window earlier can compete
+with other apps and costs additional memory. Keep this opt-in.
+
+### Local comparison
+
+[All attempts](standby-runs.csv) include a pilot with manual Enter and
+four visibility changes. Those five rows are excluded from the foreground
+comparison. One backgrounded standby run reached the 210 s cutoff with
+no window. Its cause is unknown. All times are milliseconds from host
+navigation except columns beginning with request_to, which start at
+browser demand. Fresh guests shared the same localhost app metadata cache.
+
+| Foreground medians | Windowless, n=3 | Standby, n=4 |
+|---|---:|---:|
+| Desktop ready | 31.97 s | 32.27 s |
+| Request to observed focus | 30.60 s | 0.052 s |
+| Request to two host animation callbacks after observed focus | 31.09 s | 0.088 s |
+| Request to About Version title | 42.16 s | 9.40 s |
+| Navigation of host desktop to guest title, including 65 s delay | 140.87 s | 106.66 s |
+
+The three already prepared windows mounted 57–62 s after desktop readiness.
+Their title times were 7.12, 8.37 and 10.43 s. The remaining foreground
+standby attempt arrived early and took 43.75 s. Focus is sampled every
+25 ms. Animation callbacks cannot verify guest pixels. The internal page
+title tests input and navigation, not completed paint or external website
+performance. Host load varied and these samples are too small for tail
+estimates. No evidence of faster steady-state browsing.
+
+### Repeating the test
+
+Use a disposable local copy with the arch-next image, add-ons and installed
+dependencies. Copy tools/standby-probe.mjs to site/fast-probe.mjs, allow
+fast-probe.mjs in the copy's serve.mjs PUBLIC regex, and append a module
+script loading /fast-probe.mjs to the copy's site/fast.html. Run
+`IMAGE=arch-next.erofs node serve.mjs`. With a fresh localhost origin,
+alternate `/desktop?keep=0&sw=0&warm=1&net=0&standby=0` and the same query
+with standby=1 in Chrome. Leave the tab in front and avoid typing. The
+probe calls the browser command 65 s after the desktop is ready. It waits
+two host animation callbacks and 500 ms after detecting focus, pastes
+chrome://version in the guest, waits two seconds and sends Enter.
+Record DONE or TIMEOUT from the panel. Keep visibility changes and misses
+in the raw data. Never ship this development probe.

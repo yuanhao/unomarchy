@@ -25,7 +25,7 @@ for ((i=0;i<60;i++)); do
 done
 ${promote}`;
 
-export function browserLifecycle({ out, requestPack, stamp, visible }) {
+export function browserLifecycle({ out, requestPack, stamp, visible, standby }) {
   let phase = "idle", demanded = false, packRequested = false;
   function prepare() {
     if (!packRequested) packRequested = requestPack();
@@ -42,6 +42,11 @@ export function browserLifecycle({ out, requestPack, stamp, visible }) {
       prepare();
       phase = "starting";
       stamp("warmStart");
+      if (standby?.available()) {
+        phase = "standby";
+        if (!await standby.start(out)) phase = "failed";
+        return;
+      }
       const status = await out(start, 60000);
       phase = status.trim() === "ready" ? "ready" : "unconfirmed";
       stamp(phase === "ready" ? "warm" : "warmUnconfirmed");
@@ -53,6 +58,7 @@ export function browserLifecycle({ out, requestPack, stamp, visible }) {
     if (demanded) return;
     demanded = true;
     stamp("browserRequested");
+    if (standby?.launch(cmd)) return true;
     if (phase === "starting") void out(promote).catch(() => {});
   }
   return { warm, launch, get phase() { return phase; } };
@@ -130,6 +136,81 @@ export function launcherRefresh(enabled, schedule = setTimeout, cancel = clearTi
       };
       timer = schedule(flush, 30000);
       if (!cached) icons();
+    }
+  };
+}
+
+// An opt-in, disposable desktop can prepare a real window on an empty
+// workspace. Keep it accessible in the bar even if the shortcut is never used.
+export function standbyBrowser(options) {
+  const { stamp, now = () => performance.now() } = options;
+  const workspace = 9;
+  let pending = false, parked = null, deadline = 0, retry;
+  const cancel = options.cancel || clearTimeout;
+  const schedule = options.schedule || setTimeout;
+  function failed() {
+    pending = false;
+    retry?.();
+    return false;
+  }
+  const available = () => options.tiler.workspace() !== workspace && !options.tiler.occupied().includes(workspace);
+  const blank = w => w?.appId === "chromium" && /^(New Tab|Neuer Tab|新标签页) - Chromium$/.test(w.title);
+  return {
+    available,
+    async start(out) {
+      if (!available()) return false;
+      pending = true;
+      deadline = now() + 120000;
+      try {
+        const answer = await out('pgrep -x chromium >/dev/null && exit 0; setsid -f chromium --new-window </dev/null >/dev/null 2>&1 && echo launched');
+        if (answer.trim() !== "launched") return failed();
+      } catch { return failed(); }
+      return true;
+    },
+    mount(w) {
+      if (w.appId !== "chromium") return;
+      if (retry) retry(true); // A localized or still-untitled window also satisfies the early request.
+      if (!pending) return;
+      pending = false;
+      if (!blank(w) || !available() || now() >= deadline) return;
+      parked = w.key;
+      stamp("standbyMounted");
+      return workspace;
+    },
+    visited() {
+      if (options.tiler.workspace() === workspace) parked = null;
+    },
+    launch(command) {
+      if (!/^(?:exec\s+)?(?:\/usr\/bin\/)?(?:chromium|omarchy-launch-browser)$/.test(command.trim())) {
+        pending = false;
+        parked = null;
+        return false;
+      }
+      if (pending && now() < deadline) {
+        // The real window is on its way. Mount on the active workspace.
+        pending = false;
+        // Retry through the normal launcher if the guest process exits before
+        // mapping its window. Never hold a second user request.
+        const timer = schedule(() => retry?.(), Math.min(60000, deadline - now()));
+        retry = (mounted = false) => {
+          cancel(timer);
+          retry = null;
+          if (!mounted) {
+            stamp("standbyRetry");
+            options.fallback(command);
+          }
+        };
+        stamp("standbyEarly");
+        return true;
+      }
+      const key = parked;
+      parked = null;
+      if (key == null) return false;
+      const windows = options.tiler.windows().filter(w => w.ws === workspace);
+      if (windows.length !== 1 || windows[0].key !== key || !blank(windows[0])) return false;
+      options.tiler.go(workspace);
+      stamp("standbyShown");
+      return true;
     }
   };
 }

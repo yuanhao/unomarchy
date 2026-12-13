@@ -133,7 +133,7 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
 
   const api = {
     attach(w) { wl = w; new ResizeObserver(() => layout()).observe(container); },
-    mount(win) {
+    mount(win, target = ws) {
       const frame = document.createElement("div"); frame.className = "tile in"; frame.append(win.element); container.append(frame);
       frame.addEventListener("pointerdown", () => focus(win.key), true);
       // follow_mouse = 1, as in Omarchy's input.lua: the focus follows the pointer when the pointer moves. When a
@@ -141,8 +141,15 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
       // reports an "enter"; that one must not take the focus, as it does not in Hyprland.
       frame.addEventListener("pointerenter", (e) => { if (e.clientX !== still.x || e.clientY !== still.y) focus(win.key); });
       frame.addEventListener("animationend", () => frame.classList.remove("in"), { once: true });
-      wins.set(win.key, { win, frame, ws, floating: false });
-      insert(ws, win.key); space().full = null; layout(); focus(win.key);
+      const entry = { win, frame, ws: target, floating: false };
+      wins.set(win.key, entry);
+      insert(target, win.key); space(target).full = null;
+      if (target !== ws) {
+        box(entry, { x: GAPS_OUT, y: GAPS_OUT, w: container.clientWidth - 2 * GAPS_OUT, h: container.clientHeight - 2 * GAPS_OUT });
+        layout();
+        return;
+      }
+      layout(); focus(win.key);
     },
     unmount(win) {
       const e = wins.get(win.key); if (!e) return; wins.delete(win.key);

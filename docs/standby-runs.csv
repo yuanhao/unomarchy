@@ -1,0 +1,13 @@
+attempt,mode,visibility,disposition,desktop_ms,request_ms,window_ms,request_to_focus_ms,request_to_two_host_frames_ms,request_to_title_ms,window_count,end_ms
+0,windowless,visible,manual-enter-pilot,37590,102591,132234,29643,30081,77080,1,179671
+1,standby,visible,prepared,33810,98811,95700,25,55,8374,1,107185
+2,windowless,visible,control,31971,96984,127034,30050,30073,39202,1,136186
+3,standby,visible,prepared,30731,95761,87791,20,54,7120,1,102881
+4,windowless,visible,control,33776,98787,129390,30603,31092,42162,1,140949
+5,standby,changed,early,43104,108142,110936,2794,2795,9267,1,117409
+6,standby,visible,early,38456,103462,136730,33268,33765,43745,1,147207
+7,windowless,changed,control,53129,118157,144384,26227,26298,35303,1,153460
+8,windowless,changed,control,32982,97987,139889,41902,41903,51416,1,149403
+9,standby,visible,prepared,30707,95708,88385,78,120,10433,1,106141
+10,windowless,visible,control,27665,92688,130776,38088,38560,48181,1,140869
+11,standby,changed,timeout,27310,92312,,,,,0,210184

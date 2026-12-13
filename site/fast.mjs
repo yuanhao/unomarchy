@@ -1,6 +1,6 @@
 // The page-drawn shell (fast.html). See the comment at the top of fast.html for what this is and is not.
 import { createKernel, createAudioOut } from "/vendor/unkernel/web.mjs";
-import { launcherRefresh, browserLifecycle, warmDelay, renderScale, serialized, cropCanvas } from "/fast-performance.mjs";
+import { standbyBrowser, launcherRefresh, browserLifecycle, warmDelay, renderScale, serialized, cropCanvas } from "/fast-performance.mjs";
 import { track } from "/track.mjs";
 import { createStreamLink, createWland } from "/vendor/wland/client.mjs";
 import { createTiler, parseBindings, workspaceBindings, matches } from "/fast-wm.mjs";
@@ -400,7 +400,10 @@ sync; echo carried`;
   const out = async (cmd, timeout = 60000) => str((await logged(cmd, vm.exec("bash", ["-c", ENV + cmd], { signal: AbortSignal.timeout(timeout), maxBuffer: 96 * 1048576 }))).stdout);
   const sh = window.sh = async (cmd, timeout = 60000) => { const r = await logged(cmd, vm.exec("bash", ["-c", ENV + cmd], { signal: AbortSignal.timeout(timeout) })); return str(r.stdout) + str(r.stderr); };
   // Run a command the way Omarchy's shell does (a login shell, detached), with nothing waiting for it.
+  const standby = q.get("standby") === "1" && q.get("keep") === "0" && !PHONE && +(q.get("mem") || 2048) >= 2048
+    ? standbyBrowser({ get tiler() { return tiler; }, fallback: cmd => detach(cmd), stamp: key => { mark[key] = Math.round(performance.now() - t0); } }) : null;
   const browser = browserLifecycle({
+    standby,
     out, visible: () => !document.hidden && !window.leaving,
     stamp: key => { mark[key] = Math.round(performance.now() - t0); },
     requestPack() {
@@ -410,7 +413,7 @@ sync; echo carried`;
       return true;
     }
   });
-  const detach = window.detach = (cmd) => (browser.launch(cmd), vm.exec("bash", ["-c", `${ENV}cd ~; setsid -f env -u MALLOC_CONF bash -lc ${sq(cmd)} >>/tmp/fast-run.log 2>&1 </dev/null`], { signal: AbortSignal.timeout(30000) }).catch((e) => console.warn("detach", cmd, e)));
+  const detach = window.detach = (cmd) => (browser.launch(cmd) ? Promise.resolve() : vm.exec("bash", ["-c", `${ENV}cd ~; setsid -f env -u MALLOC_CONF bash -lc ${sq(cmd)} >>/tmp/fast-run.log 2>&1 </dev/null`], { signal: AbortSignal.timeout(30000) }).catch((e) => console.warn("detach", cmd, e)));
   const put = (path, content) => out(`mkdir -p "$(dirname ${path})"; echo ${btoa(unescape(encodeURIComponent(content)))} | base64 -d > ${path}`);
   // Several files in one go: path -> bytes, or null where there is none.
   async function readFiles(paths) { const text = await out(`for f in ${paths.map(sq).join(" ")}; do f=$(eval echo "$f"); echo "@@"; [ -r "$f" ] && base64 -w0 "$f"; echo; done`, 120000), res = {};
@@ -420,17 +423,17 @@ sync; echo carried`;
 
   // ---- windows ----
   // Workspaces as Omarchy's bar draws them (Workspaces.qml): the one shown is a glyph, the others their number, the empty ones dimmed.
-  const renderBar = () => { const cur = tiler.workspace(), occ = new Set(tiler.occupied()), show = new Set([1, 2, 3, 4, 5, cur, ...occ]);
+  const renderBar = () => { standby?.visited(); const cur = tiler.workspace(), occ = new Set(tiler.occupied()), show = new Set([1, 2, 3, 4, 5, cur, ...occ]);
     $("ws").replaceChildren(...[...show].sort((a, b) => a - b).map((n) => { const b = document.createElement("button"); b.textContent = n === cur ? "\u{f14fb}" : n === 10 ? "0" : n; b.className = (n === cur ? "cur " : "") + (occ.has(n) ? "occ" : ""); b.onclick = () => tiler.go(n); return b; }));
     dock?.refresh();
     document.body.classList.toggle("full", desk.classList.contains("fullscreen")); size();
-    if (!mark.window && tiler.windows().length) mark.window = Math.round(performance.now() - t0); };
+    if (!mark.window && tiler.windows().some(w => !standby || w.ws === cur)) mark.window = Math.round(performance.now() - t0); };
   tiler = window.tiler = createTiler({ container: desk, onChange: renderBar, superHeld: (e) => (metaSuper ? e.metaKey : e.altKey) });
   const gpuStat = window.gpuStat = { commits: 0, images: 0, ms: 0 };
   const pixelScale = () => renderScale(devicePixelRatio || 1, q.get("render"));
   const scaled = pixelScale() !== (devicePixelRatio || 1) || [60, 70, 85].includes(+q.get("render"));
   wl = window.wl = await createWland({ container: desk, scale: scaled ? pixelScale() : undefined, link: createStreamLink(vm.vsock.listen(1023)), decorations: "server", autoFocus: false, manageDisplay: false,
-    mount: (w) => tiler.mount(w), unmount: (w) => tiler.unmount(w), shortcuts: { keys: false, drag: false },   // the keys and the drags are the tiler's
+    mount: (w) => tiler.mount(w, standby?.mount(w)), unmount: (w) => tiler.unmount(w), shortcuts: { keys: false, drag: false },   // the keys and the drags are the tiler's
     buffers: { open: (h) => vm.shm.openId(h.id), view(f, off, len) { try { return f.inPlace ? f.views(off, len) : null; } catch { return null; } },
       read: async (f, off, dst) => dst.set(await f.read(off, dst.length)), close: (f) => void f.close() },
     // GPU apps: the relay names a window's buffer by its virtio-gpu resource, and unkernel's renderer hands its picture
