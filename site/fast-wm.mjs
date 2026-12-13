@@ -49,6 +49,7 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
     const f = e.frame.style; f.left = r.x + "px"; f.top = r.y + "px"; f.width = r.w + "px"; f.height = r.h + "px";
     e.frame.classList.toggle("full", !!fullscreen);
     const b = fullscreen ? 0 : BORDER, w = Math.max(40, r.w - 2 * b), h = Math.max(40, r.h - 2 * b), want = `${w}x${h}`;
+    if (e.win.host) return;
     if (wl && e.sized !== want) { e.sized = want; wl.engine.setTiled(e.win.conn, e.win.surface, EDGES_ALL, w, h); }
     wl?.engine.setWindowPosition(e.win.conn, e.win.surface, r.x + b, r.y + b);
   }
@@ -56,7 +57,7 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
     const W = container.clientWidth, H = container.clientHeight, s = space();
     for (const [key, e] of wins) {
       const here = e.ws === ws, shown = here && (!s.full || s.full.key === key || e.floating);
-      if (e.shown !== shown) { e.shown = shown; e.frame.style.display = shown ? "" : "none"; try { wl?.engine.setVisible(e.win.conn, e.win.surface, shown); } catch {} }
+      if (e.shown !== shown) { e.shown = shown; e.frame.style.display = shown ? "" : "none"; try { if (!e.win.host) wl?.engine.setVisible(e.win.conn, e.win.surface, shown); } catch {} }
     }
     if (s.tree) place(s.tree, { x: GAPS_OUT, y: GAPS_OUT, w: W - 2 * GAPS_OUT, h: H - 2 * GAPS_OUT });
     for (const l of leaves(s.tree)) { const e = wins.get(l.key); if (!e) continue;
@@ -70,7 +71,10 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
     const e = wins.get(key); if (!e || !wl) return;
     space(e.ws).focus = key; e.stamp = ++clock;
     for (const [k, x] of wins) x.frame.classList.toggle("active", k === key);
-    if (e.ws === ws) wl.input.focus(e.win.conn, e.win.surface);
+    if (e.ws === ws) {
+      if (e.win.host) { wl.input.blur(); e.win.host.focus(); }
+      else wl.input.focus(e.win.conn, e.win.surface);
+    }
     onChange();
   }
   const current = () => { const k = space().focus; return wins.has(k) && wins.get(k).ws === ws ? k : null; };
@@ -131,6 +135,7 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
   container.addEventListener("pointerup", drop, true); container.addEventListener("pointercancel", drop, true);
   container.addEventListener("contextmenu", (e) => { if (superHeld(e) || drag) { e.preventDefault(); e.stopPropagation(); } }, true);
 
+  const closeWindow = e => e.win.host ? e.win.host.close() : wl.engine.close(e.win.conn, e.win.surface);
   const api = {
     attach(w) { wl = w; new ResizeObserver(() => layout()).observe(container); },
     mount(win, target = ws) {
@@ -169,8 +174,8 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
     moveTo(n, follow = true) { const k = current(), e = wins.get(k); if (!e || n === e.ws) return;
       if (!e.floating) remove(e.ws, k); const s = space(e.ws); if (s.full?.key === k) s.full = null; s.focus = null;
       e.ws = n; if (!e.floating) insert(n, k); space(n).focus = k; if (follow) api.go(n); else { layout(); refocus(); } },
-    close() { const e = wins.get(current()); if (e) wl.engine.close(e.win.conn, e.win.surface); },
-    closeAll() { for (const e of wins.values()) wl.engine.close(e.win.conn, e.win.surface); },
+    close() { const e = wins.get(current()); if (e) closeWindow(e); },
+    closeAll() { for (const e of [...wins.values()]) closeWindow(e); },
     fullscreen(mode) { const s = space(), k = current(); if (!k) return; s.full = s.full?.key === k && s.full.mode === mode ? null : { key: k, mode }; layout(); },
     toggleSplit() { const l = findLeaf(space().tree, current()); if (l?.parent) { l.parent.dir = l.parent.dir === "h" ? "v" : "h"; layout(); } },
     toggleFloating() { const k = current(), e = wins.get(k); if (!e) return; e.floating = !e.floating; e.frame.classList.toggle("floating", e.floating);

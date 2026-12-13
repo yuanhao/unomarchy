@@ -818,7 +818,7 @@ echo done`;
     try { await pasteText(await navigator.clipboard.readText()); } catch { toast("The browser did not allow reading the clipboard. Cmd+V or Ctrl+V pastes without asking."); } }
   window.pasteText = pasteText;
   let ownPaste = false;
-  addEventListener("paste", (e) => { if (ownPaste || !e.isTrusted) return; const text = e.clipboardData?.getData("text/plain") || "";
+  addEventListener("paste", (e) => { if (ownPaste || !e.isTrusted || e.target?.closest?.(".native-web")) return; const text = e.clipboardData?.getData("text/plain") || "";
     if (picker.opened || bt.opened) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // a paste means nothing to these two
     if (list.opened) { e.preventDefault(); e.stopImmediatePropagation(); return list.paste(text); }
     if (menu.opened || grid.opened) { e.preventDefault(); e.stopImmediatePropagation(); return (menu.opened ? menu : grid).paste(text); } if (!desk.contains(document.activeElement)) return;
@@ -861,6 +861,7 @@ echo done`;
     if (pops.opened && !(e.altKey || e.metaKey) && e.target?.tagName !== "INPUT") { e.preventDefault(); e.stopImmediatePropagation(); pops.key(e); return; }
     if (list.opened && !(e.altKey || e.metaKey)) { e.preventDefault(); e.stopImmediatePropagation(); list.key(e); return; }
     if (menu.opened || grid.opened) { e.preventDefault(); e.stopImmediatePropagation(); const t = menuToggles.find((b) => matches(b, e, metaSuper)); if (t) { if (!e.repeat) { if (grid.opened && !/dock\.apps/.test(t.rest)) grid.close(); t.run(); } } else (menu.opened ? menu : grid).key(e); return; }
+    if (e.target?.closest?.(".native-web") && !e.altKey && !(metaSuper && e.metaKey)) return;
     if (e.metaKey && !e.altKey && !e.ctrlKey && !metaSuper && (e.code === "KeyV" || e.code === "KeyC" || e.code === "KeyX" || e.code === "KeyA")) { e.stopImmediatePropagation();
       if (e.code !== "KeyV") { e.preventDefault(); if (!e.repeat) e.code === "KeyC" ? universal("C") : chord(e.code, e.code.slice(3).toLowerCase(), false); } return; }
     let best = null, score = 0; for (const b of bindings) { if (!b.run) continue; const s = matches(b, e, metaSuper); if (s > score) { best = b; score = s; } }
@@ -908,6 +909,14 @@ echo done`;
   const refreshVisible = () => { if (!document.hidden) window.refreshTheme(); };
   document.addEventListener("visibilitychange", refreshVisible);
   setInterval(refreshVisible, 30000);
+  if (["1", "open"].includes(q.get("native"))) {
+    try {
+      const { installNative } = await import("/fast-native.mjs");
+      installNative({ tiler, bar: $("ws").parentElement, autoOpen: q.get("native") === "open",
+        openGuest: url => detach(url ? "chromium " + sq(url) : "chromium") });
+      fitBar();
+    } catch (e) { console.warn("Web preview unavailable", e); }
+  }
   if (q.get("app") === "foot") await terminal();
 }
 main().catch((e) => fail("Something went wrong", String(e?.stack || e)));

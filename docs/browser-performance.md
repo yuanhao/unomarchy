@@ -190,3 +190,63 @@ two host animation callbacks and 500 ms after detecting focus, pastes
 chrome://version in the guest, waits two seconds and sends Enter.
 Record DONE or TIMEOUT from the panel. Keep visibility changes and misses
 in the raw data. Never ship this development probe.
+
+## Host-rendered web preview · 14 December 2026
+
+Use `/desktop?native=1` for the ◎ button next to the workspaces, or
+`/desktop?native=open` to open a tile when the desktop is ready. Remove
+the parameter to disable it. Ordinary browser shortcuts still launch the
+Linux browser. For local testing, run `IMAGE=arch-next.erofs node serve.mjs`
+with the built image and dependencies available.
+
+### What changes
+
+The host loads a user-entered address in a sandboxed credentialless frame.
+It uses the host network, including when Linux is offline. No guest
+proxy or site header rewriting is involved. The shell shares tiling,
+fullscreen, workspaces and close controls with Wayland windows. The
+lock and saver make the tile inert and take focus out of the frame.
+
+The address is the requested URL. Browsers do not reveal subsequent
+cross-origin locations or reliably report refused frames. The new-tab
+and Chromium controls use the entered address. New tab uses the normal
+host browser session. Chromium passes the address to the guest and needs
+guest networking for external sites. Avoid sensitive URLs. A site may
+disallow framing, rely on storage, require forms or logins, or otherwise
+render incompletely. Use a normal tab for sign-ins. On hosts without
+credentialless iframe support, only the fallback controls are offered.
+Inside a frame, keyboard shortcuts and activity may not reach the shell,
+so the idle timer may still trigger. Click the toolbar to return keyboard
+control. Guest canvas screenshots omit host-rendered content.
+
+### Local comparison
+
+[Ten measured loads](native-rendering.csv) on the same Mac in host Chrome.
+Each path used one disposable full desktop, 2 GiB, default scale, warmup,
+service worker and guest networking off. Five preview loads followed by
+five guest loads. The guest ran the local file from tools/browser-workload.mjs
+in Chromium, then reloaded four times. The preview used the same fixture
+via loopback HTTP on a separate port, with an added results panel after
+scrolling. Load the preview fixture with `node tools/native-fixture.mjs`
+and enter `http://127.0.0.1:19042/` on a local development desktop. Press
+a key inside the frame after READY. The /blocked route denies embedding.
+
+| Median of five loads | Linux Chromium | Host preview |
+|---|---:|---:|
+| 200,000 square roots | 516 ms | 17 ms |
+| Insert 2,000 rows and force layout | 3,325 ms | 44 ms |
+| Median frame interval | 32.9 ms | 16.7 ms |
+| 95th percentile frame interval | 179.5 ms | 17.5 ms |
+| Key handler to two animation callbacks | 247 ms | 26 ms |
+
+All ten loads returned checksum 59628255 and 90 intervals. Frame metrics
+are medians of per-load statistics. Keyboard timing excludes delivery
+before the event and physical display latency. Page timers belong to
+different runtimes. The engines, viewport, font metrics and cache behavior
+can differ. This is a local rendering comparison, with no startup,
+network, login or real-site speed claim.
+
+Chrome smoke checks covered the live Omarchy homepage, scrolling, a
+frame-ancestors refusal and successful new-tab fallback, an empty-address
+Chromium launch, side-by-side tiling, workspace switching, closing and
+reopening the tile, and a lock/unlock cycle with iframe focus.
