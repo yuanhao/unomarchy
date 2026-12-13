@@ -13,7 +13,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url)), IMG = process.argv[2
 const srv = spawn(process.execPath, [ROOT + "serve.mjs"], { env: { ...process.env, PORT }, stdio: ["ignore", "ignore", "inherit"] }); await new Promise((r) => setTimeout(r, 1200));
 const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 let ranges, moreRanges;
-// --fast: the pack of the page-drawn shell (fast.html), which reads far less: <image>.fast.pack, nothing else.
+// --fast: the pack of the page-drawn shell (fast.html), which reads far less: <image>.fast.pack and <image>.fast.more.pack.
 if (process.argv.includes("--fast")) {
   try { const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&sw=0&net=0&warm=0`);

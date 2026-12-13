@@ -99,3 +99,14 @@ for(const finish of queue.waiters)finish(new Blob(['ready']));
 assert.equal(await (await incoming).text(),'ready');
 assert.equal(await fallback.nearby(name,3),null);
 assert.equal(queue.waiters.size,0);
+// Cache failures must drain pending writes, drop the lock and leave the marker absent.
+let inflight=0,max=0;
+const limited=runInNewContext(worker+'\n;({more,browserDownloads})',{
+  self:{addEventListener(){}},caches:{open:async()=>({match:async()=>null,put:async(k)=>{
+    assert(!k.endsWith('/done'));inflight++;max=Math.max(max,inflight);
+    await tick();inflight--;throw Error("quota");
+  }})},fetch:fakeFetch,setTimeout,clearTimeout,Response,Blob,TextDecoder,console
+});
+await limited.more(name);
+assert.equal(inflight,0);assert(max>0&&max<=4);
+assert.equal(limited.browserDownloads.size,0);

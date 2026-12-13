@@ -15,7 +15,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 // The page says which image is current; caches of older images are dropped.
 self.addEventListener("message", (e) => { const d = e.data || {};
-  if (d.type === "image") e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith("unomarchy-image-") && k !== cacheName(d.image)) await caches.delete(k); pack(d.image, d.fast); })());
+  if (d.type === "image") e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith("unomarchy-image-") && k !== cacheName(d.image)) await caches.delete(k); await pack(d.image, d.fast).ready; })());
   if (d.type === "more") e.waitUntil(more(d.image, d.fast).catch(() => {}));
   if (d.type === "stats") e.source?.postMessage({ type: "stats", stats: Object.fromEntries([...packs].map(([k, p]) => [k, { state: p.state, chunks: p.index?.size || 0, arrived: p.arrived, fromPack: p.fromPack, fromCache: p.fromCache, fromNetwork: p.fromNetwork, networkBytes: p.networkBytes }])) }); });
 
@@ -35,6 +35,7 @@ function more(image, fast = false) {
 const arrivingBrowser = new Map();
 async function nearby(image, id) {
   const job = arrivingBrowser.get(image);
+  if (job?.writing?.has(id)) return job.writing.get(id);
   if (!job || !job.ids.subarray(job.at, job.at + 4).includes(id)) return null;
   return new Promise(resolve => {
     const finish = blob => {
@@ -49,15 +50,15 @@ async function nearby(image, id) {
 }
 async function loadBrowser(image, fast, key) {
   const cache = await caches.open(cacheName(image));
-  let done = `/__more/${key}/done`;
+  const done = `/__more/${key}/done`;
   if (await cache.match(done)) return;
   const file = "/" + image.replace(/\.erofs$/, "");
   const res = await fetch(file + (fast ? ".fast.more.pack" : ".more.pack"));
   if (fast && res.status === 404) return more(image);
   if (!res.ok || !res.body) return;
-  const job = { ids: null, at: 0, waiters: new Set() };
+  const job = { ids: null, at: 0, waiters: new Set(), writing: new Map() };
   const reader = res.body.getReader();
-  // Fill the header, index and each chunk directly. A Response snapshots its typed-array input.
+  // Fill the header, index and each chunk directly. A Blob snapshots its typed-array input.
   let pending = new Uint8Array(0);
   async function fill(dst) {
     for (let at = 0; at < dst.length;) {
@@ -83,13 +84,24 @@ async function loadBrowser(image, fast, key) {
     job.ids = idx;
     arrivingBrowser.set(image, job);
     const chunk = new Uint8Array(CHUNK);
+    // Bound disk backpressure to four writes (1 MiB). Each Blob owns a snapshot.
+    let failed = false;
+    const writes = new Set();
     for (const id of idx) {
-      if (!await fill(chunk)) return;
+      if (!await fill(chunk)) { failed = true; break; }
       const blob = new Blob([chunk]);
-      await cache.put(`/__chunk/${image}/${id}`, new Response(blob));
+      job.writing.set(id, blob);
+      const write = cache.put(`/__chunk/${image}/${id}`, new Response(blob))
+        .catch(() => { failed = true; })
+        .finally(() => { writes.delete(write); job.writing.delete(id); });
+      writes.add(write);
       job.at++;
       for (const resolve of job.waiters) if (resolve.id === id) resolve(blob);
+      if (writes.size >= 4) await Promise.race(writes);
+      if (failed) break;
     }
+    await Promise.all(writes);
+    if (failed) return;
     await cache.put(done, new Response("1"));
   } finally {
     if (arrivingBrowser.get(image) === job) arrivingBrowser.delete(image);
