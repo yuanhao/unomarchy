@@ -21,7 +21,7 @@
   #link { display: block; word-break: break-all; color: #9ece6a; margin: 0 0 14px; } .go { display: inline-flex; align-items: center; min-height: 52px; padding: 0 26px; background: #7aa2f7; color: #1a1b26; font-weight: 700; text-decoration: none; border-radius: 6px; margin-right: 8px; } .go:hover { background: #c0caf5; }
 </style>
 <h1>Start options</h1>
-<p class="dim">Build a machine and get a link to start it, or read the 21 things you can set in the address. <a href="/">Home</a> · <a href="/desktop">The desktop</a> · <a href="/about.html">What is inside</a></p>
+<p class="dim">Build a machine and get a link to start it, or read the options you can set in the address. <a href="/">Home</a> · <a href="/desktop">The desktop</a> · <a href="/about.html">What is inside</a></p>
 
 <p>Add them after a <code>?</code>, joined with <code>&amp;</code>. They apply to that start of the machine, so change the address and reload. Example, a machine with 4 GB of memory, kept nowhere, with Cmd/Win as SUPER:</p>
 <p><a href="/desktop?mem=4096&amp;keep=0&amp;super=meta"><code>/desktop?mem=4096&amp;keep=0&amp;super=meta</code></a></p>
@@ -35,6 +35,7 @@
 <label>Graphics<select id="gpu"><option value="" selected>Your graphics card</option><option value="0">Software only</option><option value="vk">Your card, with Vulkan (experimental)</option></select></label>
 <label>What is kept<select id="keep"><option value="" selected>Kept in this browser</option><option value="0">This visit only</option><option value="wipe">Start over: delete the stored machine</option></select></label>
 <label>Internet<select id="net"><option value="" selected>Through your relay</option><option value="0">Offline</option></select></label>
+<label>Browser choice<select id="native"><option value="">Use saved preference</option><option value="1">Show browser chooser ◎</option><option value="open">Open Unomarchy Web at startup</option><option value="0">Linux browser only</option></select></label>
 <label>SUPER key<select id="super"><option value="" selected>Alt / Option</option><option value="meta">Windows / Command</option></select></label>
 <label>Text size<select id="text"><option value="12">12 (Omarchy's own)</option><option value="14" selected>14</option><option value="16">16</option><option value="18">18</option></select></label>
 <label class="ck"><input type="checkbox" id="app"> Open a terminal at start</label>
@@ -87,6 +88,7 @@
 <div class="scroll"><table>
 <tr><th>Option</th><th>Default</th><th>What it does</th></tr>
 <tr><td>app=foot</td><td>none</td><td>Opens a terminal as soon as the desktop is ready.</td></tr>
+<tr><td>native=1 | open | 0</td><td>saved choice</td><td>Show the ◎ chooser, open Unomarchy Web, or use Linux only. Web uses this device’s connection. Saving a choice changes the desktop Browser shortcut, even across visits.</td></tr>
 <tr><td>warm=0</td><td>on</td><td>Does not start Chromium quietly in the background. It saves memory; the first browser window then takes longer.</td></tr>
 <tr><td>idle=0</td><td>on</td><td>The screensaver and the lock never start by themselves.</td></tr>
 <tr><td>slow=&lt;seconds&gt;</td><td>75</td><td>How long a start may take before the page offers help.</td></tr>
@@ -104,7 +106,7 @@
 <script type="module">
 import { track } from "/track.mjs";
 track("$pageview");
-const $ = (id) => document.getElementById(id), ids = ["mem", "cpus", "gpu", "keep", "net", "super", "text"];
+const $ = (id) => document.getElementById(id), ids = ["mem", "cpus", "gpu", "keep", "net", "super", "text", "native"];
 const presets = [{}, { keep: "0" }, { keep: "0", net: "0" }, { mem: "4096", cpus: "4", gpu: "vk" }, { mem: "1024", gpu: "0", quiet: true }, { keep: "wipe" }];
 function query() {
   const p = [], v = (id) => $(id).value;
@@ -113,6 +115,7 @@ function query() {
   if (v("gpu") === "0") p.push("gpu=0"); if (v("gpu") === "vk") p.push("vk=1");
   if (v("keep") === "0") p.push("keep=0"); if (v("keep") === "wipe") p.push("wipe=1");
   if (v("net") === "0") p.push("net=0");
+  if (v("native")) p.push("native=" + v("native"));
   if (v("super")) p.push("super=meta");
   if (v("text") !== "14") p.push("text=" + v("text"));
   if ($("app").checked) p.push("app=foot");
@@ -128,7 +131,7 @@ function naming() {
   const why = [
     mem <= 1024 ? "Light enough for an old laptop." : mem >= 4096 ? "Room for the heavy programs." : mem === 3072 ? "A little more room than usual." : "The usual size.",
     wipe ? "Deletes the stored machine and starts a clean one." : once ? "Leaves no trace: nothing is stored when you close the tab." : "Remembers your files and settings in this browser.",
-    off ? "Cut off from the internet." : "",
+    off ? "Linux is offline. Unomarchy Web uses this device’s connection." : "",
     v("gpu") === "vk" ? "Vulkan on, for local language models." : v("gpu") === "0" ? "Draws without your graphics card." : "",
     $("quiet").checked ? "No wallpaper, no screensaver, no background browser." : "",
   ].filter(Boolean).join(" ");

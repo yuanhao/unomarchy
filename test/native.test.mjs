@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { previewAddress } from "../site/fast-native.mjs";
+import { addressHistory, browserChoice, previewAddress } from "../site/fast-native.mjs";
 import { createTiler } from "../site/fast-wm.mjs";
 
 const origin = "https://unomarchy.com";
@@ -43,4 +43,50 @@ test("mixed tiles never send host window IDs to Wayland", t => {
   tiler.mount(host);tiler.closeAll();
   assert.equal(calls.filter(([op])=>op==="close").length,1);
   assert.ok(calls.every(([,conn,surface])=>conn===1&&surface===7));
+});
+
+test("each Web tab has its own submitted URLs and forward history", () => {
+  const a = addressHistory(), b = addressHistory();
+  assert.equal(a.url, "");
+  a.visit("a");
+  a.visit("a");
+  assert.equal(a.back, false);
+  a.visit("b");
+  b.visit("c");
+  a.move(-1);
+  assert.equal(a.url, "a");
+  assert.equal(a.forward, true);
+  a.move(1);
+  assert.equal(a.url, "b");
+  a.move(-1);
+  a.visit("d");
+  assert.equal(a.forward, false);
+  a.move(1);
+  assert.equal(a.url, "d");
+  assert.equal(b.url, "c");
+  assert.equal(b.back, false);
+});
+
+test("Linux is default, Web is opt-in and unsupported hosts fall back", () => {
+  const store = new Map();
+  const choice = browserChoice(store, true);
+  assert.equal(choice.preferred, "linux");
+  assert.equal(choice.save("other"), false);
+  assert.equal(store.size, 0);
+  assert.equal(choice.save("web"), true);
+  const unsupported = browserChoice(store, false);
+  assert.equal(unsupported.preferred, "linux");
+  assert.equal(unsupported.save("web"), false);
+  const next = browserChoice(store, true);
+  assert.equal(next.preferred, "web");
+  assert.equal(next.save("linux"), true);
+  assert.equal(browserChoice(store, true).preferred, "linux");
+});
+
+test("unavailable persistence keeps the choice for this session only", () => {
+  const store = { get: () => "", set: () => {} };
+  const choice = browserChoice(store, true);
+  assert.equal(choice.save("web"), false);
+  assert.equal(choice.preferred, "web");
+  assert.equal(browserChoice(store, true).preferred, "linux");
 });

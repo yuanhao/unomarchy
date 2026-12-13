@@ -505,7 +505,9 @@ sync; echo carried`;
     async get(k) { try { const d = await this.open(); return await new Promise((ok) => { const r = d.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); }); } catch { return undefined; } },
     async set(k, v) { try { const d = await this.open(); d.transaction("kv", "readwrite").objectStore("kv").put(v, k); } catch {} } };
   let iconsRead = false, readIcons = async () => {}; const seenApps = seen.get("apps:" + image).then((v) => { if (!v || apps.length || iconsRead) return; allApps = v.allApps || []; apps = v.apps || []; icons = v.icons || {}; mark.seen = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); });
+  let webBrowser;
   async function scheduleBrowser() {
+    if (webBrowser?.preferred === "web" && !q.has("warm")) return;
     const policy = { warm: q.get("warm"), phone: PHONE, memory: +(q.get("mem") || (PHONE ? 1024 : 2048)),
       hostMemory: navigator.deviceMemory, connection: navigator.connection };
     if (warmDelay(policy) === null) return;
@@ -518,7 +520,7 @@ sync; echo carried`;
     } catch { /* Private browsing may disable Cache Storage. */ }
     const run = () => {
       if (document.hidden) document.addEventListener("visibilitychange", run, { once: true });
-      else void browser.warm();
+      else if (webBrowser?.preferred !== "web" || q.has("warm")) void browser.warm();
     };
     setTimeout(run, warmDelay({ ...policy, cached }));
   }
@@ -846,7 +848,8 @@ echo done`;
     if ((v = str1(r, "menu"))) return () => menu.toggle({ menu: v });
     if ((v = str1(r, "ipc"))) { const i = v.lastIndexOf("."), args = [v.slice(0, i), v.slice(i + 1)]; return () => { if (shellCall(args) === 1) notInFast(d); }; }
     if ((v = str1(r, "panel"))) return () => shellCall(["shell", "toggle", v]);   // a panel this page has opens; for the others shellCall says so
-    if ((v = str1(r, "omarchy"))) return () => detach("omarchy-launch-" + v);
+    if ((v = str1(r, "omarchy"))) return () => v === "browser" && webBrowser?.preferred === "web"
+      ? webBrowser.open() : detach("omarchy-launch-" + v);
     if ((v = str1(r, "tui"))) return () => detach(`omarchy-launch-${/focus\s*=\s*true/.test(r) ? "or-focus-" : ""}tui ${sq(v)}`);
     if ((v = str1(r, "launch"))) { const f = str1(r, "focus"); return () => detach(f ? `omarchy-launch-or-focus ${sq(f)} ${sq("uwsm-app -- " + v)}` : `uwsm-app -- ${v}`); }
     if ((v = str1(r, "webapp"))) return () => detach(`omarchy-launch-webapp ${sq(v)}`);
@@ -856,6 +859,7 @@ echo done`;
   for (const b of bindings) b.run = actionFor(b);
   const menuToggles = bindings.filter((b) => /\bmenu\s*=|omarchy\.dock\.apps/.test(b.rest || ""));
   addEventListener("keydown", (e) => {
+    if (e.target?.closest?.(".web-picker")) return;
     if (picker.opened) { e.preventDefault(); e.stopImmediatePropagation(); picker.key(e); return; }
     if (bt.opened && !(e.altKey || e.metaKey)) { e.preventDefault(); e.stopImmediatePropagation(); bt.key(e); return; }
     if (pops.opened && !(e.altKey || e.metaKey) && e.target?.tagName !== "INPUT") { e.preventDefault(); e.stopImmediatePropagation(); pops.key(e); return; }
@@ -875,7 +879,23 @@ echo done`;
   clearTimeout(slow); mark.ready = window.readyMs = Math.round(performance.now() - t0); track("desktop_ready", { seconds: Math.round(window.readyMs / 100) / 10, kept: kept ? 1 : 0 }); document.body.classList.add("ready"); clearInterval(arriving);
   setTimeout(moreFonts, 400);
   $("st").textContent = `ready in ${(mark.ready / 1000).toFixed(1)} s`; setTimeout(() => ($("st").textContent = ""), 8000);
-  menu.evaluateGuards(); void scheduleBrowser(); loadApps().catch((e) => console.warn("apps", e)); fontsRead.then(() => {});
+  menu.evaluateGuards();
+  const nativeMode = q.get("native") ?? (store.get("browserChoice", "") ? "1" : "0");
+  if (["1", "open"].includes(nativeMode)) {
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "/fast-native.css";
+    try {
+      const loaded = new Promise((ok, no) => { css.onload = ok; css.onerror = no; });
+      document.head.append(css);
+      const [{ installNative }] = await Promise.all([import("/fast-native.mjs"), loaded]);
+      webBrowser = installNative({ tiler, store, notify: toast, bar: $("ws").parentElement, autoOpen: nativeMode === "open",
+        openLinux: () => detach("omarchy-launch-browser"),
+        openGuest: url => detach(url ? "chromium " + sq(url) : "chromium") });
+      fitBar();
+    } catch (e) { console.warn("Unomarchy Web unavailable", e); }
+  }
+  void scheduleBrowser(); loadApps().catch((e) => console.warn("apps", e)); fontsRead.then(() => {});
   // Omarchy's current theme and wallpaper, on the page: at start, when a script tells Hyprland or the shell
   // to reload, and (as a backstop for anything that tells nobody) when the names on disk change.
   let themeKey = "", wallUrl = "", iconTimer;
@@ -909,14 +929,6 @@ echo done`;
   const refreshVisible = () => { if (!document.hidden) window.refreshTheme(); };
   document.addEventListener("visibilitychange", refreshVisible);
   setInterval(refreshVisible, 30000);
-  if (["1", "open"].includes(q.get("native"))) {
-    try {
-      const { installNative } = await import("/fast-native.mjs");
-      installNative({ tiler, bar: $("ws").parentElement, autoOpen: q.get("native") === "open",
-        openGuest: url => detach(url ? "chromium " + sq(url) : "chromium") });
-      fitBar();
-    } catch (e) { console.warn("Web preview unavailable", e); }
-  }
   if (q.get("app") === "foot") await terminal();
 }
 main().catch((e) => fail("Something went wrong", String(e?.stack || e)));

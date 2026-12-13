@@ -1,0 +1,43 @@
+.native-web,.web-picker {
+  color:var(--foreground);background:var(--background);font:13px var(--ui);
+  --surface:color-mix(in srgb,var(--foreground) 7%,var(--background));
+  --line:color-mix(in srgb,var(--foreground) 18%,transparent);
+}
+.web-picker {width:min(390px,85vw);padding:18px;border:1px solid var(--accent);border-radius:14px;box-shadow:0 12px 60px #0007}
+.web-picker::backdrop {background:#080c1588}
+:is(.native-web,.web-picker) :is(button,input,a) {font:inherit;color:inherit;border:0;background:transparent;padding:7px 10px;border-radius:6px;cursor:pointer;text-decoration:none}
+:is(.native-web,.web-picker) :is(button:enabled:hover,a:hover) {background:var(--line)}
+:is(.native-web,.web-picker) :focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+:is(.native-web,.web-picker) button:disabled {opacity:.4;cursor:default}
+.web-picker header {display:flex;align-items:center;justify-content:space-between;font-size:16px}
+.web-picker button[data-browser] {text-align:left;background:var(--surface);width:100%;margin:12px 0 0;padding:14px;line-height:1.55;border:1px solid var(--line)}
+.web-picker small {display:block;margin-top:6px;font-size:12px}
+.web-picker .preferred strong::after {content:"Default";float:right;color:var(--accent);font-size:11px}
+.web-picker label {display:flex;align-items:center;gap:8px;margin-top:16px;cursor:pointer;font-size:12px}
+.web-picker input {accent-color:var(--accent)}
+.native-web {height:100%;display:flex;flex-direction:column;container-type:inline-size}
+.native-web :is(header,form,footer,nav,nav div) {display:flex;align-items:center;gap:4px}
+.native-web :is(header,form,footer) {padding:6px 9px}
+.native-web header {padding-bottom:0}
+.native-web strong {color:var(--accent);margin:0 8px}
+.native-web nav {flex:1;overflow-x:auto;scrollbar-width:thin}
+.native-web nav div {border-radius:8px 8px 0 0;flex:none}
+.native-web nav div.selected,.native-web form {background:var(--surface)}
+.native-web nav button:first-child {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:145px}
+.native-web input {flex:1;min-width:0;background:var(--background);cursor:text;user-select:text}
+.native-web button[type=submit] {background:var(--accent);color:var(--background);font-weight:bold}
+.native-web main {flex:1;min-height:0;overflow:auto;display:grid;place-items:center}
+.native-web article {max-width:49ch;padding:24px;line-height:1.65;text-align:center}
+.native-web article strong {font-size:42px}
+.native-web h2 {margin:0 0 20px;font-size:23px}
+.native-web iframe {display:block;border:0;width:100%;height:100%;background:white}
+.native-web main:not([hidden]):has(iframe) {display:block}
+.native-web footer {flex-wrap:wrap;font-size:12px;border-top:1px solid var(--line)}
+.native-web footer span {flex:1;min-width:12ch}
+.native-web footer :is(a,button) {color:var(--accent);background:var(--surface)}
+.native-web [hidden] {display:none}
+@container (max-width:550px) {
+  .native-web header strong {display:none}
+  .native-web form button {padding:6px}
+  .native-web footer span {flex-basis:100%}
+}

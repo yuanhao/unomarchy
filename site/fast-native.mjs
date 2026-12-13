@@ -15,19 +15,80 @@ export function previewAddress(raw, origin) {
   } catch { return null; }
 }
 
-export function installNative({ tiler, bar, openGuest, autoOpen }) {
+// The shell can observe only addresses submitted in its own controls.
+export function addressHistory() {
+  let index = -1;
+  const entries = [];
+  return {
+    visit(url) {
+      if (url !== entries[index]) {
+        entries.splice(index + 1);
+        entries.push(url);
+        index++;
+      }
+    },
+    move(delta) { if (entries[index + delta]) index += delta; },
+    get url() { return entries[index] || ""; },
+    get back() { return index > 0; },
+    get forward() { return index + 1 < entries.length; }
+  };
+}
+
+export function browserChoice(store, supported) {
+  let preferred = supported && store.get("browserChoice", "") === "web" ? "web" : "linux";
+  return {
+    get preferred() { return preferred; },
+    save(name) {
+      if (name !== "linux" && !(name === "web" && supported)) return false;
+      preferred = name;
+      store.set("browserChoice", name);
+      return store.get("browserChoice", "") === name;
+    }
+  };
+}
+
+export function installNative({ tiler, bar, openGuest, openLinux, autoOpen, store, notify }) {
+  const supported = "credentialless" in document.createElement("iframe");
+  const choice = browserChoice(store, supported);
   const launcher = document.createElement("button");
   launcher.textContent = "◎";
-  launcher.title = "Web preview · host browser";
-  launcher.setAttribute("aria-label", "Open web preview");
+  launcher.title = "Choose browser";
+  launcher.setAttribute("aria-label", launcher.title);
   launcher.className = "w";
   bar.append(launcher);
-  // Key events inside a cross-origin document never reach the shell's lock
-  // listener. Revoke focus before anyone types into the lock screen.
+  const picker = document.createElement("dialog");
+  picker.className = "web-picker";
+  picker.setAttribute("aria-label", "Choose browser");
+  picker.innerHTML = `
+    <header><strong>Choose browser</strong><button aria-label="Close chooser">×</button></header>
+    <button data-browser="web"><strong>◎ &nbsp;Unomarchy Web</strong><small>Fast browsing for sites that allow embedding. Uses this computer’s connection.</small></button>
+    <button data-browser="linux"><strong>▣ &nbsp;Linux browser</strong><small>Chromium or your configured Linux default. Uses the guest’s files, profile and network.</small></button>
+    <label><input type="checkbox"> Save my choice for the Browser shortcut on this device</label>`;
+  document.body.append(picker);
+  const rows = [...picker.querySelectorAll("[data-browser]")];
+  const remember = picker.querySelector("input");
+  if (!supported) {
+    rows[0].disabled = true;
+    rows[0].querySelector("small").textContent = "Unavailable here. This browser lacks isolated frame support.";
+  }
+  picker.querySelector("header button").onclick = () => picker.close();
+  for (const row of rows) row.onclick = () => {
+    const name = row.dataset.browser;
+    if (remember.checked && !choice.save(name)) notify("Preference applies to this session only.");
+    picker.close();
+    if (name === "web") open();
+    else openLinux();
+  };
+  launcher.onclick = () => {
+    for (const row of rows) row.classList.toggle("preferred", row.dataset.browser === choice.preferred);
+    remember.checked = false;
+    picker.showModal();
+  };
   const overlays = [...document.querySelectorAll("#lock, #saver")];
   const previews = new Set();
   function syncLock() {
     const blocked = overlays.some(o => o.classList.contains("on"));
+    if (blocked && picker.open) picker.close();
     for (const tile of previews) {
       if (blocked && tile.contains(document.activeElement)) document.activeElement.blur();
       tile.inert = blocked;
@@ -40,41 +101,75 @@ export function installNative({ tiler, bar, openGuest, autoOpen }) {
     const element = document.createElement("section");
     element.className = "native-web";
     element.innerHTML = `
-      <style>
-      .native-web{height:100%;display:flex;flex-direction:column;background:var(--background);color:var(--foreground);font:13px var(--ui)}
-      .native-web form,.native-web footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px}
-      .native-web form{border-bottom:1px solid var(--dim)}
-      .native-web button,.native-web a,.native-web input{font:inherit;color:inherit;background:color-mix(in srgb,currentColor 8%,transparent);border:0;border-radius:5px;padding:7px 10px}
-      .native-web button,.native-web a{cursor:pointer;text-decoration:none}
-      .native-web button:hover,.native-web a:hover,.native-web :focus-visible{outline:2px solid var(--accent)}
-      .native-web input{min-width:60px;flex:1;user-select:text}
-      .native-web button[type=submit]{background:var(--accent);color:var(--background);font-weight:bold}
-      .native-web main{flex:1;min-height:0;overflow:auto;display:grid;place-items:center}
-      .native-web article{max-width:48ch;padding:24px;line-height:1.75}
-      .native-web strong,.native-web h2{color:var(--accent)}
-      .native-web iframe{border:0;width:100%;height:100%;background:white}
-      .native-web main:has(iframe){display:block}
-      .native-web footer{font-size:12px;border-top:1px solid var(--dim)}
-      .native-web footer span{flex:1;min-width:12ch}
-      .native-web [hidden]{display:none}
-      </style>
-      <form><strong>Web</strong><input aria-label="URL to preview" placeholder="https://…" autocomplete="off" spellcheck="false" dir="ltr">
-        <button type="submit">Preview</button><button type="button" aria-label="Close web preview">×</button></form>
-      <main><article><h2>Web preview</h2>
-      <p>Use your host browser to open a public HTTPS page inside this tile. Requests use your computer’s connection, even if Linux is offline.</p>
-      <p>Some sites block embedding. If the page is blank or blocked, open the address in a new tab or in Linux Chromium. Use a new tab for sign-ins.</p></article></main>
-      <footer><span role="status">No page loaded</span><a target="_blank" rel="noopener noreferrer" hidden>New tab ↗</a>
-        <button type="button" title="Send the entered address to Linux Chromium">Chromium</button></footer>`;
+      <header><strong>◎ Unomarchy Web</strong><nav aria-label="Open pages"></nav>
+        <button aria-label="Add tab" title="New tab">+</button>
+        <button aria-label="Close Unomarchy Web" title="Close window">×</button></header>
+      <form><button type="button" aria-label="Previous entered address" title="Previous entered address">←</button>
+        <button type="button" aria-label="Next entered address" title="Next entered address">→</button>
+        <button type="button" aria-label="Reload entered address" title="Reload entered address">↻</button>
+        <input aria-label="Entered address" title="Address you entered. Links inside pages can lead elsewhere." placeholder="Enter a website…" autocomplete="off" spellcheck="false" dir="ltr">
+        <button type="submit">Go</button></form>
+      <footer><span role="status"></span><a target="_blank" rel="noopener noreferrer" hidden>New tab ↗</a>
+        <button title="Send the entered address to Linux Chromium">Chromium</button></footer>`;
     const get = selector => element.querySelector(selector);
-    const input = get("input"), main = get("main"), status = get("[role=status]"), tab = get("a");
+    const input = get("input"), status = get("[role=status]"), external = get("a");
+    const [back, forward, reload] = element.querySelectorAll("form button");
     const win = {
-      key: "host-web-" + ++sequence, title: "Web preview", appId: "unomarchy-web", element,
+      key: "host-web-" + ++sequence, title: "Unomarchy Web", appId: "unomarchy-web", element,
       host: {
         focus() { if (!element.contains(document.activeElement)) input.focus({preventScroll:true}); },
-        close() { previews.delete(element); main.replaceChildren(); tiler.unmount(win); }
+        close() { previews.delete(element); element.querySelectorAll("main").forEach(m=>m.remove()); tiler.unmount(win); }
       }
     };
-    get("[aria-label='Close web preview']").onclick = win.host.close;
+    const tabs = [];
+    let current;
+    function update() {
+      const { history } = current;
+      back.disabled = !history.back;
+      forward.disabled = !history.forward;
+      reload.disabled = !history.url;
+      external.hidden = !history.url || history.url !== input.value;
+      if (!external.hidden) external.href = history.url;
+      else external.removeAttribute("href");
+      status.textContent = history.url ? "Host network · Controls use the entered address." : "Host network";
+    }
+    function select(tab) {
+      if (current) current.draft = input.value;
+      current = tab;
+      for (const item of tabs) {
+        item.page.hidden = item !== tab;
+        item.label.classList.toggle("selected", item === tab);
+        item.name.setAttribute("aria-pressed", String(item === tab));
+      }
+      input.value = tab.draft;
+      update();
+      input.focus();
+      input.select();
+    }
+    function newTab() {
+      const page = document.createElement("main");
+      page.innerHTML = `<article><strong>◎</strong><h2>Unomarchy Web</h2>
+      <p>Enter a public HTTPS address above. Pages load through your computer, even when Linux is offline.</p>
+      <p>Some sites block embedding. Use <b>New tab ↗</b> for sign-ins or <b>Chromium</b> to open the address in Linux.</p></article>`;
+      element.insertBefore(page, get("footer"));
+      const label = document.createElement("div");
+      label.innerHTML = '<button>New tab</button><button aria-label="Close tab">×</button>';
+      const name = label.firstElementChild;
+      const tab = { page, label, name, history: addressHistory(), draft: "" };
+      name.onclick = () => select(tab);
+      label.lastElementChild.onclick = () => {
+        const i = tabs.indexOf(tab);
+        tabs.splice(i, 1);
+        label.remove();
+        page.remove();
+        if (!tabs.length) newTab();
+        else if (current === tab) select(tabs[Math.min(i, tabs.length-1)]);
+      };
+      get("nav").append(label);
+      tabs.push(tab);
+      select(tab);
+      get("nav").scrollLeft = get("nav").scrollWidth;
+    }
     function address() {
       const url = previewAddress(input.value, location.origin);
       if (!url) {
@@ -83,11 +178,25 @@ export function installNative({ tiler, bar, openGuest, autoOpen }) {
       }
       return url;
     }
-    input.oninput = () => {
-      tab.hidden = true;
-      tab.removeAttribute("href");
-      status.textContent = "Preview to load the new address.";
-    };
+    function render() {
+      const url = current.history.url;
+      input.value = url;
+      current.name.textContent = new URL(url).hostname;
+      update();
+      if (!supported) {
+        status.textContent = "Isolated preview unavailable. Use a new tab or Chromium.";
+        return;
+      }
+      const frame = document.createElement("iframe");
+      frame.title = "Unomarchy Web page";
+      frame.credentialless = true;
+      frame.sandbox = "allow-scripts";
+      frame.referrerPolicy = "no-referrer";
+      frame.allow = "camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'; fullscreen 'none'";
+      frame.src = url;
+      current.page.replaceChildren(frame);
+    }
+    input.oninput = update;
     get("footer button").onclick = () => {
       const url = input.value.trim() ? address() : "";
       if (url !== null) openGuest(url);
@@ -95,30 +204,18 @@ export function installNative({ tiler, bar, openGuest, autoOpen }) {
     get("form").onsubmit = event => {
       event.preventDefault();
       const url = address();
-      if (!url) return;
-      input.value = url;
-      tab.href = url;
-      tab.hidden = false;
-      const frame = document.createElement("iframe");
-      if (!("credentialless" in frame)) {
-        main.replaceChildren();
-        status.textContent = "Isolated preview unavailable. Open this address in a new tab or Chromium.";
-        return;
-      }
-      frame.title = "Host web preview";
-      frame.credentialless = true;
-      frame.sandbox = "allow-scripts";
-      frame.referrerPolicy = "no-referrer";
-      frame.allow = "camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'; fullscreen 'none'";
-      frame.src = url;
-      main.replaceChildren(frame);
-      // The load event also fires for refused frames. Keep both exits visible.
-      status.textContent = "Host connection · Buttons use the entered URL, even after navigation.";
+      if (url) { current.history.visit(url); render(); }
     };
+    back.onclick = () => { current.history.move(-1); render(); };
+    forward.onclick = () => { current.history.move(1); render(); };
+    reload.onclick = render;
+    get('[aria-label="Add tab"]').onclick = newTab;
+    get('[aria-label="Close Unomarchy Web"]').onclick = win.host.close;
     previews.add(element);
     syncLock();
+    newTab();
     tiler.mount(win);
   }
-  launcher.onclick = open;
   if (autoOpen) open();
+  return { open, get preferred() { return choice.preferred; } };
 }

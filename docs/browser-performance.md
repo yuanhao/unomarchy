@@ -191,12 +191,28 @@ chrome://version in the guest, waits two seconds and sends Enter.
 Record DONE or TIMEOUT from the panel. Keep visibility changes and misses
 in the raw data. Never ship this development probe.
 
-## Host-rendered web preview · 14 December 2026
+## Unomarchy Web · 14 December 2026
 
 Use `/desktop?native=1` for the ◎ button next to the workspaces, or
-`/desktop?native=open` to open a tile when the desktop is ready. Remove
-the parameter to disable it. Ordinary browser shortcuts still launch the
-Linux browser. For local testing, run `IMAGE=arch-next.erofs node serve.mjs`
+`/desktop?native=open` to open a tile when the desktop is ready. The ◎ chooser opens either
+Unomarchy Web or the Linux browser once. Checking Save makes that option
+the Browser shortcut default on this device and keeps ◎ available on
+future visits. Linux is the initial default. Use the same checkbox to
+switch back. The preference is independent of guest persistence. Use
+`?native=0` to skip the integration for one visit. App links and private
+windows stay in Linux. A saved Web preference skips automatic Chromium
+warmup unless explicitly requested.
+
+Tabs keep separate drafts and histories of submitted addresses in memory.
+Changing tabs keeps loaded pages alive. Closing a tab discards its state.
+The shell saves only the browser choice when requested.
+
+Chrome checks verified that the options page generates the chooser URL,
+the Omarchy homepage loads with guest networking disabled, switching tabs
+preserves a draft, and Option+Shift+Return opens Web after a fresh boot
+without a native parameter.
+
+For local testing, run `IMAGE=arch-next.erofs node serve.mjs`
 with the built image and dependencies available.
 
 ### What changes
