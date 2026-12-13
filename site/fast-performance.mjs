@@ -104,3 +104,32 @@ export function cropCanvas(c, k) {
   }
   return false;
 }
+
+// One bounded startup delay. The launcher can request fresh metadata at any
+// point, including before the initial application list has finished loading.
+export function launcherRefresh(enabled, schedule = setTimeout, cancel = clearTimeout) {
+  let demanded = false, timer, pending;
+  function flush() {
+    if (!pending) return;
+    const run = pending;
+    pending = undefined;
+    cancel(timer);
+    run();
+  }
+  return {
+    demand() { demanded = true; flush(); },
+    start({ versions, icons, cached }) {
+      if (!enabled || demanded) {
+        versions();
+        icons();
+        return;
+      }
+      pending = () => {
+        versions();
+        if (cached) icons();
+      };
+      timer = schedule(flush, 30000);
+      if (!cached) icons();
+    }
+  };
+}

@@ -84,3 +84,38 @@ test("guest reads serialize and combine repeated refresh requests",async()=>{
   read();read();read();release();await first;
   assert.equal(calls,2);await read();assert.equal(calls,3);
 });
+
+import { launcherRefresh } from "../site/fast-performance.mjs";
+for (const enabled of [false,true]) for (const cached of [false,true]) {
+  test(`launcher enabled=${enabled}, cached=${cached} completes once`, () => {
+    const calls = [];
+    let tick, cancelled = false;
+    const queue = launcherRefresh(enabled, (fn, delay) => {
+      assert.equal(delay,30000);
+      tick=fn;
+      return 123;
+    }, id => { assert.equal(id,123); cancelled=true; });
+    queue.start({cached, versions:()=>calls.push("versions"), icons:()=>calls.push("icons")});
+    assert.deepEqual(calls, enabled ? cached ? [] : ["icons"] : ["versions","icons"]);
+    assert.equal(!!tick,enabled);
+    queue.demand();
+    queue.demand();
+    tick?.();
+    assert.equal(cancelled,enabled);
+    assert.deepEqual(calls.sort(),["icons","versions"]);
+  });
+}
+test("opening grid while app list loads bypasses the delay",()=>{
+  const queue=launcherRefresh(true,()=>assert.fail("unexpected timer"));
+  queue.demand();
+  let total=0;
+  queue.start({cached:true,versions:()=>total++,icons:()=>total++});
+  assert.equal(total,2);
+});
+test("launcher timeout completes without user interaction",()=>{
+  let tick,total=0;
+  const queue=launcherRefresh(true,fn=>{tick=fn},()=>{});
+  queue.start({cached:true,versions:()=>total++,icons:()=>total++});
+  tick(); queue.demand();
+  assert.equal(total,2);
+});

@@ -1,6 +1,6 @@
 // The page-drawn shell (fast.html). See the comment at the top of fast.html for what this is and is not.
 import { createKernel, createAudioOut } from "/vendor/unkernel/web.mjs";
-import { browserLifecycle, warmDelay, renderScale, serialized, cropCanvas } from "/fast-performance.mjs";
+import { launcherRefresh, browserLifecycle, warmDelay, renderScale, serialized, cropCanvas } from "/fast-performance.mjs";
 import { track } from "/track.mjs";
 import { createStreamLink, createWland } from "/vendor/wland/client.mjs";
 import { createTiler, parseBindings, workspaceBindings, matches } from "/fast-wm.mjs";
@@ -519,14 +519,19 @@ sync; echo carried`;
     };
     setTimeout(run, warmDelay({ ...policy, cached }));
   }
+  const deferLauncher = q.get("deferLauncher") === "1";
+  const launcher = launcherRefresh(deferLauncher);
   async function loadApps() { await seenApps;
     const [list, hidden] = await Promise.all([out(`python3 -c ${sq(APPS_PY)}`, 120000), out(`bash ${OM}/shell/services/desktop-entries.sh Hyprland 2>/dev/null; sed 's/^/hidden\\t/' ${OM}/default/omarchy/launcher.hides 2>/dev/null`, 120000).catch(() => "")]);
     const hide = new Set(hidden.split("\n").map((l) => l.split("\t")).filter((f) => f[0] === "hidden").map((f) => f[f.length - 1].trim().replace(/\.desktop$/, "")));
+    const previousIcons = deferLauncher && new Set(allApps.map(a => a.icon));
     allApps = JSON.parse(list); apps = allApps.filter((a) => !hide.has(a.id)).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())); mark.apps = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh();
-    out(`${OM}/bin/omarchy-launch-versions 2>/dev/null`, 120000).then((t) => { versions = Object.fromEntries(t.split("\n").map((l) => l.split("\t")).filter((f) => f.length >= 2).map((f) => [f[0].replace(/\.desktop$/, ""), f[f.length - 1]])); window.versions = versions; }).catch(() => {});
+    const readVersions = () => out(`${OM}/bin/omarchy-launch-versions 2>/dev/null`, 120000).then((t) => { versions = Object.fromEntries(t.split("\n").map((l) => l.split("\t")).filter((f) => f.length >= 2).map((f) => [f[0].replace(/\.desktop$/, ""), f[f.length - 1]])); window.versions = versions; if (deferLauncher) grid?.refreshVersion(); }).catch(() => {});
     const names = [...new Set(allApps.map((a) => a.icon).filter(Boolean))];
     readIcons = serialized(async () => { try { icons = JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(names))}`, 120000)); iconsRead = true; mark.icons = Math.round(performance.now() - t0); seen.set("apps:" + image, { allApps, apps, icons }); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); } catch (e) { console.warn("icons", e); } });
-    await readIcons();
+    // Do not defer the first scan or an icon needed by a newly installed app.
+    const cached = deferLauncher && Object.keys(icons).length > 0 && names.every(name => previousIcons.has(name));
+    launcher.start({ versions: readVersions, icons: () => { if (!iconsRead) void readIcons(); }, cached });
   }
 
   // ---- Omarchy's menu ----
@@ -543,7 +548,7 @@ sync; echo carried`;
     return detach(cmd); };
   const strings = flat(parseJson(file("strings"))), tr = (k, d) => strings[k] || d;
   grid = window.grid = createAppGrid({ el: $("appgrid"), search: loadModel(file("search")), host: { textSize: textPx, apps: async () => apps, iconUrl: (n) => icons[n] || "", launch: (e) => launchApp(e.id, e.name), version: (id) => versions[id] || "", t: tr,
-    restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, takeFocus: () => wl.input.blur() } });
+    restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, takeFocus: () => { launcher.demand(); wl.input.blur(); } } });
   // ---- the searchable panel: emojis, the clipboard history, and what this machine has of network, display, sound and power ----
   const focusHost = { restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, takeFocus: () => wl.input.blur() };
   list = window.list = createList({ el: $("list"), host: focusHost });

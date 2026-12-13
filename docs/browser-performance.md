@@ -55,3 +55,78 @@ A separate local test page ran the offline fixture on the same Apple M2 host, us
 Each row is a single run. The original guest window was still loading when the test stopped about 116 seconds after launch. The other two completed. The experimental pack combined observed misses from the preceding run with the legacy browser index, excluding boot chunks. It was constructed to check coverage and did not come from a fresh --fast trace. It is not shipped. Its lower request count came with more requested bytes overall, and it did not demonstrate faster startup. A fresh --fast rebuild and matched repeated runs on the target network are required before promotion.
 
 The first branch run measured 14.3 s for the DOM fixture, a median guest frame interval of 50 ms and a 379 ms key-to-two-frame delay. The experimental run measured 14.7 s, 64.2 ms and 319 ms. These are poor interaction timings. The baseline did not finish, so no change in rendering performance can be attributed to this branch. At 85% scale a separate smoke check confirmed wallpaper, terminal, Chromium and tiling appeared. Keep full resolution as default. The results warrant profiling the guest workload separately from pack transfer.
+
+## Launcher scheduling experiment and guest profiling · 13 December 2026
+
+On the feature branch only, use `/desktop?deferLauncher=1` or set
+`DEFER_LAUNCHER=1` in tools/bench-browser.mjs. Omit the option to restore
+normal scheduling. It changes no stored settings. App discovery starts as
+usual. Package versions and a repeat icon scan can wait up to a 30-second
+timer after discovery. A grid open releases both jobs immediately. A first
+scan or a new icon name bypasses the icon delay. Cached pictures may be
+stale and version labels may appear later. A theme change can still trigger
+its own scan. No services are killed or reniced by this option.
+
+### Offline controls
+
+Run from the repo root, with the local image and Node 24 supporting JSPI.
+
+```sh
+node --experimental-wasm-jspi tools/bench-launcher.mjs arch-next.erofs
+node --experimental-wasm-jspi tools/profile-guest.mjs arch-next.erofs
+node --test test/browser-performance.test.mjs test/relay.test.mjs test/sw-stream.test.mjs
+```
+
+Apple M2, Node 24.7.0, four guest CPUs, 2048 MiB, fresh in-memory guest
+per trial. Each pair switches order from the previous pair. Both jobs ran
+concurrently with headless Chromium in the control. The experimental arm
+models a cached launcher and opening the grid just after Chromium exits.
+The workload includes process startup, local HTML, 200,000 square roots,
+2,000 text rows, forced layout, DOM dump and process exit. No GUI, relay,
+scrolling or user input. This isolates contention and cannot establish a
+windowed speedup.
+
+| Pair | Control ms | Deferred ms | Control with jobs ms | Deferred with jobs ms |
+|---|---:|---:|---:|---:|
+| 1 | 11025 | 10414 | 11026 | 11566 |
+| 2 | 11019 | 10624 | 11020 | 12047 |
+| 3 | 11139 | 10503 | 11140 | 11922 |
+| 4 | 9871 | 10303 | 9872 | 11736 |
+| 5 | 10648 | 10084 | 10649 | 11467 |
+| Median | 11019 | 10414 | 11020 | 11736 |
+
+Four pairs favored deferral for the browser command. All ten returned
+identical version and icon digests, checksum and document height. Median
+guest JS rose from 213 to 246 ms and layout from 1408 to 1484 ms. Five
+pairs do not support a reliable tail estimate. Keep this option off by
+default. Full desktop Chrome smoke runs on localhost (warmup, persistent
+disk and service worker off) covered default cold, opt-in cached and opt-in
+cold. All listed 30 apps, preserved the chro search with Chromium first,
+displayed its icon, returned 12 version entries and opened menu and foot.
+With deferral the version command count went from zero to one on grid
+open. These checks do not cover every desktop feature.
+
+### Guest profile
+
+The installed unkernel revision e33fa0c uses synchronous module compilation
+(js/core/jit.ts) and a 1024-slot pool per CPU (src/emu/jitcore.zig).
+One separate profiled boot sampled every 500,000 instructions. First and
+second Chromium commands took 10.74 and 11.23 s. JIT compilation counters
+fell from 775 to 316 blocks and from 578 to 279 ms summed across CPUs.
+Neither run reported failed or refused compiles. Aggregate compiler time
+is not wall time. These results do not justify increasing the slot limit.
+
+The earlier desktop libc hotspot at 0x9f5f0 resolves to strcmp+0x30
+in this image (verified by guest objdump). The 256 MiB bytearray copy
+probe instead sampled libc near 0x9de0c. Copy and 100k getpid probes took
+1.00 and 0.92 s including Python startup and loop overhead. Neither
+isolates syscall latency. Version lookup took 0.95 s, with 166 libc
+samples. The original strcmp caller remains unknown. The image already
+has fontconfig cache files. No changes were made to Chromium flags, the
+image, CPU priority, JIT, or rendering defaults.
+
+The browser benchmark now reports which local milestone timed out and
+captures window state and JIT counters without page content. The previous
+Untitled stall remains unresolved. Before any rollout, compare repeated
+windowed launches, capture the failing renderer state if it recurs and
+test grid scroll position during delayed metadata refresh.

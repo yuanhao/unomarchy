@@ -31,6 +31,7 @@ async function measure(context,run) {
   const page = await context.newPage();
   const stats = async () => (await fetch(base+"/stats")).json();
   const query = new URLSearchParams({keep:"0", idle:"0", warm:["cold","return"].includes(MODE)?"0":"1", render:SCALE});
+  if (process.env.DEFER_LAUNCHER === "1") query.set("deferLauncher","1");
   if (SITE) query.set("relay","/wisp/"); else query.set("net","0");
   if (process.env.PROFILE) query.set("profile","200000");
   const boot = async () => {
@@ -48,7 +49,7 @@ async function measure(context,run) {
   const before=await stats(), readyMs=await boot();
   if (MODE==="warm") await page.waitForFunction(()=>window.mark.warm,null,{timeout:120000});
   if (MODE==="idle") await sleep(30000);
-  const out={run,mode:MODE,image:IMG,site:SITE?new URL(SITE).hostname:"local",scale:+SCALE,dpr:+DPR,readyMs};
+  const out={run,deferLauncher:query.has("deferLauncher"),mode:MODE,image:IMG,site:SITE?new URL(SITE).hostname:"local",scale:+SCALE,dpr:+DPR,readyMs};
   const profile=()=>page.evaluate(()=>window.vm.profile());
   if (MODE!=="idle") {
     if (!SITE) await page.evaluate(async html=>{
@@ -64,15 +65,31 @@ async function measure(context,run) {
     const target=SITE?new URL(SITE).href:"file:///tmp/uno-bench.html";
     const start=performance.now();
     await page.evaluate(url=>window.detach("chromium '"+url.replaceAll("'","'\\''")+"'"),target);
-    await page.waitForFunction(()=>window.tiler.windows().some(w=>/chrom/i.test(w.appId)),null,{timeout:150000});
+    // Distinguish a missing window from a window that never loaded the page.
+    // Avoid recording URLs, titles, command lines or guest log contents.
+    async function milestone(stage, wait) {
+      try { return await wait(); }
+      catch (error) {
+        const state = await page.evaluate(() => ({
+          hidden:document.hidden,
+          chromium:window.tiler.windows().filter(w=>/chrom/i.test(w.appId)).map(w=>({
+            untitled:!w.title || /^Untitled/.test(w.title), fixture:/UNO_/.test(w.title)
+          })),
+          gpu:window.gpuStat, marks:window.mark, jit:window.vm.stats()?.jit
+        })).catch(()=>null);
+        console.error(JSON.stringify({run,stage,state}));
+        throw error;
+      }
+    }
+    await milestone("window",()=>page.waitForFunction(()=>window.tiler.windows().some(w=>/chrom/i.test(w.appId)),null,{timeout:150000}));
     out.windowMs=Math.round(performance.now()-start);
     if (!SITE) {
       const title=async re=>(await page.waitForFunction(pattern=>window.tiler.windows().find(w=>new RegExp(pattern).test(w.title))?.title,re,{timeout:90000})).jsonValue();
-      await title("UNO_READY");
+      await milestone("page",()=>title("UNO_READY"));
       out.fixtureMs=Math.round(performance.now()-start);
       const key=performance.now();
       await page.keyboard.press("a");
-      const result=await title("UNO_KEY_[0-9]+");
+      const result=await milestone("input",()=>title("UNO_KEY_[0-9]+"));
       out.keyToTitleMs=Math.round(performance.now()-key);
       out.keyToTwoFramesMs=Number(result.match(/UNO_KEY_(\d+)/)[1]);
       out.guest=JSON.parse(result.match(/UNO_KEY_\d+ (\{.*\})/)[1]);

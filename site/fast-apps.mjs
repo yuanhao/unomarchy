@@ -46,5 +46,5 @@ export function createAppGrid({ el, search: A, host }) {
   grid.addEventListener("click", (e) => { const c = e.target.closest(".cell"); if (c) launch(+c.dataset.i); });
   el.addEventListener("pointerdown", (e) => { if (e.target === el) close(); });
   addEventListener("resize", () => { if (S.opened) layout(); });
-  return { open, close, toggle: () => (S.opened ? close() : open()), key, paste: (t) => { if (S.opened && t) setFilter(S.filter + String(t).replace(/[\r\n]+/g, " ")); }, refresh: () => { if (S.opened) rebuild(); }, get opened() { return S.opened; }, state: S, sizes: Z };
+  return { open, close, toggle: () => (S.opened ? close() : open()), key, paste: (t) => { if (S.opened && t) setFilter(S.filter + String(t).replace(/[\r\n]+/g, " ")); }, refreshVersion: () => { if (S.opened) paint(); }, refresh: () => { if (S.opened) rebuild(); }, get opened() { return S.opened; }, state: S, sizes: Z };
 }
