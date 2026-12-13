@@ -7,7 +7,7 @@ a new image.
 
 How releases are made: [`docs/releases.md`](docs/releases.md).
 
-## Unreleased
+## v0.2.0 · 2026-12-13
 
 ### New
 
