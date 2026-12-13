@@ -1,5 +1,6 @@
 // The page-drawn shell (fast.html). See the comment at the top of fast.html for what this is and is not.
 import { createKernel, createAudioOut } from "/vendor/unkernel/web.mjs";
+import { browserLifecycle, warmDelay } from "/fast-performance.mjs";
 import { track } from "/track.mjs";
 import { createStreamLink, createWland } from "/vendor/wland/client.mjs";
 import { createTiler, parseBindings, workspaceBindings, matches } from "/fast-wm.mjs";
@@ -399,9 +400,17 @@ sync; echo carried`;
   const out = async (cmd, timeout = 60000) => str((await logged(cmd, vm.exec("bash", ["-c", ENV + cmd], { signal: AbortSignal.timeout(timeout), maxBuffer: 96 * 1048576 }))).stdout);
   const sh = window.sh = async (cmd, timeout = 60000) => { const r = await logged(cmd, vm.exec("bash", ["-c", ENV + cmd], { signal: AbortSignal.timeout(timeout) })); return str(r.stdout) + str(r.stderr); };
   // Run a command the way Omarchy's shell does (a login shell, detached), with nothing waiting for it.
-  // The browser inside reads about 190 MB more of the image when it first opens: that comes as one stream too (sw.js), when it is first asked for.
-  let moreAsked = false; const moreFor = (cmd) => { if (!moreAsked && /chrom|browser|webapp/i.test(cmd)) { moreAsked = true; navigator.serviceWorker?.controller?.postMessage({ type: "more", image }); } };
-  const detach = window.detach = (cmd) => (moreFor(cmd), vm.exec("bash", ["-c", `${ENV}cd ~; setsid -f env -u MALLOC_CONF bash -lc ${sq(cmd)} >>/tmp/fast-run.log 2>&1 </dev/null`], { signal: AbortSignal.timeout(30000) }).catch((e) => console.warn("detach", cmd, e)));
+  const browser = browserLifecycle({
+    out, visible: () => !document.hidden && !window.leaving,
+    stamp: key => { mark[key] = Math.round(performance.now() - t0); },
+    requestPack() {
+      const worker = swOn && navigator.serviceWorker?.controller;
+      if (!worker) return false;
+      worker.postMessage({ type: "more", image, fast: true });
+      return true;
+    }
+  });
+  const detach = window.detach = (cmd) => (browser.launch(cmd), vm.exec("bash", ["-c", `${ENV}cd ~; setsid -f env -u MALLOC_CONF bash -lc ${sq(cmd)} >>/tmp/fast-run.log 2>&1 </dev/null`], { signal: AbortSignal.timeout(30000) }).catch((e) => console.warn("detach", cmd, e)));
   const put = (path, content) => out(`mkdir -p "$(dirname ${path})"; echo ${btoa(unescape(encodeURIComponent(content)))} | base64 -d > ${path}`);
   // Several files in one go: path -> bytes, or null where there is none.
   async function readFiles(paths) { const text = await out(`for f in ${paths.map(sq).join(" ")}; do f=$(eval echo "$f"); echo "@@"; [ -r "$f" ] && base64 -w0 "$f"; echo; done`, 120000), res = {};
@@ -485,11 +494,23 @@ sync; echo carried`;
     async get(k) { try { const d = await this.open(); return await new Promise((ok) => { const r = d.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); }); } catch { return undefined; } },
     async set(k, v) { try { const d = await this.open(); d.transaction("kv", "readwrite").objectStore("kv").put(v, k); } catch {} } };
   let iconsRead = false, readIcons = async () => {}; const seenApps = seen.get("apps:" + image).then((v) => { if (!v || apps.length || iconsRead) return; allApps = v.allApps || []; apps = v.apps || []; icons = v.icons || {}; mark.seen = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); });
-  // The browser is the slowest thing to open here (7 to 8 s from nothing). Once the desktop has settled, a Chromium without a
-  // window is started and stays: the first browser window then takes about 3 s and later ones about 2, for some 150 MB of the
-  // machine's memory. It starts at low priority, which is lifted once it is up. Only where Chromium is the default browser. ?warm=0: no.
-  const warmBrowser = () => { if (q.get("warm") === "0") return; out(`pgrep -x chromium >/dev/null && exit 0; command -v chromium >/dev/null || exit 0; b=$(omarchy-cmd-default-browser 2>/dev/null); grep -qsi '^Exec=.*chromium' ~/.local/share/applications/"$b" /usr/share/applications/"$b" || exit 0
-setsid -f nice -n 10 chromium --no-startup-window --keep-alive-for-test >/dev/null 2>&1 </dev/null; sleep 20; sudo -n renice -n 0 -p $(pgrep chromium) >/dev/null 2>&1; echo warm`, 60000).then((o) => { if (/warm/.test(o)) mark.warm = Math.round(performance.now() - t0); }, () => {}); };
+  async function scheduleBrowser() {
+    const policy = { warm: q.get("warm"), phone: PHONE, memory: +(q.get("mem") || (PHONE ? 1024 : 2048)),
+      hostMemory: navigator.deviceMemory, connection: navigator.connection };
+    if (warmDelay(policy) === null) return;
+    let cached = false;
+    try {
+      if (swOn) {
+        const cache = await caches.open("unomarchy-image-" + image);
+        cached = !!(await cache.match("/__more/" + image + "~fast/done") || await cache.match("/__more/" + image + "/done"));
+      }
+    } catch { /* Private browsing may disable Cache Storage. */ }
+    const run = () => {
+      if (document.hidden) document.addEventListener("visibilitychange", run, { once: true });
+      else void browser.warm();
+    };
+    setTimeout(run, warmDelay({ ...policy, cached }));
+  }
   async function loadApps() { await seenApps;
     const [list, hidden] = await Promise.all([out(`python3 -c ${sq(APPS_PY)}`, 120000), out(`bash ${OM}/shell/services/desktop-entries.sh Hyprland 2>/dev/null; sed 's/^/hidden\\t/' ${OM}/default/omarchy/launcher.hides 2>/dev/null`, 120000).catch(() => "")]);
     const hide = new Set(hidden.split("\n").map((l) => l.split("\t")).filter((f) => f[0] === "hidden").map((f) => f[f.length - 1].trim().replace(/\.desktop$/, "")));
@@ -497,7 +518,7 @@ setsid -f nice -n 10 chromium --no-startup-window --keep-alive-for-test >/dev/nu
     out(`${OM}/bin/omarchy-launch-versions 2>/dev/null`, 120000).then((t) => { versions = Object.fromEntries(t.split("\n").map((l) => l.split("\t")).filter((f) => f.length >= 2).map((f) => [f[0].replace(/\.desktop$/, ""), f[f.length - 1]])); window.versions = versions; }).catch(() => {});
     const names = [...new Set(allApps.map((a) => a.icon).filter(Boolean))];
     readIcons = async () => { try { icons = JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(names))}`, 120000)); iconsRead = true; mark.icons = Math.round(performance.now() - t0); seen.set("apps:" + image, { allApps, apps, icons }); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); } catch (e) { console.warn("icons", e); } };
-    await readIcons(); setTimeout(warmBrowser, 2000);
+    await readIcons();
   }
 
   // ---- Omarchy's menu ----
@@ -837,7 +858,7 @@ echo done`;
   clearTimeout(slow); mark.ready = window.readyMs = Math.round(performance.now() - t0); track("desktop_ready", { seconds: Math.round(window.readyMs / 100) / 10, kept: kept ? 1 : 0 }); document.body.classList.add("ready"); clearInterval(arriving);
   setTimeout(moreFonts, 400);
   $("st").textContent = `ready in ${(mark.ready / 1000).toFixed(1)} s`; setTimeout(() => ($("st").textContent = ""), 8000);
-  menu.evaluateGuards(); loadApps().catch((e) => console.warn("apps", e)); fontsRead.then(() => {});
+  menu.evaluateGuards(); void scheduleBrowser(); loadApps().catch((e) => console.warn("apps", e)); fontsRead.then(() => {});
   // Omarchy's current theme and wallpaper, on the page: at start, when a script tells Hyprland or the shell
   // to reload, and (as a backstop for anything that tells nobody) when the names on disk change.
   let themeKey = "", wallUrl = "";
