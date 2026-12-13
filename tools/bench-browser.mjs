@@ -1,0 +1,95 @@
+// Run with Node 24, a built image + packs, and Playwright installed. No external traffic by default.
+import { chromium } from "playwright";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { fileURLToPath } from "node:url";
+import { existsSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { performance } from "node:perf_hooks";
+import { summarize, fixture } from "./browser-workload.mjs";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const { IMG = "arch.erofs", PORT = "8797", RUNS = "1", MODE = "cold", SITE = "", SCALE = "100", DPR = "1" } = process.env;
+const base = "http://127.0.0.1:" + PORT;
+if (!["cold","immediate","warm","return","idle"].includes(MODE) || !Number.isInteger(+RUNS) || +RUNS < 1) throw Error("Invalid MODE or RUNS");
+if (SITE && !/^https?:$/.test(new URL(SITE).protocol)) throw Error("SITE must be HTTP(S)");
+for (const path of [IMG, IMG.replace(/\.erofs$/, ".fast.pack"), IMG.replace(/\.erofs$/, ".more.pack")])
+  if (!existsSync(root + path)) throw Error("Missing " + path);
+const server = spawn(process.execPath, ["serve.mjs"], { cwd: root, env: { ...process.env, PORT, IMAGE: IMG }, stdio: ["ignore","pipe","inherit"] });
+let browser;
+try {
+  await Promise.race([once(server.stdout,"data"), once(server,"exit").then(()=>{throw Error("Server failed to start")}), sleep(10000,null,{ref:false}).then(()=>{throw Error("Server timeout")})]);
+  browser = await chromium.launch({ args: process.env.SOFT ? ["--enable-unsafe-swiftshader","--ignore-gpu-blocklist"] : ["--use-angle=metal","--enable-gpu"] });
+  for (let run=0;run<+RUNS;run++) {
+    const context = await browser.newContext({ viewport:{width:1440,height:900}, deviceScaleFactor:+DPR });
+    try { console.log(JSON.stringify(await measure(context,run))); } finally { await context.close(); }
+  }
+} finally { server.kill(); await browser?.close(); }
+
+async function measure(context,run) {
+  const page = await context.newPage();
+  const stats = async () => (await fetch(base+"/stats")).json();
+  const query = new URLSearchParams({keep:"0", idle:"0", warm:["cold","return"].includes(MODE)?"0":"1", render:SCALE});
+  if (SITE) query.set("relay","/wisp/"); else query.set("net","0");
+  if (process.env.PROFILE) query.set("profile","200000");
+  const boot = async () => {
+    await page.goto(base+"/desktop?"+query);
+    await page.waitForFunction(()=>window.readyMs || window.bootErr,null,{timeout:240000});
+    const info = await page.evaluate(()=>({error:window.bootErr, sw:window.swOn, readyMs:window.readyMs}));
+    if (info.error || !info.sw) throw Error(info.error || "Missing service worker");
+    return info.readyMs;
+  };
+  if (MODE==="return") {
+    await boot();
+    await page.waitForFunction(()=>window.swStats?.state==="stored" || (navigator.serviceWorker.controller.postMessage({type:"stats"}),false),null,{polling:500,timeout:120000});
+    await page.goto("about:blank");
+  }
+  const before=await stats(), readyMs=await boot();
+  if (MODE==="warm") await page.waitForFunction(()=>window.mark.warm,null,{timeout:120000});
+  if (MODE==="idle") await sleep(30000);
+  const out={run,mode:MODE,image:IMG,site:SITE?new URL(SITE).hostname:"local",scale:+SCALE,dpr:+DPR,readyMs};
+  const profile=()=>page.evaluate(()=>window.vm.profile());
+  if (MODE!=="idle") {
+    if (!SITE) await page.evaluate(async html=>{
+      await window.sh("printf %s "+btoa(html)+" | base64 -d > /tmp/uno-bench.html");
+    },fixture);
+    const startProfile=process.env.PROFILE && await profile();
+    await page.evaluate(()=>{
+      window.samples={gaps:[],long:[],gpu:{...window.gpuStat}};
+      let prev=performance.now();
+      requestAnimationFrame(function tick(t){window.samples.gaps.push(t-prev);prev=t;requestAnimationFrame(tick)});
+      new PerformanceObserver(l=>window.samples.long.push(...l.getEntries().map(e=>e.duration))).observe({type:"longtask"});
+    });
+    const target=SITE?new URL(SITE).href:"file:///tmp/uno-bench.html";
+    const start=performance.now();
+    await page.evaluate(url=>window.detach("chromium '"+url.replaceAll("'","'\\''")+"'"),target);
+    await page.waitForFunction(()=>window.tiler.windows().some(w=>/chrom/i.test(w.appId)),null,{timeout:150000});
+    out.windowMs=Math.round(performance.now()-start);
+    if (!SITE) {
+      const title=async re=>(await page.waitForFunction(pattern=>window.tiler.windows().find(w=>new RegExp(pattern).test(w.title))?.title,re,{timeout:90000})).jsonValue();
+      await title("UNO_READY");
+      out.fixtureMs=Math.round(performance.now()-start);
+      const key=performance.now();
+      await page.keyboard.press("a");
+      const result=await title("UNO_KEY_[0-9]+");
+      out.keyToTitleMs=Math.round(performance.now()-key);
+      out.guest=JSON.parse(result.match(/UNO_KEY_\d+ (\{.*\})/)[1]);
+    } else {
+      await page.waitForFunction(()=>window.tiler.windows().some(w=>/chrom/i.test(w.appId)&&w.title&&!/^(New Tab|Chromium|Untitled)/.test(w.title)),null,{timeout:120000});
+      out.titleMs=Math.round(performance.now()-start);
+      await sleep(10000);
+    }
+    const {gaps,long,gpu}=await page.evaluate(()=>({...window.samples,gpu:Object.fromEntries(Object.entries(window.gpuStat).map(([k,v])=>[k,v-window.samples.gpu[k]]))}));
+    Object.assign(out,{hostFrameMs:summarize(gaps.slice(1)),hostLongTaskMs:summarize(long),gpu});
+    if (startProfile) {
+      const end=await profile(), totals={};
+      for (const [snapshot,sign] of [[startProfile,-1],[end,1]]) for(const row of snapshot.rows)
+        totals[row.comm]=(totals[row.comm]||0)+sign*row.insnSamples;
+      out.samples=Object.entries(totals).sort((a,b)=>b[1]-a[1]).slice(0,12);
+    }
+  }
+  const after=await stats();
+  out.transfers=Object.fromEntries(Object.entries(after).filter(([k])=>/\.(erofs|pack)$/.test(k)).map(([k,v])=>[k,{bytes:v.bytes-(before[k]?.bytes||0),requests:v.requests-(before[k]?.requests||0)}]));
+  out.marks=await page.evaluate(()=>window.mark);
+  return out;
+}
