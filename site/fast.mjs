@@ -1,6 +1,6 @@
 // The page-drawn shell (fast.html). See the comment at the top of fast.html for what this is and is not.
 import { createKernel, createAudioOut } from "/vendor/unkernel/web.mjs";
-import { browserLifecycle, warmDelay } from "/fast-performance.mjs";
+import { browserLifecycle, warmDelay, renderScale, serialized, cropCanvas } from "/fast-performance.mjs";
 import { track } from "/track.mjs";
 import { createStreamLink, createWland } from "/vendor/wland/client.mjs";
 import { createTiler, parseBindings, workspaceBindings, matches } from "/fast-wm.mjs";
@@ -427,7 +427,9 @@ sync; echo carried`;
     if (!mark.window && tiler.windows().length) mark.window = Math.round(performance.now() - t0); };
   tiler = window.tiler = createTiler({ container: desk, onChange: renderBar, superHeld: (e) => (metaSuper ? e.metaKey : e.altKey) });
   const gpuStat = window.gpuStat = { commits: 0, images: 0, ms: 0 };
-  wl = window.wl = await createWland({ container: desk, link: createStreamLink(vm.vsock.listen(1023)), decorations: "server", autoFocus: false, manageDisplay: false,
+  const pixelScale = () => renderScale(devicePixelRatio || 1, q.get("render"));
+  const scaled = pixelScale() !== (devicePixelRatio || 1) || [60, 70, 85].includes(+q.get("render"));
+  wl = window.wl = await createWland({ container: desk, scale: scaled ? pixelScale() : undefined, link: createStreamLink(vm.vsock.listen(1023)), decorations: "server", autoFocus: false, manageDisplay: false,
     mount: (w) => tiler.mount(w), unmount: (w) => tiler.unmount(w), shortcuts: { keys: false, drag: false },   // the keys and the drags are the tiler's
     buffers: { open: (h) => vm.shm.openId(h.id), view(f, off, len) { try { return f.inPlace ? f.views(off, len) : null; } catch { return null; } },
       read: async (f, off, dst) => dst.set(await f.read(off, dst.length)), close: (f) => void f.close() },
@@ -440,11 +442,17 @@ sync; echo carried`;
   // (wp_viewport's source; Chromium does on every resize down). The link carries the window's size but not that source,
   // so the whole buffer would be squeezed into the window. Where a canvas holds more than its box shows, it is laid out
   // at the buffer's own size and clipped to the box. wland sets the box again with each frame, and this follows it.
-  const cropFix = (c) => { const k = devicePixelRatio || 1, w = parseFloat(c.style.width), h = parseFloat(c.style.height); if (!(w > 0 && h > 0)) return;
-    const mine = c._crop && Math.abs(w - c._crop.w) < 0.01 && Math.abs(h - c._crop.h) < 0.01, box = mine ? c._box : (c._box = { w, h }), fullW = c.width / k, fullH = c.height / k;
-    if (fullW - box.w > 2 || fullH - box.h > 2) { const cw = Math.max(fullW, box.w), ch = Math.max(fullH, box.h), clip = `inset(0 ${Math.max(0, cw - box.w)}px ${Math.max(0, ch - box.h)}px 0)`; if (mine && c._crop.w === cw && c._crop.h === ch && c.style.clipPath === clip) return;
-      c._crop = { w: cw, h: ch }; c.style.width = cw + "px"; c.style.height = ch + "px"; c.style.clipPath = clip; (window.cropStat ||= { n: 0 }).n++; }
-    else if (c._crop) { c._crop = null; c.style.clipPath = ""; if (mine) { c.style.width = box.w + "px"; c.style.height = box.h + "px"; } } };
+  const cropFix = canvas => {
+    if (cropCanvas(canvas, pixelScale())) (window.cropStat ||= { n: 0 }).n++;
+  };
+  if (scaled) {
+    const watch = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => {
+      wl.output.setScale(pixelScale());
+      desk.querySelectorAll("canvas").forEach(cropFix);
+      watch();
+    }, { once: true });
+    watch();
+  }
   new MutationObserver((list) => { const seen = new Set(); for (const m of list) { if (m.type === "childList") { for (const n of m.addedNodes) if (n.nodeType === 1) for (const c of n.tagName === "CANVAS" ? [n] : n.querySelectorAll("canvas")) seen.add(c); } else if (m.target.tagName === "CANVAS") seen.add(m.target); } seen.forEach(cropFix); })
     .observe(desk, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "width", "height"] });
   addEventListener("pointermove", (e) => { window.lastPointer = { x: e.clientX, y: e.clientY }; }, true);
@@ -517,7 +525,7 @@ sync; echo carried`;
     allApps = JSON.parse(list); apps = allApps.filter((a) => !hide.has(a.id)).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())); mark.apps = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh();
     out(`${OM}/bin/omarchy-launch-versions 2>/dev/null`, 120000).then((t) => { versions = Object.fromEntries(t.split("\n").map((l) => l.split("\t")).filter((f) => f.length >= 2).map((f) => [f[0].replace(/\.desktop$/, ""), f[f.length - 1]])); window.versions = versions; }).catch(() => {});
     const names = [...new Set(allApps.map((a) => a.icon).filter(Boolean))];
-    readIcons = async () => { try { icons = JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(names))}`, 120000)); iconsRead = true; mark.icons = Math.round(performance.now() - t0); seen.set("apps:" + image, { allApps, apps, icons }); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); } catch (e) { console.warn("icons", e); } };
+    readIcons = serialized(async () => { try { icons = JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(names))}`, 120000)); iconsRead = true; mark.icons = Math.round(performance.now() - t0); seen.set("apps:" + image, { allApps, apps, icons }); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); } catch (e) { console.warn("icons", e); } });
     await readIcons();
   }
 
@@ -577,7 +585,7 @@ sync; echo carried`;
   const pops = window.pops = createPanels({ root: $("pop"), host: { tray: () => window.tray9, OM, tr, toast, sh: (cmd, ms) => out(cmd, ms || 30000).catch(() => ""), readText: async (paths) => { const r = await readFiles(paths), o = {}; for (const p of paths) o[p] = utf8(r[p]); return o; },
     takeFocus: () => wl.input.blur(), restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, terminal: inTerminal, store, cache: {}, weather, imperial: () => /^[a-z]{2,3}[_-](US|LR|MM)/i.test(locale),
     weekStart: () => ({ sunday: 0, monday: 1, saturday: 6 })[String(cfg.clock?.weekStartDay || "").toLowerCase()] ?? (/^[a-z]{2,3}[_-](US|CA|MX|JP|IL|BR|AU|IN)/i.test(locale) ? 0 : 1),
-    monitor: () => ({ title: "unkernel", width: Math.round(innerWidth * devicePixelRatio), height: Math.round(innerHeight * devicePixelRatio), hz: 60, scale: devicePixelRatio }), setScale,
+    monitor: () => ({ title: "unkernel", width: Math.round(innerWidth * pixelScale()), height: Math.round(innerHeight * pixelScale()), hz: 60, scale: pixelScale() }), setScale,
     textPx: () => textPx, setTextPx: (px) => { const k = px / textPx; store.set("text", String(px)); applyText(px); size(); tiler.relayout?.(); for (const id of ["menu", "appgrid"]) $(id).style.zoom = String(px / textPx0); out(`omarchy-display-text-size ${px} >/dev/null 2>&1`).catch(() => {}); textPx = px; void k; },
     audio: async () => { const o = (await out("timeout 3 wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null").catch(() => "")).trim(), m = /Volume:\s*([\d.]+)(\s*\[MUTED\])?/.exec(o); return m ? { sink: true, volume: Math.min(1, +m[1]), muted: !!m[2] } : { sink: false, volume: 0, muted: true }; },
     audioChanged: (v, muted) => { const b = barButtons["omarchy.audio"]; if (b) b.textContent = muted || v <= 0 ? "\u{f075f}" : v >= 0.67 ? "\u{f057e}" : v >= 0.34 ? "\u{f0580}" : "\u{f057f}"; },
@@ -686,7 +694,7 @@ echo done`;
   const compose = async () => { const c = document.createElement("canvas"), k = devicePixelRatio || 1, r0 = desk.getBoundingClientRect(); c.width = Math.round(innerWidth * k); c.height = Math.round(innerHeight * k); const g = c.getContext("2d"); g.scale(k, k);
       const bg = /url\("([^"]+)"\)/.exec(getComputedStyle(document.body).backgroundImage)?.[1]; if (bg) { try { const im = new Image(); im.src = bg; await im.decode(); const s = Math.max(innerWidth / im.width, innerHeight / im.height); g.drawImage(im, (innerWidth - im.width * s) / 2, (innerHeight - im.height * s) / 2, im.width * s, im.height * s); } catch {} }
       else { g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, innerWidth, innerHeight); }
-      for (const cv of desk.querySelectorAll("canvas")) { const r = cv.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(cv).visibility !== "hidden" && r.right > r0.left && r.left < r0.right) { if (cv._crop) { const q = devicePixelRatio || 1; g.drawImage(cv, 0, 0, cv._box.w * q, cv._box.h * q, r.left, r.top, cv._box.w, cv._box.h); } else g.drawImage(cv, r.left, r.top, r.width, r.height); } }
+      for (const cv of desk.querySelectorAll("canvas")) { const r = cv.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(cv).visibility !== "hidden" && r.right > r0.left && r.left < r0.right) { if (cv._crop) { const q = pixelScale(); g.drawImage(cv, 0, 0, cv._box.w * q, cv._box.h * q, r.left, r.top, cv._box.w, cv._box.h); } else g.drawImage(cv, r.left, r.top, r.width, r.height); } }
       return c; };
   const shot = async () => { try { const c = await compose();
       const blob = await new Promise((ok) => c.toBlob(ok, "image/png")), name = `screenshot-${stamp()}.png`, path = `$HOME/Pictures/${name}`;
@@ -861,17 +869,37 @@ echo done`;
   menu.evaluateGuards(); void scheduleBrowser(); loadApps().catch((e) => console.warn("apps", e)); fontsRead.then(() => {});
   // Omarchy's current theme and wallpaper, on the page: at start, when a script tells Hyprland or the shell
   // to reload, and (as a backstop for anything that tells nobody) when the names on disk change.
-  let themeKey = "", wallUrl = "";
-  async function refreshTheme(force) {
-    const key = (await out("cat ~/.local/state/omarchy/current/theme.name 2>/dev/null; readlink -f ~/.local/state/omarchy/current/background; stat -c %Y ~/.local/state/omarchy/current/theme/colors.toml 2>/dev/null")).trim(); if (key === themeKey && !force) return; const first = !themeKey; themeKey = key;
-    if (!first) { const r = await readFiles([F.colors]); applyColors(utf8(r[F.colors])); mark.themes = (mark.themes || 0) + 1;
-      // Omarchy redraws its own app icons in the theme's colours (omarchy-theme-set-icons), a moment after the palette: read them again.
-      for (const ms of [1500, 6000]) setTimeout(() => readIcons(), ms); }
-    if (q.get("wallpaper") === "0") return;
-    const b64 = (await out(`f=$(readlink -f ~/.local/state/omarchy/current/background); [ -f "$f" ] && [ $(stat -c %s "$f") -lt 30000000 ] && base64 -w0 "$f"`, 120000)).trim(); if (!b64) return;
-    const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))])); document.body.style.backgroundImage = `url(${url})`; if (wallUrl) URL.revokeObjectURL(wallUrl); wallUrl = url; mark.wallpaper = Math.round(performance.now() - t0);
-  }
-  window.refreshTheme = () => refreshTheme().catch((e) => console.warn("theme", e)); window.refreshTheme(); setInterval(window.refreshTheme, 8000);
+  let themeKey = "", wallUrl = "", iconTimer;
+  const refreshTheme = serialized(async () => {
+    const key = (await out("cat ~/.local/state/omarchy/current/theme.name 2>/dev/null; readlink -f ~/.local/state/omarchy/current/background; stat -c %Y ~/.local/state/omarchy/current/theme/colors.toml 2>/dev/null")).trim();
+    if (key === themeKey) return;
+    if (themeKey) {
+      const r = await readFiles([F.colors]);
+      applyColors(utf8(r[F.colors]));
+      mark.themes = (mark.themes || 0) + 1;
+      clearTimeout(iconTimer);
+      iconTimer = setTimeout(() => readIcons(), 3000);
+    }
+    if (q.get("wallpaper") !== "0") {
+      const cmd = 'f=$(readlink -f ~/.local/state/omarchy/current/background); [ -f "$f" ] && [ $(stat -c %s "$f") -lt 30000000 ] && cat "$f"';
+      const { stdout } = await logged(cmd, vm.exec("bash", ["-c", ENV + cmd], {
+        encoding: "buffer", maxBuffer: 30000000, signal: AbortSignal.timeout(120000)
+      }));
+      if (stdout.byteLength) {
+        const url = URL.createObjectURL(new Blob([stdout]));
+        document.body.style.backgroundImage = `url(${url})`;
+        if (wallUrl) URL.revokeObjectURL(wallUrl);
+        wallUrl = url;
+        mark.wallpaper = Math.round(performance.now() - t0);
+      }
+    }
+    themeKey = key;
+  });
+  window.refreshTheme = () => refreshTheme().catch(e => console.warn("theme", e));
+  window.refreshTheme();
+  const refreshVisible = () => { if (!document.hidden) window.refreshTheme(); };
+  document.addEventListener("visibilitychange", refreshVisible);
+  setInterval(refreshVisible, 30000);
   if (q.get("app") === "foot") await terminal();
 }
 main().catch((e) => fail("Something went wrong", String(e?.stack || e)));

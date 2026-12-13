@@ -57,3 +57,50 @@ export function browserLifecycle({ out, requestPack, stamp, visible }) {
   }
   return { warm, launch, get phase() { return phase; } };
 }
+
+// Wland advertises fractional scales in units of 1/120. Never undersample at 1x.
+export function renderScale(dpr, percent) {
+  if (![60,70,85].includes(+percent)) return dpr;
+  return Math.min(dpr, Math.max(1, Math.round(dpr * +percent * 1.2) / 120));
+}
+
+// Collapse bursts without losing a change that arrives during an async guest read.
+export function serialized(fn) {
+  let active, dirty;
+  return () => {
+    if (active) { dirty = true; return active; }
+    active = Promise.resolve().then(async () => {
+      try {
+        do { dirty = false; await fn(); } while (dirty);
+      } finally { active = null; }
+    });
+    return active;
+  };
+}
+
+// A downsized Chromium tile can retain its original GPU buffer. Clip the buffer
+// to the tile, avoiding repeated style writes when wland resets the CSS dimensions.
+export function cropCanvas(c, k) {
+  const w = parseFloat(c.style.width), h = parseFloat(c.style.height);
+  if (!(w > 0 && h > 0)) return false;
+  const mine = c._crop && Math.abs(w - c._crop.w) < .01 && Math.abs(h - c._crop.h) < .01;
+  const box = mine ? c._box : (c._box = { w, h });
+  const fullW = c.width / k, fullH = c.height / k;
+  if (fullW - box.w > 2 || fullH - box.h > 2) {
+    const cw = Math.max(fullW, box.w), ch = Math.max(fullH, box.h);
+    const clip = `inset(0px ${Math.max(0, cw - box.w)}px ${Math.max(0, ch - box.h)}px 0px)`;
+    if (mine && c._crop.w === cw && c._crop.h === ch && c.style.clipPath === c._crop.applied) return false;
+    if (w !== cw) c.style.width = cw + "px";
+    if (h !== ch) c.style.height = ch + "px";
+    // CSSOM may shorten the serialized inset. Compare to the value read back.
+    if (clip !== c._crop?.clip || c.style.clipPath !== c._crop.applied) c.style.clipPath = clip;
+    c._crop = { w: cw, h: ch, clip, applied: c.style.clipPath };
+    return true;
+  }
+  if (c._crop) {
+    c._crop = null;
+    c.style.clipPath = "";
+    if (mine) { c.style.width = box.w + "px"; c.style.height = box.h + "px"; }
+  }
+  return false;
+}

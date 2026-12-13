@@ -55,3 +55,32 @@ test("alternate browser and unrelated commands don't start prefetch",async()=>{
   browser.launch("exec unomarchy-own-browser");await browser.warm();
   assert.deepEqual(events,[]);
 });
+
+import { renderScale, serialized, cropCanvas } from "../site/fast-performance.mjs";
+test("render scale keeps quality by default and clamps at 1x",()=>{
+  assert.equal(renderScale(2,null),2);
+  assert.equal(renderScale(2,10),2);
+  assert.equal(renderScale(2,85),1.7);
+  assert.equal(renderScale(2,70),1.4);
+  assert.equal(renderScale(1,60),1);
+});
+test("crop is stable after CSSOM serialization and restores dimensions",()=>{
+  let writes=0,clip="";
+  const c={width:1400,height:840,style:{width:"500px",height:"600px",
+    set clipPath(v){writes++;clip=v.replaceAll("0px ","0 ")},get clipPath(){return clip}}};
+  assert(cropCanvas(c,1.4));
+  assert(Math.abs(parseFloat(c.style.width)-1000)<.01);
+  assert.equal(cropCanvas(c,1.4),false);
+  c.style.width="500px";
+  assert(cropCanvas(c,1.4));
+  assert.equal(writes,1);
+  c.width=700;cropCanvas(c,1.4);
+  assert.equal(c.style.width,"500px");assert.equal(clip,"");
+});
+test("guest reads serialize and combine repeated refresh requests",async()=>{
+  let calls=0, release;
+  const read=serialized(async()=>{if(++calls===1)await new Promise(r=>{release=r})});
+  const first=read();await Promise.resolve();
+  read();read();read();release();await first;
+  assert.equal(calls,2);await read();assert.equal(calls,3);
+});
