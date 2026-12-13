@@ -345,7 +345,7 @@ async function main() {
         "notify-page": async (c) => { const parts = []; for await (const ch of c.stdin) parts.push(ch); try { notify(JSON.parse(await new Blob(parts).text())); } catch {} return 0; } },
       ...(disk ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
       // unkernel itself falls back to a disk in memory when the stored one is held (another tab) or refused (a private window), and says so here.
-      log: (m) => { if (/\[net\] wisp .*unavailable/.test(String(m))) window.onRelay?.(false); else if (/\[net\] wisp connected/.test(String(m))) window.onRelay?.(true);
+      log: (m) => { if (/\[net\] wisp .*(unavailable|connection closed)/.test(String(m))) window.onRelay?.(false); else if (/\[net\] wisp connected/.test(String(m))) window.onRelay?.(true);
         const w = /data disk: not attached persistently: (\w+)/.exec(String(m)); if (w) { kept = false; keptWhy = w[1] === "DiskInUseError" ? "This machine is open in another tab, so this visit's changes are not kept." : "This browser gave no storage, so this visit's changes are not kept."; }
         // The browser gave the stored disk no more room: every further write fails, the machine's file system stops taking changes, and nothing more of this visit is kept.
         if (/QuotaExceededError/.test(String(m))) { if (window.diskFull) return; window.diskFull = true; store.set("full", "1"); kept = false; keptWhy = "This browser has no storage left for the machine."; setTimeout(() => window.onDiskFull?.(), 0); }
@@ -387,7 +387,10 @@ sync; echo carried`;
   { const how = { label: "How to connect", run: () => window.open("/internet.html", "_blank") };
     const say = (summary, body, actions = [how]) => (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "net", summary, body, actions, timeout: summary === "Online" ? 5000 : 20000 });
     if (!relay && q.get("net") !== "0" && store.get("netquiet", "0") !== "1") setTimeout(() => say("This machine is offline", "It goes online through a small relay you run on your own computer.", [how, { label: "Don't remind me", run: () => store.set("netquiet", "1") }]), 9000);
-    let up = null; window.onRelay = (now) => { if (now === up) return; up = now; setTimeout(() => say(now ? "Online" : "The relay is not running", now ? "Through the relay on your computer." : "Start it on your computer and the machine goes online by itself."), document.body.classList.contains("ready") ? 0 : 9000); };
+    // The bar's network icon is Omarchy's (panels/network/Model.js, connectionIcon): wired when the relay answers, wired with
+    // a mark when it is set but not running, and "no connection" without one.
+    window.netGlyph = () => (!relay ? "\u{f092e}" : up ? "\u{f0200}" : up === false ? "\u{f0202}" : "\u{f092e}");
+    let up = null; window.onRelay = (now) => { if (now === up) return; up = now; try { barButtons["omarchy.network"].textContent = window.netGlyph(); } catch {} setTimeout(() => say(now ? "Online" : "The relay is not running", now ? "Through the relay on your computer." : "Start it on your computer and the machine goes online by itself."), document.body.classList.contains("ready") ? 0 : 9000); };
     addEventListener("storage", (e) => { if (e.key === "unomarchy.relay" && e.newValue && !relay) say("The relay is connected", "Reload this page to go online.", [{ label: "Reload", run: () => { window.leaving = true; location.reload(); } }]); }); }
   window.kept = () => ({ kept, why: keptWhy }); if (keptWhy) setTimeout(() => toast(keptWhy, 8000), 6000);
   // out(cmd): a command's standard output. sh(cmd): output and errors together, for tests.
@@ -481,7 +484,7 @@ sync; echo carried`;
   const seen = { db: null, open() { return (this.db ||= new Promise((ok, no) => { const r = indexedDB.open("unomarchy-seen", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
     async get(k) { try { const d = await this.open(); return await new Promise((ok) => { const r = d.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); }); } catch { return undefined; } },
     async set(k, v) { try { const d = await this.open(); d.transaction("kv", "readwrite").objectStore("kv").put(v, k); } catch {} } };
-  let iconsRead = false; const seenApps = seen.get("apps:" + image).then((v) => { if (!v || apps.length || iconsRead) return; allApps = v.allApps || []; apps = v.apps || []; icons = v.icons || {}; mark.seen = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); });
+  let iconsRead = false, readIcons = async () => {}; const seenApps = seen.get("apps:" + image).then((v) => { if (!v || apps.length || iconsRead) return; allApps = v.allApps || []; apps = v.apps || []; icons = v.icons || {}; mark.seen = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); });
   // The browser is the slowest thing to open here (7 to 8 s from nothing). Once the desktop has settled, a Chromium without a
   // window is started and stays: the first browser window then takes about 3 s and later ones about 2, for some 150 MB of the
   // machine's memory. It starts at low priority, which is lifted once it is up. Only where Chromium is the default browser. ?warm=0: no.
@@ -493,7 +496,8 @@ setsid -f nice -n 10 chromium --no-startup-window --keep-alive-for-test >/dev/nu
     allApps = JSON.parse(list); apps = allApps.filter((a) => !hide.has(a.id)).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())); mark.apps = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh();
     out(`${OM}/bin/omarchy-launch-versions 2>/dev/null`, 120000).then((t) => { versions = Object.fromEntries(t.split("\n").map((l) => l.split("\t")).filter((f) => f.length >= 2).map((f) => [f[0].replace(/\.desktop$/, ""), f[f.length - 1]])); window.versions = versions; }).catch(() => {});
     const names = [...new Set(allApps.map((a) => a.icon).filter(Boolean))];
-    try { icons = JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(names))}`, 120000)); iconsRead = true; mark.icons = Math.round(performance.now() - t0); seen.set("apps:" + image, { allApps, apps, icons }); setTimeout(warmBrowser, 2000); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); } catch (e) { console.warn("icons", e); }
+    readIcons = async () => { try { icons = JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(names))}`, 120000)); iconsRead = true; mark.icons = Math.round(performance.now() - t0); seen.set("apps:" + image, { allApps, apps, icons }); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); } catch (e) { console.warn("icons", e); } };
+    await readIcons(); setTimeout(warmBrowser, 2000);
   }
 
   // ---- Omarchy's menu ----
@@ -567,7 +571,7 @@ setsid -f nice -n 10 chromium --no-startup-window --keep-alive-for-test >/dev/nu
   // What Omarchy's default bar has on this machine (config/omarchy/shell.json): agents, Bluetooth where the browser has it, audio, network, display.
   // Its camera, keyboard layout and power widgets show nothing on a machine with one layout, no camera and no battery, and neither do they here.
   const ind = (glyph, title, id) => { const b = document.createElement("button"); b.className = "w"; b.textContent = glyph; pops.hint(b, title); b.onclick = () => shellCall(["shell", "toggle", id]); barButtons[id] = b; return b; };
-  $("ind").replaceChildren(...[ind("\u{f06a9}", tr("agents.title", "Agents"), "omarchy.agents"), navigator.bluetooth ? ind("\u{f00af}", "Bluetooth", "omarchy.bluetooth") : null, ind("\u{f075f}", tr("audio.title", "Audio"), "omarchy.audio"), ind("\u{f092e}", tr("network.title", "Network"), "omarchy.network"), ind("\u{f0379}", tr("monitor.display", "Display"), "omarchy.monitor")].filter(Boolean));
+  $("ind").replaceChildren(...[ind("\u{f06a9}", tr("agents.title", "Agents"), "omarchy.agents"), navigator.bluetooth ? ind("\u{f00af}", "Bluetooth", "omarchy.bluetooth") : null, ind("\u{f075f}", tr("audio.title", "Audio"), "omarchy.audio"), ind(window.netGlyph?.() || "\u{f092e}", tr("network.title", "Network"), "omarchy.network"), ind("\u{f0379}", tr("monitor.display", "Display"), "omarchy.monitor")].filter(Boolean));
   // The bar's speaker starts crossed out; once the sound server is up it shows the real volume.
   window.soundUp.then(async (ok) => { if (!ok) return; const m = /Volume:\s*([\d.]+)(\s*\[MUTED\])?/.exec(await out("timeout 3 wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null").catch(() => "")), b = barButtons["omarchy.audio"]; if (m && b) { const v = +m[1]; b.textContent = m[2] || v <= 0 ? "\u{f075f}" : v >= 0.67 ? "\u{f057e}" : v >= 0.34 ? "\u{f0580}" : "\u{f057f}"; } });
   // After the clock: the world clock, the weather once it is known, and the update mark when Omarchy has one waiting.
@@ -829,6 +833,7 @@ echo done`;
 
   try { await started; } catch (e) { return fail("Omarchy did not start", String(e?.message || e)); }
   trail.at("desktop ready"); if (trail.text) setTimeout(() => window.notify9?.({ id: "last-stop", summary: "The last visit stopped by itself", body: trail.text.replace(/^[^:]*: /, "") + " If this keeps happening, this is what to report.", urgency: 1, timeout: 0 }), 1500);
+  if (relay) setTimeout(() => sh("curl -s -m 6 -o /dev/null http://1.1.1.1/; true").catch(() => {}), 2500);   // one connection, so the bar learns at once whether the relay answers
   clearTimeout(slow); mark.ready = window.readyMs = Math.round(performance.now() - t0); track("desktop_ready", { seconds: Math.round(window.readyMs / 100) / 10, kept: kept ? 1 : 0 }); document.body.classList.add("ready"); clearInterval(arriving);
   setTimeout(moreFonts, 400);
   $("st").textContent = `ready in ${(mark.ready / 1000).toFixed(1)} s`; setTimeout(() => ($("st").textContent = ""), 8000);
@@ -838,7 +843,9 @@ echo done`;
   let themeKey = "", wallUrl = "";
   async function refreshTheme(force) {
     const key = (await out("cat ~/.local/state/omarchy/current/theme.name 2>/dev/null; readlink -f ~/.local/state/omarchy/current/background; stat -c %Y ~/.local/state/omarchy/current/theme/colors.toml 2>/dev/null")).trim(); if (key === themeKey && !force) return; const first = !themeKey; themeKey = key;
-    if (!first) { const r = await readFiles([F.colors]); applyColors(utf8(r[F.colors])); mark.themes = (mark.themes || 0) + 1; }
+    if (!first) { const r = await readFiles([F.colors]); applyColors(utf8(r[F.colors])); mark.themes = (mark.themes || 0) + 1;
+      // Omarchy redraws its own app icons in the theme's colours (omarchy-theme-set-icons), a moment after the palette: read them again.
+      for (const ms of [1500, 6000]) setTimeout(() => readIcons(), ms); }
     if (q.get("wallpaper") === "0") return;
     const b64 = (await out(`f=$(readlink -f ~/.local/state/omarchy/current/background); [ -f "$f" ] && [ $(stat -c %s "$f") -lt 30000000 ] && base64 -w0 "$f"`, 120000)).trim(); if (!b64) return;
     const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))])); document.body.style.backgroundImage = `url(${url})`; if (wallUrl) URL.revokeObjectURL(wallUrl); wallUrl = url; mark.wallpaper = Math.round(performance.now() - t0);

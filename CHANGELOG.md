@@ -19,6 +19,14 @@ How releases are made: [`docs/releases.md`](docs/releases.md).
   a model server you run locally.
 - `?relay=1` uses the relay for one visit without connecting it first.
 
+### Fixed
+
+- The bar's network icon and the network panel show Omarchy's wired icon when the machine is online
+  (they always showed "no connection"), and the panel measures latency by opening a connection,
+  since a relay carries no ping.
+- The dock's icons take the new theme's colours after a theme change.
+- The reset link on the loading screen no longer sits on top of the dock.
+
 ### Changed
 
 - **The hosted relay is gone**, and with it the check that you are a person. A machine now starts

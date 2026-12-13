@@ -51,10 +51,12 @@ try {
   const kb = await page.evaluate(() => window.menu.state.rows.length); check("SUPER+K lists the keybindings from Omarchy's own script", kb > 100, `${kb} rows`); await page.keyboard.press("Escape");
 
   const before = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--background"));
+  const dockIcons = () => [...document.querySelectorAll("#dock img")].map((i) => i.src.length + ":" + i.src.slice(-60)).join("|"), iconsBefore = await page.evaluate(dockIcons);
   await page.keyboard.press("Alt+Space"); await sleep(150); await pick("Appearance"); await pick("Theme"); const picker = await wait(() => window.picker.opened && window.picker.state.rows.length > 5, null, 60000);
   await page.keyboard.type("gruvbox"); await sleep(300); t = Date.now(); await page.keyboard.press("Enter");
   const themed = await wait((b) => getComputedStyle(document.documentElement).getPropertyValue("--background") !== b, before, 120000);
   check("Appearance > Theme changes the theme with omarchy-theme-set", picker && themed && (await sh("cat ~/.local/state/omarchy/current/theme.name")) === "gruvbox", `page recoloured after ${Date.now() - t} ms`);
+  check("the dock's icons follow the theme", !!iconsBefore && await wait((b) => { const n = [...document.querySelectorAll("#dock img")].map((i) => i.src.length + ":" + i.src.slice(-60)).join("|"); return n && n !== b; }, iconsBefore, 30000).then(() => true, () => false), iconsBefore.slice(0, 40));
 
   await sleep(3000); await page.keyboard.press("Alt+Enter"); await wait(() => window.tiler.windows().length === 2); await page.keyboard.press("Alt+Digit2"); await sleep(200);
   check("SUPER+2 goes to workspace 2", (await page.evaluate(() => window.tiler.workspace())) === 2 && (await sh("hyprctl activeworkspace -j | jq .id")) === "2"); await page.keyboard.press("Alt+Digit1"); await sleep(200);
