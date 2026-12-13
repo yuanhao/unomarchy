@@ -49,13 +49,12 @@ function unsupported() {
 async function main() {
   const why = unsupported(); if (why) return fail("This browser cannot run it", why);
 
-  // The relay for the machine's network. The server answers with the address to use, after its own
-  // checks (in public: a human check, done on the way in). ?net=0: a machine with no network.
-  let relay = null;
-  if (q.get("net") !== "0") {
-    try { const r = await fetch("/session", { method: "POST" }); if (r.ok) relay = (await r.json()).relay; else if (r.status === 401) return void location.replace("/check.html?to=hyprland"); }
-    catch { /* no relay: the desktop still starts, without the internet */ }
-  }
+  // The internet: through a relay the visitor runs on their own computer (/internet.html says how and why), so the machine's
+  // traffic leaves from their network and none of it passes through this site. It is used only once they have connected it
+  // there, because the browser asks before a page may reach a program on the same computer. ?relay= names one for this visit:
+  // 1 (the usual address), a path on this site (local development) or a ws:// address on this computer. ?net=0: never.
+  const relayOf = (v) => (!v ? null : v === "1" ? "ws://127.0.0.1:7878/" : /^\/[\w./-]*$/.test(v) || /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/$/.test(v) ? v : null);
+  const relay = q.get("net") === "0" ? null : relayOf(q.get("relay")) || relayOf((() => { try { return localStorage.getItem("unomarchy.relay") || ""; } catch { return ""; } })());
   const W = even(innerWidth) * SCALE, H = even(innerHeight) * SCALE; cv.width = W; cv.height = H;
   const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "arch.erofs");
 

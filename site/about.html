@@ -28,14 +28,14 @@
 <ul>
   <li>The machine runs on your computer, in this tab. What you type in it is not sent to this site.</li>
   <li>The machine's disk (your files, settings and installed software, up to 4 GB) is kept in this browser's own storage and nowhere else. System › Reset This Machine deletes it, and <code>?keep=0</code> starts a machine that stores nothing. On the version that runs Hyprland itself nothing is kept unless you turn on “Keep this machine”.</li>
-  <li>When the desktop uses the internet, its connections pass through this site's relay, which opens them on your behalf. The relay sees which hosts are contacted and how much data flows, as any network does; encrypted traffic (https) stays encrypted. It keeps counts to enforce limits and keeps no record of contents.</li>
+  <li>The machine starts offline. It goes online through a relay you run on your own computer (<a href="/internet.html">how, and why</a>), so its connections leave from your network and none pass through this site. The relay keeps no log.</li>
   <li>AI agents are set up inside the desktop, by you. Any key you enter stays in the machine in this tab.</li>
-  <li>A one-time check that you are a person (Cloudflare Turnstile) guards the relay. No account.</li>
+  <li>No account.</li>
   <li>We count usage with PostHog: a page view, a desktop start with the options in its address, and how long the start took. Each browser gets a random id, kept in this browser. Nothing you type, no clicks, no recording, no cookie. <code>?track=0</code> turns it off for a visit.</li>
 </ul>
 
 <h2>Limits of the internet from inside</h2>
-<p>TCP only. No mail ports, no addresses on private networks, no inbound connections. A data allowance per hour and a session length apply per visitor, so the relay cannot be used as a free proxy.</p>
+<p>TCP only, no inbound connections, and no addresses inside your own network unless you start the relay with <code>--lan</code>. There is no allowance and no time limit: it is your connection.</p>
 
 <h2>What is inside, and under which licences</h2>
 <table>

@@ -183,8 +183,12 @@ async function main() {
   if (typeof WebAssembly !== "object") return fail("This browser cannot run it", "It has no WebAssembly.");
   if (typeof SharedArrayBuffer !== "function" || !self.crossOriginIsolated) return fail("This browser cannot run it", inApp ? "This is an app's built-in browser, which lacks what the machine needs. Open this address in Chrome, Safari or Firefox itself." : "It lacks shared memory between threads (cross-origin isolation). A current Chrome, Edge, Firefox or Safari has it; a browser built into another app often does not.");
   if (typeof WebAssembly.Suspending !== "function") return fail("This browser cannot run it", phone ? "It lacks a WebAssembly feature the machine needs (JSPI). On an iPhone or iPad every browser uses Safari's engine, and that has it from iOS 27." : "It lacks a WebAssembly feature the machine needs (JSPI). A current Chrome, Edge or Firefox has it; please update the browser.");
-  let relay = null;
-  if (q.get("net") !== "0") { try { const r = await fetch("/session", { method: "POST" }); if (r.ok) relay = (await r.json()).relay; else if (r.status === 401) return void location.replace("/check.html"); } catch {} }
+  // The internet: through a relay the visitor runs on their own computer (/internet.html says how and why), so the machine's
+  // traffic leaves from their network and none of it passes through this site. It is used only once they have connected it
+  // there, because the browser asks before a page may reach a program on the same computer. ?relay= names one for this visit:
+  // 1 (the usual address), a path on this site (local development) or a ws:// address on this computer. ?net=0: never.
+  const relayOf = (v) => (!v ? null : v === "1" ? "ws://127.0.0.1:7878/" : /^\/[\w./-]*$/.test(v) || /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/$/.test(v) ? v : null);
+  const relay = q.get("net") === "0" ? null : relayOf(q.get("relay")) || relayOf(store.get("relay", ""));
   const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "arch.erofs");
 
   // ---- what the machine asks of the page: Omarchy's shell (omarchy-shell) and Hyprland (hyprctl) ----
@@ -341,7 +345,8 @@ async function main() {
         "notify-page": async (c) => { const parts = []; for await (const ch of c.stdin) parts.push(ch); try { notify(JSON.parse(await new Blob(parts).text())); } catch {} return 0; } },
       ...(disk ? { disks: [{ kind: "data", template: "bundled", backend: "opfs" }] } : {}),
       // unkernel itself falls back to a disk in memory when the stored one is held (another tab) or refused (a private window), and says so here.
-      log: (m) => { const w = /data disk: not attached persistently: (\w+)/.exec(String(m)); if (w) { kept = false; keptWhy = w[1] === "DiskInUseError" ? "This machine is open in another tab, so this visit's changes are not kept." : "This browser gave no storage, so this visit's changes are not kept."; }
+      log: (m) => { if (/\[net\] wisp .*unavailable/.test(String(m))) window.onRelay?.(false); else if (/\[net\] wisp connected/.test(String(m))) window.onRelay?.(true);
+        const w = /data disk: not attached persistently: (\w+)/.exec(String(m)); if (w) { kept = false; keptWhy = w[1] === "DiskInUseError" ? "This machine is open in another tab, so this visit's changes are not kept." : "This browser gave no storage, so this visit's changes are not kept."; }
         // The browser gave the stored disk no more room: every further write fails, the machine's file system stops taking changes, and nothing more of this visit is kept.
         if (/QuotaExceededError/.test(String(m))) { if (window.diskFull) return; window.diskFull = true; store.set("full", "1"); kept = false; keptWhy = "This browser has no storage left for the machine."; setTimeout(() => window.onDiskFull?.(), 0); }
         console.error(m); },
@@ -378,6 +383,12 @@ sync; echo carried`;
   let roomWarned = false; const fullNote = () => window.notify9?.({ id: "disk-full", summary: "This browser's storage is full", body: "The machine cannot save changes any more, and nothing further from this visit is kept. Free disk space on your computer, then reload the page.", urgency: 2, timeout: 0 }) ?? toast("This browser's storage is full: the machine cannot save changes any more.", 15000);
   window.onDiskFull = fullNote;
   if (kept && !window.chrome) { const look = async () => { const mb = await room(); if (window.diskFull || roomWarned || mb > 500) return; roomWarned = true; (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "disk-room", summary: "Little browser storage left", body: `About ${Math.max(0, mb)} MB remain for this machine. When it runs out, changes stop being saved. Free disk space on your computer.`, urgency: 1, timeout: 15000 }); }; setTimeout(look, 15000); setInterval(look, 60000); }
+  // The internet, said once the desktop has settled: how to go online when the machine is offline, and whether the relay answers.
+  { const how = { label: "How to connect", run: () => window.open("/internet.html", "_blank") };
+    const say = (summary, body, actions = [how]) => (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "net", summary, body, actions, timeout: summary === "Online" ? 5000 : 20000 });
+    if (!relay && q.get("net") !== "0" && store.get("netquiet", "0") !== "1") setTimeout(() => say("This machine is offline", "It goes online through a small relay you run on your own computer.", [how, { label: "Don't remind me", run: () => store.set("netquiet", "1") }]), 9000);
+    let up = null; window.onRelay = (now) => { if (now === up) return; up = now; setTimeout(() => say(now ? "Online" : "The relay is not running", now ? "Through the relay on your computer." : "Start it on your computer and the machine goes online by itself."), document.body.classList.contains("ready") ? 0 : 9000); };
+    addEventListener("storage", (e) => { if (e.key === "unomarchy.relay" && e.newValue && !relay) say("The relay is connected", "Reload this page to go online.", [{ label: "Reload", run: () => { window.leaving = true; location.reload(); } }]); }); }
   window.kept = () => ({ kept, why: keptWhy }); if (keptWhy) setTimeout(() => toast(keptWhy, 8000), 6000);
   // out(cmd): a command's standard output. sh(cmd): output and errors together, for tests.
   // Every command the page runs in the machine, with when and how long (window.execLog): what the start costs is read from here.
@@ -741,7 +752,7 @@ echo done`;
     if (n.glyph || n.image) { const g = document.createElement("div"); g.className = "g"; if (n.glyph) g.textContent = n.glyph; else dataUrls([n.image.replace(/^file:\/\//, "")]).then((r) => { const u = Object.values(r)[0]; if (u) g.append(Object.assign(document.createElement("img"), { src: u, alt: "" })); else g.remove(); }); el.append(g); }
     if (n.body) { const b = document.createElement("div"); b.className = "bd"; b.textContent = String(n.body).replace(/<[^>]+>/g, ""); tx.append(b); } el.append(tx);
     const gone = () => { el.remove(); if (notes.get(n.id) === el) notes.delete(n.id); }; el.onclick = () => { gone(); if (Array.isArray(n.exec) && n.exec.length) detach(n.exec.map(sq).join(" ")); }; if (n.urgency !== 2 && !n.sticky) setTimeout(gone, n.timeout > 0 ? n.timeout : 5000);
-    if (Array.isArray(n.actions) && n.actions.length) { const a = document.createElement("div"); a.className = "acts"; for (const act of n.actions) { const b = document.createElement("button"); b.textContent = act.label || act.id || ""; b.onclick = (e) => { e.stopPropagation(); gone(); if (Array.isArray(act.argv)) detach(act.argv.map(sq).join(" ")); }; a.append(b); } tx.append(a); }
+    if (Array.isArray(n.actions) && n.actions.length) { const a = document.createElement("div"); a.className = "acts"; for (const act of n.actions) { const b = document.createElement("button"); b.textContent = act.label || act.id || ""; b.onclick = (e) => { e.stopPropagation(); gone(); if (typeof act.run === "function") act.run(); else if (Array.isArray(act.argv)) detach(act.argv.map(sq).join(" ")); }; a.append(b); } tx.append(a); }
     notes.set(n.id, el); $("notes").prepend(el); (window.noteLog ||= []).push(n);
   }
   window.notes9 = { get dnd() { return dnd; }, log: noteHistory,

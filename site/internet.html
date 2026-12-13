@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>unomarchy: connect your machine to the internet</title>
+<meta name="description" content="The machine in your tab goes online through a small relay you run on your own computer. One command, and nothing passes through unomarchy's servers.">
+<style>
+  @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 800;font-display:swap;src:url(/assets/jetbrains-mono-latin.woff2) format("woff2")}
+  :root { --bg:#1a1b26; --fg:#a9b1d6; --hi:#c0caf5; --accent:#7aa2f7; --green:#9ece6a; --amber:#e0af68; --red:#f7768e; --mute:#8b90b0; --line:#2f3449; --panel:#1f2335; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; }
+  main { max-width: 820px; margin: 0 auto; padding: 40px 20px 80px; }
+  a { color: var(--accent); } h1 { margin: 0 0 6px; font-size: clamp(26px, 5vw, 40px); line-height: 1.1; color: var(--hi); font-weight: 800; letter-spacing: -0.03em; }
+  h2 { margin: 44px 0 10px; font-size: 20px; color: var(--hi); } .dim { color: var(--mute); } .num { color: var(--green); margin-right: 10px; }
+  pre { margin: 0; white-space: pre-wrap; word-break: break-all; font: inherit; color: var(--hi); }
+  .cmd { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 2px solid var(--line); border-radius: 6px; background: var(--panel); padding: 14px 16px; margin: 12px 0; }
+  .cmd .p { color: var(--green); margin-right: 8px; user-select: none; }
+  button { font: inherit; cursor: pointer; border-radius: 6px; border: 2px solid var(--line); background: none; color: var(--hi); padding: 8px 14px; } button:hover { border-color: var(--accent); }
+  button.go { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 800; padding: 12px 22px; font-size: 16px; }
+  ul { padding-left: 20px; margin: 8px 0; } li { margin: 4px 0; }
+  #state { margin-top: 14px; min-height: 1.6em; } .ok { color: var(--green); } .bad { color: var(--red); } .warn { color: var(--amber); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; } td { padding: 6px 14px 6px 0; vertical-align: top; border-top: 1px solid var(--line); } td:first-child { color: var(--hi); white-space: nowrap; }
+  code { color: var(--hi); }
+</style>
+<main>
+<p class="dim" style="margin: 0 0 18px"><a href="/">unomarchy</a> · <a href="/desktop">The desktop</a> · <a href="/options.html">Start options</a></p>
+<h1>Connect your machine to the internet</h1>
+<p class="dim" style="margin: 0">One command on your computer. Your traffic never passes through us.</p>
+
+<h2>Why a command?</h2>
+<p>A web page is not allowed to open network connections of its own, so the Linux machine in your tab needs a helper outside the browser to carry its traffic: a relay.</p>
+<p>We could run that relay on our servers, and at first we did. But then everything your machine does online passes through us, and one relay shared by everybody is an open door for abuse in other people's names. So the relay runs where your traffic belongs: <span style="color: var(--hi)">on your computer, on your network</span>. To the internet your machine looks exactly like your own browser does.</p>
+
+<h2><span class="num">1</span>Start the relay</h2>
+<p>In a terminal on your computer (macOS or Linux):</p>
+<div class="cmd"><pre><span class="p">$</span><span id="cmd">curl -fsSL https://unomarchy.com/relay.sh | sh</span></pre><button id="copy">Copy</button></div>
+<p class="dim">Leave that terminal open. Ctrl+C stops the relay.</p>
+<p>What it does, and you can read every line before running it:</p>
+<ul>
+  <li><a href="/relay.sh">relay.sh</a> (40 lines) finds Node.js on your computer. If there is none, it downloads the official build from nodejs.org into <code>~/.cache/unomarchy-relay</code>. Nothing is installed system-wide and nothing needs sudo.</li>
+  <li>It then downloads and runs <a href="/relay.mjs">relay.mjs</a>, the relay itself. Its source is <a href="https://github.com/yuanhao/unomarchy/blob/main/relay/relay.mjs">relay/relay.mjs</a> on GitHub, about 60 lines, MIT.</li>
+  <li>The relay listens on this computer only (<code>127.0.0.1</code>), answers only the unomarchy page, refuses addresses inside your own network, and keeps no log.</li>
+</ul>
+<p class="dim">On Windows: install <a href="https://nodejs.org">Node.js</a>, download <a href="/relay.mjs">relay.mjs</a> and run <code>node relay.mjs</code>. Already have Node? <code>node relay.mjs</code> is all the script does in the end.</p>
+
+<h2><span class="num">2</span>Connect this browser</h2>
+<p>Your browser will ask whether unomarchy.com may reach programs on this computer. Choose <span style="color: var(--hi)">Allow</span>: that is the page talking to the relay you just started.</p>
+<button class="go" id="connect">Connect</button> <button id="forget" style="display: none; margin-left: 8px">Disconnect</button>
+<div id="state"></div>
+
+<h2>Options</h2>
+<table>
+  <tr><td>--lan</td><td>Also lets the machine reach your own network and this computer, for example a model server you run locally. Off unless you ask: <code>curl -fsSL https://unomarchy.com/relay.sh | sh -s -- --lan</code></td></tr>
+  <tr><td>--port N</td><td>Another port than 7878. Then open the desktop with <code>?relay=ws://127.0.0.1:N/</code>.</td></tr>
+  <tr><td>--verbose</td><td>Prints each connection the machine opens.</td></tr>
+  <tr><td>Remove it</td><td><code>rm -rf ~/.cache/unomarchy-relay</code>, and Disconnect above.</td></tr>
+</table>
+
+<h2>Good to know</h2>
+<ul>
+  <li>The relay sees which hosts your machine connects to, as your router does. Encrypted traffic (https) stays encrypted end to end.</li>
+  <li>Chrome, Edge and Brave work (tested in Chrome). Firefox should; it was not tested. Safari does not let a web page reach a program on the same computer, so there the machine stays offline.</li>
+  <li>The machine works without the internet too: everything already inside it runs. Going online is for installing packages, the browser inside, and updates.</li>
+  <li>Never want the question? Open the desktop with <a href="/desktop?net=0">?net=0</a>.</li>
+</ul>
+</main>
+<script type="module">
+import { track } from "/track.mjs";
+track("$pageview");
+const $ = (id) => document.getElementById(id), ADDR = "ws://127.0.0.1:7878/", KEY = "unomarchy.relay";
+const say = (cls, html) => { $("state").className = cls; $("state").innerHTML = html; };
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText($("cmd").textContent); $("copy").textContent = "Copied"; setTimeout(() => ($("copy").textContent = "Copy"), 1500); } catch {} };
+// The relay greets a new connection with one packet: seeing it is the proof that it runs and that the browser lets this page reach it.
+const knock = () => new Promise((res) => { let s; try { s = new WebSocket(ADDR); } catch { return res(false); } s.binaryType = "arraybuffer"; const t = setTimeout(() => { s.close(); res(false); }, 6000);
+  s.onmessage = () => { clearTimeout(t); s.close(); res(true); }; s.onerror = () => { clearTimeout(t); res(false); }; });
+const allowed = async () => { for (const name of ["loopback-network", "local-network-access"]) { try { return (await navigator.permissions.query({ name })).state; } catch {} } return "unknown"; };
+const show = () => { const on = !!localStorage.getItem(KEY); $("forget").style.display = on ? "" : "none"; $("connect").textContent = on ? "Check again" : "Connect"; };
+$("connect").onclick = async () => {
+  say("dim", "Knocking on the relay…");
+  if (await knock()) { localStorage.setItem(KEY, ADDR); track("relay_connected"); show();
+    return say("ok", 'Connected. Your machine goes online through this computer. If a desktop is open, reload it. <a href="/desktop">Open the desktop</a>'); }
+  const p = await allowed();
+  say("bad", p === "denied" ? "This browser is set to keep unomarchy.com away from programs on this computer. Click the icon left of the address, allow local network access, and try again."
+    : "No answer from the relay. Is the terminal from step 1 still open, and did you choose Allow when the browser asked? In Safari this cannot work.");
+};
+$("forget").onclick = () => { localStorage.removeItem(KEY); show(); say("dim", "Disconnected: the desktop starts offline again. Stop the relay with Ctrl+C in its terminal."); };
+show(); if (localStorage.getItem(KEY)) knock().then((up) => say(up ? "ok" : "warn", up ? "Connected: the relay is running." : "This browser is connected, but the relay is not running now. Start it again with the command in step 1."));
+</script>
+</html>

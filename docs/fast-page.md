@@ -77,8 +77,8 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
   asks for one (twice), sets it, removes Omarchy's grant with `omarchy-sudo-passwordless --disable` and the
   image's own rule, and keeps only the exact root commands the page still runs. It lasts until the page is
   reloaded: the system disk is fresh on every visit.
-- Where it differs from Omarchy: the weather's place comes from the visitor's address (`/geo`), because
-  the machine's own address is the relay's. The clipboard keeps the text copied in this visit, not
+- Where it differs from Omarchy: the weather's place comes from the visitor's address (`/geo`), which
+  also works while the machine is offline. The clipboard keeps the text copied in this visit, not
   images or files. Display scale is the browser's zoom, so the scale buttons only say so. The agents
   panel is the set-up view; signing in runs in a terminal. A Bluetooth icon shows when the browser has
   Web Bluetooth. Programs that draw with GL (Chromium, GTK 4) do so on the page's WebGL2 through unkernel's

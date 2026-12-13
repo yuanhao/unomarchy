@@ -21,7 +21,7 @@
   #link { display: block; word-break: break-all; color: #9ece6a; margin: 0 0 14px; } .go { display: inline-flex; align-items: center; min-height: 52px; padding: 0 26px; background: #7aa2f7; color: #1a1b26; font-weight: 700; text-decoration: none; border-radius: 6px; margin-right: 8px; } .go:hover { background: #c0caf5; }
 </style>
 <h1>Start options</h1>
-<p class="dim">Build a machine and get a link to start it, or read the 20 things you can set in the address. <a href="/">Home</a> · <a href="/desktop">The desktop</a> · <a href="/about.html">What is inside</a></p>
+<p class="dim">Build a machine and get a link to start it, or read the 21 things you can set in the address. <a href="/">Home</a> · <a href="/desktop">The desktop</a> · <a href="/about.html">What is inside</a></p>
 
 <p>Add them after a <code>?</code>, joined with <code>&amp;</code>. They apply to that start of the machine, so change the address and reload. Example, a machine with 4 GB of memory, kept nowhere, with Cmd/Win as SUPER:</p>
 <p><a href="/desktop?mem=4096&amp;keep=0&amp;super=meta"><code>/desktop?mem=4096&amp;keep=0&amp;super=meta</code></a></p>
@@ -34,7 +34,7 @@
 <label>Processors<select id="cpus"><option value="" selected>Automatic (up to 4)</option><option value="1">1</option><option value="2">2</option><option value="4">4</option></select></label>
 <label>Graphics<select id="gpu"><option value="" selected>Your graphics card</option><option value="0">Software only</option><option value="vk">Your card, with Vulkan (experimental)</option></select></label>
 <label>What is kept<select id="keep"><option value="" selected>Kept in this browser</option><option value="0">This visit only</option><option value="wipe">Start over: delete the stored machine</option></select></label>
-<label>Internet<select id="net"><option value="" selected>Online</option><option value="0">Offline</option></select></label>
+<label>Internet<select id="net"><option value="" selected>Through your relay</option><option value="0">Offline</option></select></label>
 <label>SUPER key<select id="super"><option value="" selected>Alt / Option</option><option value="meta">Windows / Command</option></select></label>
 <label>Text size<select id="text"><option value="12">12 (Omarchy's own)</option><option value="14" selected>14</option><option value="16">16</option><option value="18">18</option></select></label>
 <label class="ck"><input type="checkbox" id="app"> Open a terminal at start</label>
@@ -70,7 +70,8 @@
 <h2>The internet</h2>
 <div class="scroll"><table>
 <tr><th>Option</th><th>Default</th><th>What it does</th></tr>
-<tr><td>net=0</td><td>on</td><td>Starts the machine with no internet. No check that you are a person, and nothing passes through the relay.</td></tr>
+<tr><td>net=0</td><td>on</td><td>Starts the machine with no internet and without the note that says how to connect. Otherwise it goes online through a relay on your own computer, once you have connected one (<a href="/internet.html">how</a>).</td></tr>
+<tr><td>relay=1</td><td>off</td><td>Uses the relay on your computer for this visit without connecting it first. <code>relay=ws://127.0.0.1:PORT/</code> names another port.</td></tr>
 <tr><td>updates=1</td><td>off</td><td>Checks for Omarchy updates in the background and shows the update button in the bar. Off because the check slows the machine; Update in the menu works either way.</td></tr>
 </table></div>
 

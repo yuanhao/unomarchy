@@ -4,7 +4,7 @@ const HYPR = "Hyprland does not run here", HW = "No such hardware here", SYSD = 
 const SOON = "Not built here yet";
 export const UNAVAILABLE = {
   "system.suspend": "Nothing to suspend in a tab",
-   "trigger.share": "Needs a local network", "trigger.tests.network-speedtest": "Would measure the relay", "trigger.tests.disk-speedtest": "No real disk here",
+   "trigger.share": "Needs a local network", "trigger.tests.network-speedtest": "Would measure your own connection", "trigger.tests.disk-speedtest": "No real disk here",
  
   "setup.config.hyprland": HYPR, "setup.config.hyprsunset": HYPR, "setup.keyboard.keybindings": HYPR, "setup.input": HYPR, "update.config.hyprland": HYPR, "update.config.hyprsunset": HYPR, "update.process.hyprsunset": HYPR,
   "setup.keyboard.input-methods": SOON, "setup.plugin": "For Omarchy's own shell", "setup.default.dictation": "No microphone here",

@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url)), PORT = process.env.PORT || "8796", IMG = process.env.IMG || "arch.erofs";
-const srv = spawn(process.execPath, [ROOT + "serve.mjs"], { env: { ...process.env, PORT, NO_RELAY: "1" }, stdio: ["ignore", "ignore", "inherit"] });
+const srv = spawn(process.execPath, [ROOT + "serve.mjs"], { env: { ...process.env, PORT}, stdio: ["ignore", "ignore", "inherit"] });
 await new Promise((r) => setTimeout(r, 1200));
 const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 let failed = 0; const check = (name, ok, detail = "") => { if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? "  (" + detail + ")" : ""}`); };

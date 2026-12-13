@@ -7,6 +7,24 @@ a new image.
 
 How releases are made: [`docs/releases.md`](docs/releases.md).
 
+## Unreleased
+
+### New
+
+- **The internet goes through your own computer.** One command starts a small relay there
+  (`curl -fsSL https://unomarchy.com/relay.sh | sh`); the page `/internet.html` says how and why,
+  and a notification in the desktop points to it while the machine is offline. Your machine's
+  traffic leaves from your network and none of it passes through unomarchy.com. There is no
+  allowance and no time limit, and with `--lan` the machine can reach your own network, for example
+  a model server you run locally.
+- `?relay=1` uses the relay for one visit without connecting it first.
+
+### Changed
+
+- **The hosted relay is gone**, and with it the check that you are a person. A machine now starts
+  offline until a relay on your computer is connected. Safari cannot reach one, so there the machine
+  stays offline.
+
 ## v0.1.1 · 2026-12-13
 
 ### New
