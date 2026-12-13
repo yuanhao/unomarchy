@@ -13,8 +13,9 @@ const { IMG = "arch.erofs", PORT = "8797", RUNS = "1", MODE = "cold", SITE = "",
 const base = "http://127.0.0.1:" + PORT;
 if (!["cold","immediate","warm","return","idle"].includes(MODE) || !Number.isInteger(+RUNS) || +RUNS < 1) throw Error("Invalid MODE or RUNS");
 if (SITE && !/^https?:$/.test(new URL(SITE).protocol)) throw Error("SITE must be HTTP(S)");
-for (const path of [IMG, IMG.replace(/\.erofs$/, ".fast.pack"), IMG.replace(/\.erofs$/, ".more.pack")])
+for (const path of [IMG, IMG.replace(/\.erofs$/, ".fast.pack")])
   if (!existsSync(root + path)) throw Error("Missing " + path);
+if (![".fast.more.pack",".more.pack"].some(ext=>existsSync(root+IMG.replace(/\.erofs$/,ext)))) throw Error("Missing browser pack");
 const server = spawn(process.execPath, ["serve.mjs"], { cwd: root, env: { ...process.env, PORT, IMAGE: IMG }, stdio: ["ignore","pipe","inherit"] });
 let browser;
 try {
@@ -73,6 +74,7 @@ async function measure(context,run) {
       await page.keyboard.press("a");
       const result=await title("UNO_KEY_[0-9]+");
       out.keyToTitleMs=Math.round(performance.now()-key);
+      out.keyToTwoFramesMs=Number(result.match(/UNO_KEY_(\d+)/)[1]);
       out.guest=JSON.parse(result.match(/UNO_KEY_\d+ (\{.*\})/)[1]);
     } else {
       await page.waitForFunction(()=>window.tiler.windows().some(w=>/chrom/i.test(w.appId)&&w.title&&!/^(New Tab|Chromium|Untitled)/.test(w.title)),null,{timeout:120000});
@@ -91,5 +93,9 @@ async function measure(context,run) {
   const after=await stats();
   out.transfers=Object.fromEntries(Object.entries(after).filter(([k])=>/\.(erofs|pack)$/.test(k)).map(([k,v])=>[k,{bytes:v.bytes-(before[k]?.bytes||0),requests:v.requests-(before[k]?.requests||0)}]));
   out.marks=await page.evaluate(()=>window.mark);
+  out.guestMemoryKiB=await page.evaluate(async()=>{
+    const mem=await window.sh("cat /proc/meminfo");
+    return Object.fromEntries([...mem.matchAll(/^(MemTotal|MemAvailable|MemFree):\s+(\d+)/gm)].map(([,k,v])=>[k,+v]));
+  });
   return out;
 }

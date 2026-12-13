@@ -1,6 +1,6 @@
 // Run from the repository root with Node 24. No network, server or browser required.
 // Optional: PACK_PREFIX=arch-next node test/sw-stream.test.mjs uses local image bytes.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -60,7 +60,19 @@ for(let i=0;i<16;i++){
 console.log('First 16 reads: range fallbacks',ranges,'pack hits',p.fromPack);
 src.enqueue(fast.subarray(off+16*C));src.close();await p.ready;
 assert.equal(p.state,'stored'); await read(count-1);
-cache.clear();extra=fixture('.more.pack',21);
+cache.clear();
+const fastDelta = prefix && existsSync(prefix+'.fast.more.pack');
+extra=fixture(fastDelta?'.fast.more.pack':'.more.pack',21);
+if (fastDelta) {
+  const bootIds=new Set(Array.from({length:count},(_,i)=>idx(i)));
+  const deltaCount=extra.readUInt32LE(12);
+  assert.equal(extra.length,16+(4+C)*deltaCount);
+  for(let i=0;i<deltaCount;i++){
+    const id=extra.readUInt32LE(16+4*i);
+    assert(!bootIds.has(id),'duplicate boot or browser chunk '+id);
+    bootIds.add(id);
+  }
+}
 const n=extra.readUInt32LE(12);
 const start=performance.now();
 await Promise.all([api.more(name),api.more(name)]);
