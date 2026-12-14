@@ -2,6 +2,8 @@
 
 [Performance roadmap and acceptance criteria](performance-roadmap.md)
 
+[Running selected JavaScript work on the host](host-javascript.md)
+
 [ARM64 browser trials](alternative-browsers.md) · [Live sites and Ladybird Wasm](ladybird-live.md)
 
 [Interaction measurements](interaction-performance.md) · [Engine comparison](engine-comparison.md)

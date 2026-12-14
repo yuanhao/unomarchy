@@ -30,6 +30,10 @@ const server = createServer((req, res) => {
   if (!HOSTS.has(req.headers.host)) { res.writeHead(403).end("this server answers on localhost only"); return; }
   const u = new URL(req.url, "http://x");
   if (agentLab) {
+    if (/^\/host-js\/(index\.html|(?:lab|trial|task|worker)\.mjs)$/.test(u.pathname)) {
+      res.writeHead(200, { ...ISOLATE, "content-security-policy": "connect-src 'self' blob: data:", "content-type": TYPES[extname(u.pathname)], "cache-control": "no-store" });
+      return res.end(readFileSync(join(HERE, "tools", u.pathname.slice(1))));
+    }
     if (u.pathname === "/geo") return res.writeHead(503).end("{}");
     if (armKernel && u.pathname === "/agent-arm.wasm") {
       res.writeHead(200, { ...ISOLATE, "content-type": TYPES[".wasm"], "cache-control": "no-store" });

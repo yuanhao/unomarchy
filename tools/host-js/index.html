@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Host JavaScript · Unomarchy lab</title>
+<style>
+*{box-sizing:border-box}body{margin:8vh auto;width:min(940px,92%);background:#14161f;color:#dee5f9;font:16px/1.6 system-ui}
+small,button,table{font:14px/1.5 ui-monospace,monospace}small{color:#81daca;letter-spacing:1.5px}
+h1{font-size:clamp(28px,5vw,47px);letter-spacing:-.04em;margin:.3em 0}p,th,summary{color:#adb8d4}
+button{cursor:pointer;border:none;background:#80dacc;color:#0d1521;padding:11px 20px;font-weight:bold;border-radius:6px;margin:6px 12px 6px 0}
+button:disabled{opacity:.55}section{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}
+td,th{padding:14px 8px;text-align:right;border-bottom:1px solid #39425b}td:first-child,th:first-child{text-align:left}
+pre{white-space:pre-wrap}summary{cursor:pointer}details{margin-top:24px}strong{color:#81daca}
+</style>
+<small>UNOMARCHY / EXECUTION LAB</small>
+<h1>Where should JavaScript run?</h1>
+<p>Chromium runs in an ARM64 Linux guest inside this tab. Choose typo-tolerant text search or a simple numeric sort. The guest either ranks the rows itself or asks a Web Worker in your browser. Chromium always builds and lays out the 40 results.</p>
+<button id="run">Run comparison</button><label><input id="ws" type="checkbox" checked> Persistent socket</label> <label><input id="fuzzy" type="checkbox" checked> Typo-tolerant search</label>
+<p id="status">Runs locally in a temporary 2 GiB guest. No internet relay needed.</p>
+<section><table><thead><tr><th>Rows</th><th>Guest</th><th>Send all</th><th>Cached</th><th>Preload once</th><th>Ping</th><th>Guest ÷ cached</th></tr></thead><tbody></tbody></table></section>
+<p>Times in milliseconds. Each median covers six queries. Send all transfers the entire dataset every time. Cached sends it once, then sends just the query. A ratio above 1 means caching in the host was faster.</p>
+<details><summary>Raw measurements</summary><pre></pre></details>
+<script type="module" src="./lab.mjs"></script>
+</html>
