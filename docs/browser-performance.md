@@ -333,3 +333,102 @@ Try six for longer sessions on similar hardware. More runs on additional
 hosts with normal caching and warmup are needed before changing policy.
 Next profile Chromium renderer activity and CPU scheduling during the
 slow frames. This sample cannot attribute stalls to JIT or memory access.
+
+## Phase 2 · Linux Chromium and ARM execution tiers
+
+### Reproduce the scroll profile
+
+Use the pinned unkernel e33fa0c distribution. These development routes are
+disabled by default. From the repository root, start a dedicated local server.
+
+```sh
+SCROLL_PROBE=1 IMAGE=arch-next.erofs PORT=19055 node serve.mjs
+```
+
+Open this URL in a foreground Chrome tab. Use a fresh port without a
+service worker. Wait for the text panel to show the final JSON lines.
+
+```text
+http://127.0.0.1:19055/scroll-test?cpus=4&keep=0&sw=0&net=0&warm=0&idle=0&native=0&profile=500000
+```
+
+The development server adds a dedicated sampler worker to the kernel
+worker in memory. The stock web build lacks the time sampler used on
+Node. The added worker uses unkernel's SamplerInit interrupt words and
+shared counters. Requested frequency is 250 Hz per CPU. Actual cadence
+can be much lower under load. A dropped sample means a full ring and
+a missed tick means a previous interrupt was still pending. All samples
+are statistical. Tier counts describe where the emulator noticed a
+pending sample. They cannot directly measure the percentage of ARM
+instructions compiled or predict the speedup from compiling more code.
+
+For timings remove `&profile=500000` and use the same test URL on both
+builds. Restart the server with `JIT_COST=base` to test the built-in
+threshold against the default adaptive policy. The local override applies
+to **every** guest on the diagnostic server. Stop that server to reset.
+It relies on three compile-cost lookups and a worker factory in the pinned
+bundle. Unexpected signatures abort the experiment. No production worker,
+package files, guest image or user profile are rewritten.
+
+The workload waits for a new key after initial layout and before each
+of four passes. Each pass moves by 24 CSS pixels per callback over 120
+intervals. A complete down/up pair moves 2,904 pixels then returns to zero.
+The wall clock includes keyboard dispatch, guest animation and title
+observation. Frame intervals come from guest callbacks. They do not prove
+that a particular frame was displayed. Compare foreground runs with the
+same document height, scale, checksum and endpoints. Discard failed or
+hidden runs from performance summaries and report them separately.
+
+### Findings on the M2
+
+The [time profile](scroll-profile.jsonl) is one instrumented guest with four
+CPUs, 2 GiB of guest RAM and a disposable disk.
+Across four scroll passes, 988 of 1,232 user samples mapped to Chromium's
+executable and 142 to libc. The busiest sites were spread across many
+offsets. The launch phase had 739 of 2,436 user samples in libc, including
+the previously identified strcmp region. A blanket memory-copy shortcut
+would miss most of the sampled scroll work.
+
+The four virtual CPUs recorded 287, 323, 299 and 323 user samples.
+This shows no clear single busy core. It does not measure scheduler waits
+or rule out lock contention. The kernel recorded 144 samples and idle
+recorded 463. Of 1,936 ticks, 103 were missed and zero records dropped.
+That is only about 15 ticks per second per CPU across the measured
+passes despite the higher requested rate. Treat these as coarse leads.
+Of the user samples, 992 landed in decoded execution, 239 in compiled code
+and one at a budget boundary. Compiles had no failures or refusals.
+
+### Earlier compilation experiment
+
+The pinned engine starts at a built-in threshold and may double it
+when generating WebAssembly is expensive. The base experiment prevents
+the doubling. [Unprofiled observations](jit-scroll.csv) used fresh guests
+in adaptive, base, base, adaptive order with four CPUs, arch-next,
+host Chrome on the M2, and the same offline desktop switches. These
+measurements used isolated server copies during development. The
+diagnostic routes above package the same workload for further testing.
+Every pass was foregrounded and returned checksum 59628255, height
+37053 and the expected scroll position. There were no failed launches.
+
+| Mean | Adaptive | Base |
+|---|---:|---:|
+| Desktop ready | 33.43 s | 37.19 s |
+| Chromium request to loaded title | 52.90 s | 54.81 s |
+| Compiled blocks during launch | 1,870 | 3,231 |
+| Compilation during launch, summed over CPUs | 2.85 s | 5.31 s |
+| First scroll pass | 12.30 s | 15.17 s |
+| Total for all four passes, excluding gaps | 39.59 s | 39.00 s |
+| Mean of per-pass p95 frame intervals | 171.7 ms | 172.6 ms |
+
+Two boots per setting give limited precision. Total scrolling improved
+in one pair and regressed in the other. The 1.5% mean difference was
+smaller than the run-to-run variation. Keep adaptive compilation.
+For the next engine experiment, count how often a hot block is recompiled
+after eviction or migration before investing in cross-CPU module reuse.
+Compare exact module bytes and memory/table assumptions before reusing
+any translation. No module cache or guest execution policy changed here.
+
+A separate foreground check of the packaged diagnostic route completed
+all four passes, reached 2904, 0, 2904 and 0, recorded no drops and
+counted 686 decoded samples out of 813 user samples (84%). This was
+an instrumented verification run excluded from the timing comparison.

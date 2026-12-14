@@ -4,7 +4,7 @@ export function summarize(values) {
   return {count: sorted.length, median:pct(.5), p95:pct(.95)};
 }
 // Title changes travel through the real guest window manager. No debugging port needed.
-export const fixture = `<!doctype html><title>UNO_START</title><body><script>
+const layout = `<!doctype html><title>UNO_START</title><body><script>
 const summary = ${summarize};
 const result = {}, start = performance.now();
 let sum=0;
@@ -19,7 +19,8 @@ for(let i=0;i<2000;i++){
 }
 result.height=document.body.offsetHeight;
 result.dom=Math.round(performance.now()-dom);
-const gaps=[];
+`;
+export const fixture = layout + `const gaps=[];
 let prev=0;
 requestAnimationFrame(function tick(t){
   if(prev) gaps.push(t-prev);
@@ -36,4 +37,29 @@ requestAnimationFrame(function tick(t){
   },{once:true});
   document.title="UNO_READY";
 });
+</script>`;
+
+// Gate scrolling on a key so startup and each pass have separate samples.
+export const scrollFixture = layout + `
+let phase=0;
+function arm() {
+  addEventListener("keydown",()=>{
+    ++phase;
+    const gaps=[];
+    let prev=0;
+    requestAnimationFrame(function tick(t){
+      if(prev) gaps.push(t-prev);
+      prev=t;
+      scrollBy(0,phase%2?24:-24);
+      if(gaps.length<120) return requestAnimationFrame(tick);
+      result.frame=summary(gaps);
+      result.y=scrollY;
+      result.dpr=devicePixelRatio;
+      document.title="END"+phase+" "+JSON.stringify(result);
+      arm();
+    });
+  },{once:true});
+}
+arm();
+document.title="LOADED";
 </script>`;
