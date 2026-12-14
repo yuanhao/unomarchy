@@ -1,5 +1,7 @@
 # Linux application performance and ARM64 execution
 
+[Running selected Linux jobs as WebAssembly](bulk-performance.md)
+
 [Runtime responsiveness, desktop redraws and live workloads](runtime-performance.md)
 
 [Resuming Pi and Python from VM snapshots](app-snapshots.md)

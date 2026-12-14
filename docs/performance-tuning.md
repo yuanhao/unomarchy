@@ -1,5 +1,7 @@
 # Unomarchy performance tuning log
 
+[Running selected Linux jobs as WebAssembly](bulk-performance.md)
+
 [Direct Zig emitter build and benchmarks](arm-emitter.md)
 
 [ARM64 translation reuse and generated code measurements](arm-stack.md)

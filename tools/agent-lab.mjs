@@ -32,11 +32,21 @@ picker.multiple = true;
 picker.hidden = true;
 panel.append(status, button, picker);
 document.body.append(panel);
-const ready = setInterval(() => {
+const ready = setInterval(async () => {
   if (!window.readyMs || !window.vm) return;
   clearInterval(ready);
   const variant = document.querySelector?.('meta[name="arm-lab"]')?.content;
   status.textContent = "Offline agent lab · ARM64 Linux" + (variant ? " · " + variant : "");
+  if (document.querySelector?.('meta[name="wasi-gzip"]')) {
+    try {
+      const {installWasiGzip}=await import("./wasi-lab.mjs");
+      const {serveWasiPrograms}=await import("/vendor/unkernel/web.mjs");
+      const res=await fetch("/lab-gzip.wasm");
+      if(!res.ok) throw Error("WASI filter unavailable");
+      await installWasiGzip(window.vm,serveWasiPrograms,new Uint8Array(await res.arrayBuffer()));
+      status.textContent+=" · /tmp/uno-gzip ready";
+    } catch { status.textContent+=" · WASI unavailable, use gzip"; }
+  }
   button.disabled = false;
 }, 250);
 button.onclick = () => picker.click();

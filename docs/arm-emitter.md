@@ -1,5 +1,7 @@
 # Direct ARM64 JIT emitter experiment
 
+[Running selected Linux jobs as WebAssembly](bulk-performance.md)
+
 14 December 2026 · [Earlier translation prototype](arm-stack.md) · [Tuning log](performance-tuning.md)
 
 ## Implementation
