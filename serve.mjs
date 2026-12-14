@@ -24,7 +24,8 @@ const server = createServer((req, res) => {
   if (!HOSTS.has(req.headers.host)) { res.writeHead(403).end("this server answers on localhost only"); return; }
   const u = new URL(req.url, "http://x");
   if (watchId && u.pathname === "/watch-probe") {
-    const script = readFileSync(join(HERE, "tools/watch-probe.mjs"), "utf8").replace("VIDEO_ID_HERE", watchId);
+    const script = readFileSync(join(HERE, "tools/watch-probe.mjs"), "utf8").replace("VIDEO_ID_HERE", watchId)
+      .replace("METRICS_PY_BASE64", readFileSync(join(HERE,"tools/renderer-metrics.py")).toString("base64"));
     const html = readFileSync(join(SITE, "fast.html"), "utf8");
     res.writeHead(200, { ...ISOLATE, "content-type": TYPES[".html"], "cache-control": "no-store" });
     return res.end(html + `<script type="module">${script}</script>`);

@@ -668,3 +668,207 @@ did not verify 30-minute stability. A disappearing window can also
 mean a normal close. The next measurement should distinguish time in
 the renderer main thread from waits for resources at the same consent
 stage before changing the emulator or compositor.
+
+## Guest renderer and sustained playback, 2026-12-14
+
+### Where startup time went
+
+The [startup samples](renderer-startup.csv) cover the first 104 host
+seconds after launch. This was one fresh Linux Chromium profile on an
+M2 Mac with 16 GB, host Chrome at DPR 2, four virtual CPUs, 2048 MiB
+guest memory, 100% render scale, QUIC disabled and the standalone relay.
+No warm start, native browser or guest persistence. Boot took 24.46 s
+before this interval. A Chromium window with YouTube in its title
+appeared at 14.50 s. That says little about usability.
+
+Run `node tools/renderer-summary.mjs docs/renderer-startup.csv`.
+Use the guest monotonic clock for the following table. Rows represent
+differences between observed counter values, excluding the gap across a
+counter reset. A reset can accompany navigation or a process change.
+
+| Guest interval (s) | Renderer tasks (s) | Script (s) | Script share | Compile (s) | Style (s) | Layout (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 11.718–32.422 | 19.31 | 14.99 | 77.6% | 0.17 | 1.17 | 0.43 |
+| 35.795–96.921 | 57.97 | 34.03 | 58.7% | 2.30 | 3.84 | 2.17 |
+| 81.830 s covered | 77.28 | 49.02 | 63.4% | 2.47 | 5.00 | 2.59 |
+
+The attached target accumulated 72.74 s of thread time. The profiler
+first saw DOMContentLoaded at 23.84 s and load at 60.59 s. These are
+event receipt times, potentially delayed until the next pipe read in
+this run, and can span different documents. From 60.593 to 96.921 s
+the node count grew from 3,219 to 16,441 and script time increased by
+18.87 s. The player appeared while the rest of the page was still busy.
+
+Script execution is the largest measured component. Even eliminating
+layout would leave almost all of the recorded work. These are Chromium
+performance counters for a page target, with potential overlap and
+instrumentation overhead. They do not measure other processes, network
+waits or time to interaction directly. Guest V8 compilation is separate
+from the host emulator's JIT counter. This run cannot predict an
+end-to-end multiplier or establish the cause of the earlier crash.
+
+### Playback checks in the first guest
+
+Elapsed times here are measured on the host from browser launch.
+Optional cookies were rejected in a disposable profile.
+
+* The first visible playback error was present by 196 s, with no
+  guest OOM kill. The player showed AV1 and Opus and an empty buffer.
+* Reloading the guest page at about 232 s restored playback after a
+  pre-roll. The error returned by 335 s. The Linux desktop survived.
+* After another reload around 355 s, wait for the page to settle and
+  select 360p instead of Auto. Playback started around 483 s. YouTube
+  reported 640×360 at 30 fps, AV1, Opus and 23 dropped frames out of
+  900. At playhead 47.77 s, 31 of 1,438 frames had dropped, 12.33 s
+  remained buffered and the buffered range ended at 60.001 s. By host
+  550 s the player showed an error and an empty buffer. This rules
+  out lowering quality alone as a reliable fix in this test.
+
+The original crash was not reproduced during these retries. Treat
+window loss, renderer loss, a guest OOM kill and playback failure as
+four separate outcomes. No decoder fault can be inferred from AV1
+being selected. The reported network activity is instantaneous.
+
+### What happened to the next media requests?
+
+Two more disposable Linux guests used the same public watch page,
+standalone relay and machine settings, with request accounting enabled.
+The first guest continued sampling concurrently. The new windows had a
+different viewport, and ad sequences and consent timing varied.
+These are failure reproductions, not paired speed comparisons.
+
+| Trial | Earlier failures | Final observed interval (host s) | Additional completed HTTP 200s | Additional data bytes | Player |
+| --- | --- | --- | ---: | ---: | --- |
+| [QUIC disabled](renderer-media.csv) | 6 HTTP 403 | 135.584–161.126 | 8 | 984 | Error |
+| Same guest, page reloaded | 6 more HTTP 403 | 264.593–280.016 | 6 | 738 | Error |
+| [Default QUIC setting](renderer-stock.csv) | 6 connection resets, no observed HTTP 403 | 172.788–203.533 | 8 | 984 | Error |
+
+All three final intervals averaged **123 data bytes per completed
+request**. In the last trial the new per-response counter also verified
+all eight had at most 256 data bytes each. Earlier transfers included
+megabytes. The default trial opened 126 UDP flows guest-wide. This
+does not identify the transport used by any specific transfer.
+
+The first QUIC-disabled trace showed six 403s before consent was
+dismissed. Later successful transfers filled the buffer through
+60.001 s. At playhead 14.83 s the player reported 45.37 s buffered.
+The error appeared before a full minute played. A reload reproduced it.
+The other trial reproduced the pattern without 403s. A visible player
+error can occur without a Chromium media pipeline error event.
+
+This narrows the symptom to a failure to obtain sustained playable
+data even as requests complete. Tiny responses may be control messages.
+We did not capture their contents, identify a server policy, attribute
+them to a particular audio or video stream, or establish which layer
+caused the error. The counters include pre-roll and other matching
+requests in the attached target. Requests before attachment and in
+other targets can be missed. Do not equate packet refusal, HTTP 403,
+a player error and a renderer crash.
+
+A separate trial on port 19154 using the built-in development relay
+hit ERR_CONNECTION_RESET before loading the page. That server logged
+outbound permission and DNS failures. It was excluded. Live measurements
+used a temporary, query-gated copy of the development probe on the
+existing standalone relay's permitted origin. That copy was removed.
+
+### Run the diagnostics
+
+Use the local probe setup above with the relay configured for that
+origin. Append `&renderer=1&soak=1` for the renderer trial. Add
+`&media=1` for the optional request counters. Remove `&quic=0` for the
+default transport setting. Use `&panel=0` if the metrics cover controls.
+Only the local console then displays the WATCH records. Keep the guest
+visible. Record consent, ads, playhead, resolution, drops and buffered
+range separately from the player's Stats for nerds. Do not equate
+graphics commits with video frames or an advancing renderer counter
+with successful playback. Close the temporary tab when done.
+
+* The local server only injects the probe at /watch-probe when
+  WATCH_VIDEO_ID is configured. The script requires the literal loopback
+  address and keep, warm, idle and native all set to 0. No user script
+  or extension is installed. The probe launches a separate guest
+  Chromium profile and communicates over inherited pipes without
+  opening a debugging port. Production defaults are unchanged.
+* Host samples follow a five-second delay plus shell execution.
+  Health counts successful samples, failed attempts, observations
+  while hidden, the lowest MemAvailable in KiB, the longest observed
+  sample gap in ms and distinct newer guest records. The newer
+  unchangedMs field measures host time since the last update, including
+  time waiting for the first update. Check it alongside errors, lost,
+  targetCrashed and oom. Missing fields are unknown. Check the last
+  timestamp since a stalled sampler cannot report its own final gap.
+* The Python sampler polls Performance.getMetrics every three guest
+  seconds initially, then every 15 after 180 s. Page and Inspector
+  events are drained between polls in the current revision. Media mode
+  enables Network and Media events and counts matching Googlevideo
+  videoplayback requests, response codes, dataLength bytes, completions,
+  selected errors and player error events. The small200 count includes
+  completed HTTP 200s with zero to 256 observed data bytes. This is a
+  diagnostic threshold, not a classification of good or bad playback.
+  It does not retrieve bodies or save URLs, headers or error contents
+  in metrics. Share only aggregate samples. Full console logs and
+  process arguments can identify the selected workload.
+* The host loop runs for three or thirty minutes from launch, stopping
+  early on window loss. The guest profiler remains attached until the
+  browser or VM exits. Always check actual sampled duration.
+
+Offline checks from the repository root with dependencies installed,
+arch-next.erofs available and Node with JSPI support:
+
+```sh
+python3 -B test/renderer_metrics_test.py
+node --test test/watch-probe.test.mjs
+node --experimental-wasm-jspi tools/bench-renderer.mjs
+```
+
+The offline check needs no external website. It exercises a 2,000-row
+fixture in guest headless Chromium and requires a load event, nodes,
+nonzero script and layout counters. A direct file launch intermittently
+completed layout before the profiler attached. The smoke test now opens
+a blank target first and navigates to the fixture after attachment.
+The live watch trial still launches directly to preserve startup behavior.
+
+To repeat the startup analysis, copy the one-line WATCH JSON messages
+from one launch into a local file, one sample per line, in time order.
+Trim at the same consent stage for each comparison. The exporter
+selects numeric fields only. Keep the original logs private.
+
+```sh
+node tools/renderer-summary.mjs --csv <watch.log >startup.csv
+node tools/renderer-summary.mjs startup.csv
+```
+
+### Thirty-minute result and decision
+
+The original run reached 1,801.557 host seconds from launch. Across all
+353 samples there were zero failed polls, zero hidden samples, zero OOM
+kills and no observed window loss, target crash or profiler error.
+There were 142 distinct advancing guest samples. The longest interval
+including startup was 6.578 s. Available memory reached a low of
+898,192 KiB (877 MiB) and finished at 1,181,076 KiB. Chromium still
+responded to a menu click after polling ended. The [checkpoints](renderer-soak.csv)
+retain every thirtieth interval plus the last sample. Most of this run
+was spent on a playback error page after retries. **Uninterrupted
+playback failed.** This is evidence of guest survival under this
+workload only. It cannot exclude a crash during sustained decoding.
+
+Concurrent trial windows reported an earlier session stopping while
+its counters were still advancing. The normal desktop writes a shared
+localStorage marker every two seconds. The local /watch-probe route now
+skips reading and updating that marker. Two normal desktop tabs can
+still interfere with each other's marker. Check live evidence before
+classifying such a notification as a crash.
+
+81 targeted Node tests and two Python event accounting tests passed.
+Two successive offline VM smoke runs passed after correcting the
+attachment race. No production transport, CPU, browser or quality
+default changed. No speedup is claimed for this diagnostic work.
+
+Next, compare the same public workload in a clean native Chromium
+profile on the same connection at the same consent stage, then test
+a controlled multi-minute stream through the guest relay. Measure
+sustained data, buffer range and decoded frames independently. For
+startup, prioritize a repeatable script-heavy fixture and compare
+guest V8 time against emulator dispatch and translation costs before
+changing defaults. A faster compositor alone cannot remove the
+measured script work or supply missing stream data.

@@ -25,7 +25,11 @@ const metaSuper = (q.get("super") || store.get("super", "alt")) === "meta";     
 // word, and from outside that looks like "it keeps restarting". The page writes down how far it got and how long it ran; a visit that
 // did not end by the visitor leaving is reported at the next start (on the start screen, in a note once the desktop is up, and
 // in window.lastStop), so that the place it dies can be read off a phone.
-const trail = (() => { let prev = null; try { prev = JSON.parse(store.get("trail", "null")); } catch {} const began = Date.now(), stop = prev && !prev.left ? { ...prev, n: (prev.n || 0) + 1 } : null; let stage = "page loaded", left = false;
+// A local watch trial can run alongside a real desktop. Never consume
+// or overwrite that desktop's shared last-visit record.
+const trail = (() => {
+  if (location.pathname === "/watch-probe") return { at() {}, stop: null, text: "" };
+  let prev = null; try { prev = JSON.parse(store.get("trail", "null")); } catch {} const began = Date.now(), stop = prev && !prev.left ? { ...prev, n: (prev.n || 0) + 1 } : null; let stage = "page loaded", left = false;
   const put = () => { if (!left) store.set("trail", JSON.stringify({ stage, ran: Math.round((Date.now() - began) / 1000), n: stop ? stop.n : 0, left: false, wins: document.querySelectorAll("#desktop canvas").length, hidden: document.hidden })); };
   put(); setInterval(put, 2000); addEventListener("pagehide", () => { left = true; store.set("trail", JSON.stringify({ left: true })); });
   const text = stop ? `Last visit stopped by itself: ${stop.ran} s in, at "${stop.stage}"${stop.wins ? ", " + stop.wins + " windows open" : ""}${stop.hidden ? ", tab in the background" : ""} (${stop.n} in a row).` : "";
