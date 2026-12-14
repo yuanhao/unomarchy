@@ -3,7 +3,7 @@
 import { createServer } from "node:http";
 import { createReadStream, statSync } from "node:fs";
 import { join, extname, normalize } from "node:path";
-import { createRelay } from "./relay/relay.mjs";   // the relay a visitor runs on their own computer, here at /wisp/ for tests (?relay=/wisp/)
+import { createRelay } from "./relay/relay.mjs";   // the relay a visitor runs on their own computer, shared with both development desktops
 
 const HERE = new URL(".", import.meta.url).pathname, SITE = join(HERE, "site"), UK = join(HERE, "node_modules/unkernel/dist"), WL = join(HERE, "node_modules/wland/dist");
 const PORT = +process.env.PORT || 8790, HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]), ORIGINS = new Set([...HOSTS].map((h) => `http://${h}`));
@@ -24,7 +24,7 @@ const server = createServer((req, res) => {
   if (probe && probe.serveProbe(u.pathname, res, ISOLATE)) return;
   // Where the visitor is, for the weather. The public Worker reads it off the request; here Omarchy's own lookup is asked.
   if (u.pathname === "/geo") { fetch("https://geo.omarchy.org/", { signal: AbortSignal.timeout(6000) }).then((r) => r.text()).then((t) => { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", ...ISOLATE }); res.end(t); }, () => { res.writeHead(502, ISOLATE).end("{}"); }); return; }
-  if (u.pathname === "/config.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE }); return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(process.env.IMAGE || "arch.erofs")};`); }
+  if (u.pathname === "/config.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE }); return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(process.env.IMAGE || "arch.erofs")};window.UNOMARCHY_LOCAL_RELAY="/wisp/";`); }
   if (u.pathname === "/stats" && u.searchParams.has("order")) { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(order)); }
   if (u.pathname === "/stats") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(sent)); }
   let p; try { p = normalize(decodeURIComponent(u.pathname)); } catch { res.writeHead(400).end("bad path"); return; }
@@ -44,7 +44,7 @@ const server = createServer((req, res) => {
 // relay/relay.mjs themselves; this is the same code, answering this server's own pages only.
 const relay = createRelay({ origins: [...ORIGINS] });
 server.on("upgrade", (req, socket, head) => {
-  if (!req.url.startsWith("/wisp/") || !HOSTS.has(req.headers.host)) { socket.end("HTTP/1.1 403 Forbidden\r\n\r\n"); return; }
+  if (!req.url.startsWith("/wisp/") || !HOSTS.has(req.headers.host) || req.headers.origin !== `http://${req.headers.host}`) { socket.end("HTTP/1.1 403 Forbidden\r\n\r\n"); return; }
   relay.upgrade(req, socket, head);
 });
 server.listen(PORT, "127.0.0.1", () => console.log(`unomarchy on http://localhost:${PORT}`));

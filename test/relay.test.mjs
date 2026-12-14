@@ -21,13 +21,13 @@ test("another website, or no Origin at all, is refused", async () => {
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-function setupPage(origin, search, saved) {
+function setupPage(origin, search, saved, builtIn = false) {
   const elements = {cmd:{textContent:"sh"}}, sockets = [];
   const document = { getElementById(id) { return elements[id] ??= {style:{},textContent:id==="cmd" ? "sh" : ""}; } };
   const page = readFileSync(new URL("../site/internet.html",import.meta.url),"utf8");
   const script = page.split('<script type="module">')[1].split("</script>")[0].replace(/^import .*$/m,"");
   runInNewContext(script, {
-    document, location:{origin,search}, URLSearchParams, track(){}, setTimeout, clearTimeout,
+    document, window:builtIn ? {UNOMARCHY_LOCAL_RELAY:"/wisp/"} : {}, location:{origin,search,host:new URL(origin).host}, URLSearchParams, track(){}, setTimeout, clearTimeout,
     localStorage:{ getItem:()=>saved, setItem:(key,value)=>{saved=value;} },
     WebSocket:class {
       constructor(url) { sockets.push(url); queueMicrotask(()=>this.onmessage()); }
@@ -62,5 +62,32 @@ test("setup rejects remote addresses and invalid ports",()=>{
     const p=setupPage(SITE,"?relay="+encodeURIComponent(addr));
     assert.equal(p.elements.connect.disabled,true);
     assert.deepEqual(p.sockets,[]);
+  }
+});
+
+test("local setup checks the integrated relay without modifying saved settings", async () => {
+  const saved="ws://127.0.0.1:19081/";
+  const p=setupPage("http://127.0.0.1:19080","",saved,true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(p.sockets,["ws://127.0.0.1:19080/wisp/"]);
+  assert.equal(p.elements.manual.hidden,true);
+  assert.equal(p.elements.state.className,"ok");
+  assert.equal(p.saved(),saved);
+});
+
+test("desktop relay precedence preserves offline and explicit overrides", () => {
+  for (const file of ["app.mjs","fast.mjs"]) {
+    const src=readFileSync(new URL("../site/"+file,import.meta.url),"utf8");
+    const selection=src.match(/  const relayOf = .*\n  const relay = .*/)[0];
+    const saved="ws://localhost:9000/";
+    const resolve=(args,local=true)=>runInNewContext(selection+"\nrelay",{
+      q:new URLSearchParams(args),window:local ? {UNOMARCHY_LOCAL_RELAY:"/wisp/"} : {},
+      localStorage:{getItem:()=>saved},store:{get:()=>saved}
+    });
+    assert.equal(resolve(""),"/wisp/");
+    assert.equal(resolve("relay=1"),"ws://127.0.0.1:7878/");
+    assert.equal(resolve("relay=ws://localhost:9001/"),"ws://localhost:9001/");
+    assert.equal(resolve("net=0&relay=1"),null);
+    assert.equal(resolve("",false),saved);
   }
 });

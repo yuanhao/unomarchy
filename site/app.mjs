@@ -49,12 +49,10 @@ function unsupported() {
 async function main() {
   const why = unsupported(); if (why) return fail("This browser cannot run it", why);
 
-  // The internet: through a relay the visitor runs on their own computer (/internet.html says how and why), so the machine's
-  // traffic leaves from their network and none of it passes through this site. It is used only once they have connected it
-  // there, because the browser asks before a page may reach a program on the same computer. ?relay= names one for this visit:
-  // 1 (the usual address), a path on this site (local development) or a ws:// address on this computer. ?net=0: never.
+  // serve.mjs supplies its own same-origin relay. Public pages use the visitor's saved choice.
+  // An explicit relay overrides both. net=0 always wins.
   const relayOf = (v) => (!v ? null : v === "1" ? "ws://127.0.0.1:7878/" : /^\/[\w./-]*$/.test(v) || /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/$/.test(v) ? v : null);
-  const relay = q.get("net") === "0" ? null : relayOf(q.get("relay")) || relayOf((() => { try { return localStorage.getItem("unomarchy.relay") || ""; } catch { return ""; } })());
+  const relay = q.get("net") === "0" ? null : relayOf(q.get("relay")) || window.UNOMARCHY_LOCAL_RELAY || relayOf((() => { try { return localStorage.getItem("unomarchy.relay") || ""; } catch { return ""; } })());
   const W = even(innerWidth) * SCALE, H = even(innerHeight) * SCALE; cv.width = W; cv.height = H;
   const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "arch.erofs");
 
@@ -112,7 +110,7 @@ async function main() {
   window.readyMs = Math.round(performance.now() - t0);
   document.body.classList.add("ready"); cv.focus();
   navigator.serviceWorker?.controller?.postMessage({ type: "more", image });   // the browser's part of the system, in the background
-  $("info").textContent = `Ready in ${(window.readyMs / 1000).toFixed(1)} s · ${vm.stats().cpus} processors · ${relay ? "internet on" : "no internet"} · ${keep ? "kept between visits" : "fresh each visit"}`;
+  $("info").textContent = `Ready in ${(window.readyMs / 1000).toFixed(1)} s · ${vm.stats().cpus} processors · ${relay ? "relay configured" : "no internet"} · ${keep ? "kept between visits" : "fresh each visit"}`;
 
   // ---- keyboard ----
   // SUPER: by default Option/Alt, with Cmd/Win as ALT (the two swap), because the browser and the system

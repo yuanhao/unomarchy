@@ -24,61 +24,40 @@
 <main>
 <p class="dim" style="margin: 0 0 18px"><a href="/">unomarchy</a> · <a href="/desktop">The desktop</a> · <a href="/options.html">Start options</a></p>
 <h1>Connect your machine to the internet</h1>
-<p class="dim" style="margin: 0">One command on your computer. Your traffic never passes through us.</p>
-
-<h2>Why a command?</h2>
-<p>A web page is not allowed to open network connections of its own, so the Linux machine in your tab needs a helper outside the browser to carry its traffic: a relay.</p>
-<p>We could run that relay on our servers, and at first we did. But then everything your machine does online passes through us, and one relay shared by everybody is an open door for abuse in other people's names. So the relay runs where your traffic belongs: <span style="color: var(--hi)">on your computer, on your network</span>. To the internet your machine looks exactly like your own browser does.</p>
-
+<div id="manual">
+<p>The relay runs on your computer. Your traffic goes through your own network.</p>
 <h2><span class="num">1</span>Start the relay</h2>
 <p>In a terminal on your computer (macOS or Linux):</p>
 <div class="cmd"><pre><span class="p">$</span><span id="cmd">curl -fsSL https://unomarchy.com/relay.sh | sh</span></pre><button id="copy">Copy</button></div>
 <p class="dim">Leave that terminal open. Ctrl+C stops the relay.</p>
-<p>What it does, and you can read every line before running it:</p>
-<ul>
-  <li><a href="/relay.sh">relay.sh</a> (40 lines) finds Node.js on your computer. If there is none, it downloads the official build from nodejs.org into <code>~/.cache/unomarchy-relay</code>. Nothing is installed system-wide and nothing needs sudo.</li>
-  <li>It then downloads and runs <a href="/relay.mjs">relay.mjs</a>, the relay itself. Its source is <a href="https://github.com/yuanhao/unomarchy/blob/main/relay/relay.mjs">relay/relay.mjs</a> on GitHub, about 60 lines, MIT.</li>
-  <li>The relay listens on this computer only (<code>127.0.0.1</code>), answers only the unomarchy page, refuses addresses inside your own network, and keeps no log.</li>
-</ul>
-<p class="dim">On Windows: install <a href="https://nodejs.org">Node.js</a>, download <a href="/relay.mjs">relay.mjs</a> and run <code>node relay.mjs</code>. Already have Node? <code>node relay.mjs</code> is all the script does in the end.</p>
-
+<p class="dim">The <a href="/relay.sh">script</a> downloads the <a href="/relay.mjs">relay</a> and Node.js if needed. On Windows, install Node.js and run <code>node relay.mjs</code>.</p>
 <h2><span class="num">2</span>Connect this browser</h2>
-<p>Your browser may ask whether this page can reach programs on this computer. Choose <span style="color: var(--hi)">Allow</span>: that is the page talking to the relay you just started.</p>
+<p>If prompted, allow local network access.</p>
+</div>
 <p id="endpoint" class="dim"></p>
 <button class="go" id="connect">Connect</button> <button id="forget" style="display: none; margin-left: 8px">Disconnect</button>
 <div id="state"></div>
 
-<h2>Options</h2>
-<table>
-  <tr><td>--lan</td><td>Also lets the machine reach your own network and this computer, for example a model server you run locally. Off unless you ask: <code>curl -fsSL https://unomarchy.com/relay.sh | sh -s -- --lan</code></td></tr>
-  <tr><td>--port N</td><td>Another port than 7878. Then open the desktop with <code>?relay=ws://127.0.0.1:N/</code>.</td></tr>
-  <tr><td>--verbose</td><td>Prints each connection the machine opens.</td></tr>
-  <tr><td>Remove it</td><td><code>rm -rf ~/.cache/unomarchy-relay</code>, and Disconnect above.</td></tr>
-</table>
-
-<h2>Good to know</h2>
-<ul>
-  <li>The relay sees which hosts your machine connects to, as your router does. Encrypted traffic (https) stays encrypted end to end.</li>
-  <li>Chrome, Edge and Brave work (tested in Chrome). Firefox should; it was not tested. Safari does not let a web page reach a program on the same computer, so there the machine stays offline.</li>
-  <li>The machine works without the internet too: everything already inside it runs. Going online is for installing packages, the browser inside, and updates.</li>
-  <li>Never want the question? Open the desktop with <a href="/desktop?net=0">?net=0</a>.</li>
-</ul>
+<p>Safari users can try Chrome or Edge. You can also <a href="/desktop?net=0">work offline</a>.</p>
 </main>
+<script src="/config.js"></script>
 <script type="module">
 import { track } from "/track.mjs";
 track("$pageview");
 const $ = (id) => document.getElementById(id), KEY = "unomarchy.relay";
 const requested = new URLSearchParams(location.search).get("relay");
-const endpoint = requested || localStorage.getItem(KEY) || "1";
+const builtIn = !requested && window.UNOMARCHY_LOCAL_RELAY === "/wisp/";
+const endpoint = builtIn ? "ws://" + location.host + "/wisp/" : requested || localStorage.getItem(KEY) || "1";
 const ADDR = endpoint === "1" ? "ws://127.0.0.1:7878/" : endpoint;
 const match = /^ws:\/\/(127\.0\.0\.1|localhost)(?::([0-9]{1,5}))?\/$/.exec(ADDR);
 const port = Number(match?.[2] ?? 80);
-const valid = !!match && port > 0 && port <= 65535;
+const valid = builtIn || (!!match && port > 0 && port <= 65535);
+$("manual").hidden = builtIn;
 const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin);
-if (valid && (local || port !== 7878)) {
+if (!builtIn && valid && (local || port !== 7878)) {
   $("cmd").textContent += " -s -- --port " + port + (local ? " --origin " + location.origin : "");
 }
-$("endpoint").textContent = valid ? "Checking " + ADDR + " from " + location.origin : "Invalid local relay address. Use ws://127.0.0.1:PORT/ or ws://localhost:PORT/.";
+$("endpoint").textContent = builtIn ? "This desktop includes a relay." : valid ? "Relay " + ADDR : "Invalid local relay address. Use ws://127.0.0.1:PORT/ or ws://localhost:PORT/.";
 $("connect").disabled = !valid;
 const say = (cls, html) => { $("state").className = cls; $("state").innerHTML = html; };
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText($("cmd").textContent); $("copy").textContent = "Copied"; setTimeout(() => ($("copy").textContent = "Copy"), 1500); } catch {} };
@@ -86,16 +65,21 @@ $("copy").onclick = async () => { try { await navigator.clipboard.writeText($("c
 const knock = () => new Promise((res) => { let s; try { s = new WebSocket(ADDR); } catch { return res(false); } s.binaryType = "arraybuffer"; const t = setTimeout(() => { s.close(); res(false); }, 6000);
   s.onmessage = () => { clearTimeout(t); s.close(); res(true); }; s.onerror = () => { clearTimeout(t); res(false); }; });
 const allowed = async () => { for (const name of ["loopback-network", "local-network-access"]) { try { return (await navigator.permissions.query({ name })).state; } catch {} } return "unknown"; };
-const show = () => { const on = !!localStorage.getItem(KEY); $("forget").style.display = on ? "" : "none"; $("connect").textContent = on && localStorage.getItem(KEY) === ADDR ? "Check again" : "Connect"; };
+const show = () => { const on = !builtIn && !!localStorage.getItem(KEY); $("forget").style.display = on ? "" : "none"; $("connect").textContent = builtIn || (on && localStorage.getItem(KEY) === ADDR) ? "Check again" : "Connect"; };
 $("connect").onclick = async () => {
   say("dim", "Knocking on the relay…");
-  if (await knock()) { localStorage.setItem(KEY, ADDR); track("relay_connected"); show();
-    return say("ok", 'The relay answered. Reload an offline desktop to use it. Save any work first. <a href="/desktop">Open the desktop</a>'); }
+  if (await knock()) {
+    if (builtIn) return say("ok", "The local relay answered. This checks the connection to the relay only.");
+    localStorage.setItem(KEY, ADDR); track("relay_connected"); show();
+    const target = window.UNOMARCHY_LOCAL_RELAY ? "/desktop?relay=" + encodeURIComponent(ADDR) : "/desktop";
+    return say("ok", `The relay answered. Internet access is untested. <a href="${target}">Open the desktop</a>`); }
+  if (builtIn) return say("bad", "The local relay did not answer. Check the development server.");
   const p = await allowed();
   say("bad", p === "denied" ? "This browser is set to keep this page away from programs on this computer. Click the icon left of the address, allow local network access, and try again."
     : "No answer from the relay. Check that the port and the Answering list in the terminal match the address and page above. If prompted, allow local network access.");
 };
-$("forget").onclick = () => { localStorage.removeItem(KEY); show(); say("dim", "Disconnected: the desktop starts offline again. Stop the relay with Ctrl+C in its terminal."); };
-show(); if (valid && localStorage.getItem(KEY) === ADDR) knock().then((up) => say(up ? "ok" : "warn", up ? "Connected: the relay is running." : "This browser is connected, but the relay is not running now. Start it again with the command in step 1."));
+$("forget").onclick = () => { localStorage.removeItem(KEY); show(); say("dim", "Saved relay removed. Stop a standalone relay with Ctrl+C."); };
+show(); if (builtIn) $("connect").onclick();
+else if (valid && localStorage.getItem(KEY) === ADDR) knock().then((up) => say(up ? "ok" : "warn", up ? "Connected: the relay is running." : "This browser is connected, but the relay is not running now. Start it again with the command in step 1."));
 </script>
 </html>

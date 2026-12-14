@@ -184,12 +184,10 @@ async function main() {
   if (typeof WebAssembly !== "object") return fail("This browser cannot run it", "It has no WebAssembly.");
   if (typeof SharedArrayBuffer !== "function" || !self.crossOriginIsolated) return fail("This browser cannot run it", inApp ? "This is an app's built-in browser, which lacks what the machine needs. Open this address in Chrome, Safari or Firefox itself." : "It lacks shared memory between threads (cross-origin isolation). A current Chrome, Edge, Firefox or Safari has it; a browser built into another app often does not.");
   if (typeof WebAssembly.Suspending !== "function") return fail("This browser cannot run it", phone ? "It lacks a WebAssembly feature the machine needs (JSPI). On an iPhone or iPad every browser uses Safari's engine, and that has it from iOS 27." : "It lacks a WebAssembly feature the machine needs (JSPI). A current Chrome, Edge or Firefox has it; please update the browser.");
-  // The internet: through a relay the visitor runs on their own computer (/internet.html says how and why), so the machine's
-  // traffic leaves from their network and none of it passes through this site. It is used only once they have connected it
-  // there, because the browser asks before a page may reach a program on the same computer. ?relay= names one for this visit:
-  // 1 (the usual address), a path on this site (local development) or a ws:// address on this computer. ?net=0: never.
+  // serve.mjs supplies its own same-origin relay. Public pages use the visitor's saved choice.
+  // An explicit relay overrides both. net=0 always wins.
   const relayOf = (v) => (!v ? null : v === "1" ? "ws://127.0.0.1:7878/" : /^\/[\w./-]*$/.test(v) || /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/$/.test(v) ? v : null);
-  const relay = q.get("net") === "0" ? null : relayOf(q.get("relay")) || relayOf(store.get("relay", ""));
+  const relay = q.get("net") === "0" ? null : relayOf(q.get("relay")) || window.UNOMARCHY_LOCAL_RELAY || relayOf(store.get("relay", ""));
   const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "arch.erofs");
 
   // ---- what the machine asks of the page: Omarchy's shell (omarchy-shell) and Hyprland (hyprctl) ----
@@ -416,12 +414,12 @@ sync; echo carried`;
   if (kept && !window.chrome) { const look = async () => { const mb = await room(); if (window.diskFull || roomWarned || mb > 500) return; roomWarned = true; (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "disk-room", summary: "Little browser storage left", body: `About ${Math.max(0, mb)} MB remain for this machine. When it runs out, changes stop being saved. Free disk space on your computer.`, urgency: 1, timeout: 15000 }); }; setTimeout(look, 15000); setInterval(look, 60000); }
   // The internet, said once the desktop has settled: how to go online when the machine is offline, and whether the relay answers.
   { const how = { label: "How to connect", run: () => window.open(relay?.startsWith("ws://") ? "/internet.html?relay=" + encodeURIComponent(relay) : "/internet.html", "_blank") };
-    const say = (summary, body, actions = [how]) => (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "net", summary, body, actions, timeout: summary === "Online" ? 5000 : 20000 });
+    const say = (summary, body, actions = [how]) => (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "net", summary, body, actions, timeout: summary === "Relay connected" ? 5000 : 20000 });
     if (!relay && q.get("net") !== "0" && store.get("netquiet", "0") !== "1") setTimeout(() => say("This machine is offline", "It goes online through a small relay you run on your own computer.", [how, { label: "Don't remind me", run: () => store.set("netquiet", "1") }]), 9000);
     // The bar's network icon is Omarchy's (panels/network/Model.js, connectionIcon): wired when the relay answers, wired with
     // a mark when it is set but not running, and "no connection" without one.
     window.netGlyph = () => (!relay ? "\u{f092e}" : up ? "\u{f0200}" : up === false ? "\u{f0202}" : "\u{f092e}");
-    let up = null; window.onRelay = (now) => { if (now === up) return; up = now; try { barButtons["omarchy.network"].textContent = window.netGlyph(); } catch {} setTimeout(() => say(now ? "Online" : "The relay is not running", now ? "Through the relay on your computer." : "Start it on your computer and the machine goes online by itself."), document.body.classList.contains("ready") ? 0 : 9000); };
+    let up = null; window.onRelay = (now) => { if (now === up) return; up = now; try { barButtons["omarchy.network"].textContent = window.netGlyph(); } catch {} setTimeout(() => say(now ? "Relay connected" : "The relay is not running", now ? "Your browser reached the relay on your computer." : "Start it on your computer and the machine goes online by itself."), document.body.classList.contains("ready") ? 0 : 9000); };
     addEventListener("storage", (e) => { if (e.key === "unomarchy.relay" && e.newValue && !relay) say("The relay is connected", "Reload this page to go online.", [{ label: "Reload", run: () => { window.leaving = true; location.reload(); } }]); }); }
   window.kept = () => ({ kept, why: keptWhy }); if (keptWhy) setTimeout(() => toast(keptWhy, 8000), 6000);
   // out(cmd): a command's standard output. sh(cmd): output and errors together, for tests.

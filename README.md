@@ -141,7 +141,7 @@ Needs Node 22+, Docker (to build the image) and a Chromium-based browser, Firefo
     node tools/make-pack.mjs                                # arch.pack, from a recorded start
     node serve.mjs                                          # http://localhost:8790
 
-`serve.mjs` answers on localhost only and serves only the page's files. `node tools/bench.mjs` measures
+`serve.mjs` serves the desktop and its [local development relay](docs/local-relay.md) on loopback. Use `?net=0` for an offline guest. `node tools/bench.mjs` measures
 how it responds (key to pixel, opens, frames).
 
 A lighter Debian image is kept as an alternative: `node tools/fetch-base.mjs`, the same `docker run` with
