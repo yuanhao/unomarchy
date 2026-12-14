@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext, Script } from "node:vm";
 import { phaseDelta } from "../tools/scroll-profile.mjs";
 import { withWebSampler, withBaseThreshold } from "../tools/web-sampler.mjs";
-import { scrollFixture } from "../tools/browser-workload.mjs";
+import { scrollFixture, transitionFixture } from "../tools/browser-workload.mjs";
 
 test("profile snapshots remove startup work and combine repeated file names", () => {
   function snap(n) {
@@ -156,4 +156,28 @@ test("worker timing probe exports counts, records delayed ticks and stops cleanl
   request("stop",false);
   assert.equal(tick,null);
   assert.equal(messages.length,3);
+});
+
+test("live scale fixture reports the reading position on each density change", () => {
+  let change, frame;
+  const document={body:{append(){},offsetHeight:37053},createElement:()=>({}),
+    elementFromPoint:()=>({textContent:"Frame benchmark 158"})};
+  const page={document,performance:{now:()=>1},devicePixelRatio:2.375,
+    scrollTo:(x,y)=>{page.scrollY=y;},requestAnimationFrame:fn=>{frame=fn;},
+    matchMedia:query=>({addEventListener(event,fn,opts){
+      assert.equal(query,"(resolution: "+page.devicePixelRatio+"dppx)");
+      assert.equal(event,"change");
+      assert.equal(opts.once,true);
+      change=fn;
+    }})};
+  runInNewContext(transitionFixture.split("<script>")[1].split("</script>")[0],page);
+  for (const [i,dpr] of [2.375,1.6625,2.375].entries()) {
+    page.devicePixelRatio=dpr;
+    if (i) change();
+    frame();
+    frame();
+    assert.equal(document.title,"SCALE"+i+" "+JSON.stringify({
+      dpr,y:2904,height:37053,row:"Frame benchmark 158",sum:59628255
+    }));
+  }
 });

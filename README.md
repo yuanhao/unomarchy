@@ -44,7 +44,7 @@ That is a first visit, from click to desktop. After that the machine is already 
 | Memory used at rest | 85 MB |
 
 One run each on an M2 with a fast connection; [`docs/measurements.md`](docs/measurements.md) has the
-dates and the method for every number here. The [performance tuning log](docs/performance-tuning.md)
+dates and the method for every number here. See [browser options](docs/browser-options.md) for settings to try. The [performance tuning log](docs/performance-tuning.md)
 records Chromium experiments, profiling steps and rollout decisions.
 
 ## It is not a demo. It is the machine.

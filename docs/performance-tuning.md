@@ -303,3 +303,57 @@ Verified all three reduced-scale choices produce matching desktop links.
 Selecting Full resolution removes the override. Only 70% and full
 resolution were timed in this comparison. Test other devices and apps
 before considering a different default.
+
+## CPU count and render scale together
+
+Keep Automatic and Full resolution as defaults. On this 1107 × 1052
+Chrome viewport at host DPR 2, four CPUs at full resolution completed
+four scroll passes fastest in both rounds. The earlier larger viewport
+favored reduced resolution. Two runs per configuration on one machine
+cannot predict the crossover or isolate the effect of host load.
+
+| CPUs | Scale | First round (s) | Reverse round (s) |
+|---|---|---:|---:|
+| 4 | 100% | 9.042 | 9.081 |
+| 4 | 70% | 19.249 | 16.008 |
+| 6 | 100% | 16.956 | 17.893 |
+| 6 | 70% | 15.104 | 16.988 |
+
+[Raw timings](combined-settings.csv) include slow starts. Run 7 took
+38.2 s to reach the desktop and another 40.7 s from Chromium launch to
+the loaded signal. Scroll totals exclude startup and inter-pass pauses.
+All eight runs reported foreground status at each sample. Each pass
+verified 120 intervals, checksum 59628255 and a final position within
+one CSS pixel of 2904 or zero. A 1107 × 1108 pilot was excluded.
+
+Run with the local image and dependencies available.
+
+```sh
+SCROLL_PROBE=1 PORT=19069 IMAGE=arch-next.erofs node serve.mjs
+```
+
+Open `http://127.0.0.1:19069/scroll-test?keep=0&sw=0&net=0&warm=0&idle=0&native=0&cpus=4&render=100`.
+Change cpus and render in table order, then reverse order. Keep the tab
+visible and window size fixed. Use [the options guide](browser-options.md)
+for everyday testing.
+
+### Can we restore sharp text after scrolling?
+
+Replace `&render=100` with `&transitions=1` on a high-DPI host. The
+local probe parks Chromium at scrollY 2904 and changes Wayland output
+scale twice in each direction, waiting 900 ms between samples. Times
+include two guest animation callbacks, title delivery and host polling
+every 40 ms. They measure acknowledgment, not physical display latency.
+
+| Requested scale | Guest DPR | Height (CSS px) | Row at (32, 32) | Acknowledgment (ms) |
+|---|---:|---:|---:|---:|
+| Initial 2× | 2.375 | 37053 | 158 | — |
+| 1.4× | 1.6625 | 37293 | 157 | 1444 |
+| 2× | 2.375 | 37053 | 158 | 1192 |
+| 1.4× | 1.6625 | 37293 | 157 | 1155 |
+| 2× | 2.375 | 37053 | 158 | 2555 |
+
+Even with scrollY stable within 0.07 px, the visible row changed both
+times. Keep live switching confined to the probe. For a future experiment,
+test compositor-side reuse of unchanged pixels while keeping guest density
+fixed. Check input latency and stale frames before enabling it.

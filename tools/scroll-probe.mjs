@@ -1,6 +1,6 @@
 import { timingSummary } from "./scroll-timing.mjs";
 import { moduleCensus } from "./jit-reuse.mjs";
-import { scrollFixture } from "./browser-workload.mjs";
+import { scrollFixture, transitionFixture } from "./browser-workload.mjs";
 import { phaseDelta } from "./scroll-profile.mjs";
 
 const params = new URLSearchParams(location.search);
@@ -51,8 +51,8 @@ function record(stage, data = {}) {
   results.push({stage,hidden,t:now(),...data});
 }
 const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
-async function wait(read) {
-  const end = now() + 180000;
+async function wait(read,timeout=180000) {
+  const end = now() + timeout;
   while (now() < end && !window.bootErr) {
     const value = read();
     if (value) return value;
@@ -77,34 +77,53 @@ async function snapshot(monitor=false) {
   return { ...(dispatch ? await counts(window.vm.stats().cpus,monitor) : {}), profile, jit:{...window.vm.stats().jit}, gpu:{...window.gpuStat} };
 }
 const win = () => window.tiler?.windows().find(w => /chrom/i.test(w.appId));
+const transitions=params.get("transitions")==="1";
+async function probeTransitions() {
+  const full=devicePixelRatio;
+  if (full<=1 || params.has("render")) throw Error("Start at full resolution on a high-DPI host");
+  try {
+    for(let i=0;i<=4;i++) {
+      if (i) await sleep(900);
+      const start=now(), scale=i%2 ? Math.max(1,Math.round(full*84)/120) : full;
+      if (i) window.wl.output.setScale(scale);
+      const match=await wait(()=>win()?.title.match(new RegExp("SCALE"+i+" (\\{.*\\})")),i?15000:180000);
+      const guest=JSON.parse(match[1]);
+      if (guest.sum!==59628255) throw Error("Incorrect page checksum");
+      record("scale"+i,{scale,ms:now()-start,guest});
+    }
+  } finally { window.wl.output.setScale(null); }
+}
 try {
   record("boot",{cost:__JIT_COST__,width:innerWidth,height:innerHeight,dpr:devicePixelRatio});
   await wait(() => window.readyMs);
-  await window.sh("printf %s " + btoa(scrollFixture) + " | base64 -d > /tmp/uno-bench.html");
+  await window.sh("printf %s " + btoa(transitions ? transitionFixture : scrollFixture) + " | base64 -d > /tmp/uno-bench.html");
   const booted = await snapshot();
   record("launch", {ready:window.readyMs,cpus:window.vm.stats().cpus,hz:booted.profile?.hz,trace:booted.trace});
   window.detach("chromium file:///tmp/uno-bench.html");
-  await wait(() => win()?.title.includes("LOADED"));
-  record("loaded",phaseDelta(booted,await snapshot()));
-  for (let i=1; i<=4; i++) {
-    await sleep(900);
-    const before = await snapshot(true);
-    if (!win()?.focused) throw Error("Lost focus");
-    if (dispatch) window.scrollImages=[];
-    const start = now(), wall = performance.timeOrigin + performance.now();
-    for (const type of ["keydown","keyup"])
-      document.activeElement.dispatchEvent(new KeyboardEvent(type,{bubbles:true,cancelable:true,key:"a",code:"KeyA"}));
-    const match = await wait(() => win()?.title.match(new RegExp("END"+i+" (\\{.*\\})")));
-    const ms = now()-start, guest = JSON.parse(match[1]);
-    if (!Number.isFinite(guest.y) || guest.sum !== 59628255 || guest.frame.count !== 120 || Math.abs(guest.y - (i%2 ? 2904 : 0)) > 1)
-      throw Error("Unexpected scroll result "+ JSON.stringify(guest));
-    const end = performance.timeOrigin + performance.now(), images=window.scrollImages;
-    delete window.scrollImages;
-    const after=await snapshot();
-    if (dispatch) {
-      guest.timing=timingSummary(wall,end,images,after.workerGaps);
+  if (transitions) await probeTransitions();
+  else {
+    await wait(() => win()?.title.includes("LOADED"));
+    record("loaded",phaseDelta(booted,await snapshot()));
+    for (let i=1; i<=4; i++) {
+      await sleep(900);
+      const before = await snapshot(true);
+      if (!win()?.focused) throw Error("Lost focus");
+      if (dispatch) window.scrollImages=[];
+      const start = now(), wall = performance.timeOrigin + performance.now();
+      for (const type of ["keydown","keyup"])
+        document.activeElement.dispatchEvent(new KeyboardEvent(type,{bubbles:true,cancelable:true,key:"a",code:"KeyA"}));
+      const match = await wait(() => win()?.title.match(new RegExp("END"+i+" (\\{.*\\})")));
+      const ms = now()-start, guest = JSON.parse(match[1]);
+      if (!Number.isFinite(guest.y) || guest.sum !== 59628255 || guest.frame.count !== 120 || Math.abs(guest.y - (i%2 ? 2904 : 0)) > 1)
+        throw Error("Unexpected scroll result "+ JSON.stringify(guest));
+      const end = performance.timeOrigin + performance.now(), images=window.scrollImages;
+      delete window.scrollImages;
+      const after=await snapshot();
+      if (dispatch) {
+        guest.timing=timingSummary(wall,end,images,after.workerGaps);
+      }
+      record("scroll"+i,{ms,guest,...phaseDelta(before,after)});
     }
-    record("scroll"+i,{ms,guest,...phaseDelta(before,after)});
   }
   record("complete");
 } catch (error) {

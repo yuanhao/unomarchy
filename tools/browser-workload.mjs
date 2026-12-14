@@ -64,3 +64,24 @@ function arm() {
 arm();
 document.title="LOADED";
 </script>`;
+
+// Observe live output changes at a fixed reading position. The title
+// reports the guest's own layout after two animation callbacks.
+export const transitionFixture = layout + `
+let sequence=0;
+function observe(){
+  const ratio=devicePixelRatio;
+  const query=matchMedia("(resolution: "+ratio+"dppx)");
+  query.addEventListener("change",observe,{once:true});
+  const id=sequence++;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const row=document.elementFromPoint(32,32);
+    document.title="SCALE"+id+" "+JSON.stringify({
+      dpr:devicePixelRatio,y:scrollY,height:document.body.offsetHeight,
+      row:row?.textContent.slice(0,40),sum:result.sum
+    });
+  }));
+}
+scrollTo(0,2904);
+observe();
+</script>`;

@@ -1,0 +1,52 @@
+# Choosing browser performance settings
+
+Open **Options** (`/options.html`) on a build that includes the performance
+branch. Choose **Processors** and **Render scale**, then select **Start**.
+Copy the generated link to reuse the same settings. Save your work before
+restarting. A restart ends the current session even on a persistent disk.
+
+## Try one change at a time
+
+| Goal | Processors | Render scale | Desktop path |
+|---|---|---|---|
+| Start with defaults | Automatic (up to 4) | Full resolution | `/desktop` |
+| Keep text sharp while testing more CPUs | 6 | Full resolution | `/desktop?cpus=6` |
+| Reduce pixel work on a high-DPI screen | Automatic | 70% | `/desktop?render=70` |
+| Try both on an eight-core desktop | 6 | 70% | `/desktop?cpus=6&render=70` |
+
+For each setting open the same page in **Linux Chromium**. Scroll down
+and back, type into a text field, switch workspaces and check that clicks
+land where expected. Compare the time to open Chromium separately from
+scrolling. Keep the viewport, browser zoom and network settings the same.
+
+- **Processors** sets the number of virtual CPUs. Extra CPUs can slow boot
+  or compete with other apps. Six and eight are experimental. Automatic
+  is a good starting point on smaller devices.
+- **Render scale** requests a lower pixel density for Linux apps. At 2×,
+  85%, 70% and 60% request 1.7×, 1.4× and 1.2×. The minimum is 1×.
+  Try 85% if text looks soft at 70%. Some apps ignore the request.
+- To reset, choose **Automatic** and **Full resolution** or remove only
+  `cpus` and `render` from your link. Other query options remain independent.
+  The UI defaults to full resolution when `render` is absent.
+
+## Browser choice and startup
+
+Use `/desktop?native=1` for the ◎ chooser. Linux uses your guest files,
+profile and network. Unomarchy Web loads compatible pages on the host
+connection, even when Linux is offline. Use Linux or a regular host tab
+for sites that block embedding or require sign-in. These CPU and scale
+tests measure Linux Chromium.
+
+The save checkbox changes the Browser shortcut on this device. Choose
+Linux and check Save to switch back. `native=0` bypasses the chooser for
+one visit. `native=open` opens a host tile at startup.
+
+Leave warmup on its automatic policy for everyday use. `warm=0` disables
+preparation and `warm=1` requests it explicitly. Experimental standby
+(`/desktop?standby=1&keep=0&warm=1`) can prepare a window on workspace 9.
+It needs a desktop with at least 2 GiB of guest RAM and uses a disposable
+session. **Files created with keep=0 disappear on reload.** Neither
+standby nor warmup improves the speed of scripts already running.
+
+See the [tuning log](performance-tuning.md) for measurements and
+[benchmark guide](browser-performance.md) for repeatable tests.
