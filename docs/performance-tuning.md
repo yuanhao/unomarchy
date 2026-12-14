@@ -135,7 +135,67 @@ All eight passes returned 120 intervals and checksum 59628255, alternating
 between 2904 and 0 CSS pixels. No active phase reported failed or refused
 compiles. Neither run was hidden.
 
-**Next experiment.** Use an unkernel statistics build to count decoded
+**Follow-up proposal.** Use an unkernel statistics build to count decoded
 ARM opcodes and exits from compiled code during slow vs fast scrolls.
 Rank the repeated operations before modifying instruction translation.
 Preserve the current build as control and rerun without tracing.
+
+## Multicore decoded operation counts · 14 December 2026
+
+**Finding.** Across four passes the emulator dispatched 966,646,034
+decoded operations. A 64-bit load with immediate offset ranked first in
+every pass. [Selected counters by phase](dispatch-counts.csv) include
+the total across all 90 handlers. The diagnostic page prints every
+observed handler.
+
+| Handler | Scroll dispatches | Share |
+|---|---:|---:|
+| ldr64_i | 96,583,017 | 9.99% |
+| add_i | 76,288,700 | 7.89% |
+| mov | 62,423,353 | 6.46% |
+| bcond_x | 60,533,847 | 6.26% |
+| movi | 56,754,577 | 5.87% |
+| cbz_x | 52,219,184 | 5.40% |
+
+One four-CPU foreground run completed in Chrome with arch-next, disposable
+disk, 2 GiB RAM and the standard offline scroll fixture. The two downward
+passes took 10.50 and 17.29 seconds with 401.7 and 253.6 million dispatches
+respectively. Both reached 2,904 pixels and both return passes reached
+zero. All four recorded 120 intervals and checksum 59628255. The slower
+downward pass did less decoded work. Frequency alone cannot explain its
+delay. The counters cover all guest processes and exclude instructions
+executed within compiled blocks. A dispatch may represent multiple ARM
+instructions or an internal control operation. No timing comparison with
+an uninstrumented engine is implied.
+
+### Reproduce
+
+```sh
+JIT_DISPATCH=1 SCROLL_PROBE=1 PORT=19063 IMAGE=arch-next.erofs node serve.mjs
+```
+
+Open the URL below in a foreground Chrome tab with WebAssembly multi-memory
+support. Use one tab per server. The first attempt to transfer counter
+pages directly failed during startup. The working version requests numeric
+snapshots from the workers and requires one response per guest CPU.
+Requests are asynchronous, so CPU boundaries can differ slightly.
+
+```text
+http://127.0.0.1:19063/scroll-test?cpus=4&keep=0&sw=0&net=0&warm=0&idle=0&native=0
+```
+
+The upstream stats target builds a uniprocessor kernel. The local host
+lacked Zig and patched wasm-ld and denied Docker socket access. Instead
+`tools/dispatch-counters.mjs` reconstructs the pinned SMP module with
+unkernel's own loader, verifies its SHA-256 and checks the exact dispatch
+signature in user_mode_loop. It adds one 64 KiB counter memory per CPU
+and increments a 64-bit counter immediately before the decoded handler
+switch. Handler order comes from src/a64/ops.zig at e33fa0c. The new
+module must pass WebAssembly validation before serving. Only the local
+diagnostic route uses it. Stop the server to remove it. On dependency
+upgrades recheck the handler enumeration, worker hooks and dispatch
+location before changing any pinned values.
+
+**Decision.** Leave the engine unchanged. Next measure time in the load
+handler's fast and slow memory paths alongside scheduling gaps and exits
+from compiled execution. This counter build cannot measure those exits.

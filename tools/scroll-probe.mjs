@@ -5,6 +5,25 @@ import { phaseDelta } from "./scroll-profile.mjs";
 const params = new URLSearchParams(location.search);
 if (location.hostname !== "127.0.0.1" || ["keep","net","sw","warm","idle","native"].some(k => params.get(k) !== "0"))
   throw Error("Use a disposable local desktop with the documented scroll-test options");
+const dispatch = __DISPATCH__ && new BroadcastChannel(__DISPATCH__);
+async function counts(cpus) {
+  const pages = new Map(), request = crypto.randomUUID();
+  dispatch.onmessage = ({ data }) => {
+    if (Array.isArray(data) && data[0] === request) pages.set(data[1],data[2]);
+  };
+  dispatch.postMessage(request);
+  for (let i=0; i<200 && pages.size<cpus; i++) await sleep(20);
+  if (pages.size !== cpus) throw Error("Expected " + cpus + " counter pages, received " + pages.size);
+  const snapshots = [...pages.values()];
+  const values = {};
+  const labels = __HANDLERS__;
+  for (let i=0; i<256; i++) {
+    const n = snapshots.reduce((sum,page)=>sum+page[i],0);
+    if (i>=labels.length && n) throw Error("Unrecognized handler");
+    if (n) values[labels[i]]=n;
+  }
+  return values;
+}
 const census = moduleCensus();
 const bus = __CENSUS__ && new BroadcastChannel(__CENSUS__);
 let censusError;
@@ -47,7 +66,7 @@ async function snapshot() {
     }
     throw Error("Census differs from kernel counters. Use a fresh server and one tab.");
   }
-  return { profile, jit:{...window.vm.stats().jit}, gpu:{...window.gpuStat} };
+  return { ops:dispatch ? await counts(window.vm.stats().cpus) : null, profile, jit:{...window.vm.stats().jit}, gpu:{...window.gpuStat} };
 }
 const win = () => window.tiler?.windows().find(w => /chrom/i.test(w.appId));
 try {
@@ -76,6 +95,7 @@ try {
 } catch (error) {
   record("failed",{error:error.message});
 }
+if (dispatch) dispatch.close();
 if (bus) bus.close();
 panel.style.cssText += ";max-height:70vh;max-width:95vw;overflow:auto;user-select:text;white-space:pre-wrap";
 panel.textContent = results.map(row => JSON.stringify(row)).join("\n");

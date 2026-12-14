@@ -10,9 +10,12 @@ const read = path => readFileSync(new URL(path,import.meta.url), "utf8");
 const mode = process.env.JIT_COST ?? "auto";
 if (!["auto","base"].includes(mode)) throw Error("Use JIT_COST=auto or base");
 const channel = process.env.JIT_REUSE === "1" ? randomBytes(16).toString("hex") : "";
+const dispatch = process.env.JIT_DISPATCH === "1" ? randomBytes(16).toString("hex") : "";
+if (dispatch && channel) throw Error("Run dispatch and reuse probes separately");
+const counters = dispatch && await import("./dispatch-counters.mjs");
 const probe = buildSync({
   entryPoints:[fileURLToPath(new URL("./scroll-probe.mjs", import.meta.url))],
-  define:{__CENSUS__:JSON.stringify(channel),__JIT_COST__:JSON.stringify(mode)},
+  define:{__DISPATCH__:JSON.stringify(dispatch),__HANDLERS__:JSON.stringify(counters.handlers || []),__CENSUS__:JSON.stringify(channel),__JIT_COST__:JSON.stringify(mode)},
   bundle:true, write:false, format:"esm"
 }).outputFiles[0].text;
 const worker = read("../node_modules/unkernel/dist/web.mjs");
@@ -31,13 +34,14 @@ if (!html.includes("/scroll-fast.mjs") || !shell.includes("scroll-web.mjs"))
 const routes = new Map([
   ["/scroll-test", ["text/html", html]],
   ["/scroll-probe.mjs", ["text/javascript", probe]],
-  ["/vendor/unkernel/scroll-web.mjs", ["text/javascript", channel ? traceModules(diagnostic,channel) : diagnostic]],
+  ["/vendor/unkernel/scroll-web.mjs", ["text/javascript", dispatch ? counters.countedWorker(diagnostic,dispatch) : channel ? traceModules(diagnostic,channel) : diagnostic]],
   ["/scroll-fast.mjs", ["text/javascript", shell]]
 ]);
+if (dispatch) routes.set("/vendor/unkernel/scroll-counted.wasm", ["application/wasm", await counters.countedKernel()]);
 export function serveProbe(path, res, headers) {
   const route = routes.get(path);
   if (!route) return false;
-  res.writeHead(200, {...headers,"content-type":route[0]+"; charset=utf-8","cache-control":"no-store"});
+  res.writeHead(200, {...headers,"content-type":route[0],"cache-control":"no-store"});
   res.end(route[1]);
   return true;
 }

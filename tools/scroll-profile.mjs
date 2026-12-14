@@ -2,12 +2,13 @@
 // aggregates instead of transferring every guest PC to the test driver.
 export function phaseDelta(before, after) {
   function subtract(a, b) {
-    return Object.fromEntries(Object.keys(b).filter(k => typeof b[k] === "number").map(k => [k, Math.round(b[k] - a[k])]));
+    return Object.fromEntries(Object.keys(b).filter(k => typeof b[k] === "number").map(k => [k, Math.round(b[k] - (a[k] ?? 0))]));
   }
   const metrics = {
     gpu: subtract(before.gpu, after.gpu),
     jit: subtract(before.jit, after.jit)
   };
+  if (after.ops) metrics.ops = subtract(before.ops,after.ops);
   if (after.trace) metrics.trace = after.trace;
   if (!before.profile || !after.profile) return metrics;
   const a = before.profile, b = after.profile;

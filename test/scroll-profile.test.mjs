@@ -95,3 +95,21 @@ test("test server leaves the ordinary desktop and vendor worker alone", async ()
   assert.equal(serveProbe("/scroll-fast.mjs",res,{}),true);
   assert.match(res.body,/\/vendor\/unkernel\/scroll-web\.mjs/);
 });
+
+test("SMP counter build validates and replaces only the diagnostic worker URL", async () => {
+  const { countedKernel, countedWorker, handlers } = await import("../tools/dispatch-counters.mjs");
+  const kernel = new WebAssembly.Module(await countedKernel());
+  assert.equal(handlers.length,90);
+  assert.equal(new Set(handlers).size,90);
+  assert.equal(handlers[36],"ldr64_i");
+  assert.ok(WebAssembly.Module.exports(kernel).some(e=>e.name==="opCounts" && e.kind==="memory"));
+  assert.equal(WebAssembly.Module.imports(kernel).filter(e=>e.kind==="memory").length,1);
+  const src=readFileSync(new URL("../node_modules/unkernel/dist/web.mjs",import.meta.url),"utf8");
+  const patched=countedWorker(withWebSampler(src),"b".repeat(32));
+  assert.match(patched,/scroll-counted\.wasm/);
+  const worker=JSON.parse(patched.match(/inlineWorkerUrl\(("(?:[^"\\]|\\.)*")\)/)[1]);
+  new Script(worker);
+  assert.throws(()=>countedWorker("other","a".repeat(32)));
+  const snap=ops=>({gpu:{},jit:{},ops});
+  assert.deepEqual(phaseDelta(snap({mov:3}),snap({mov:7,add_i:2})).ops,{mov:4,add_i:2});
+});
