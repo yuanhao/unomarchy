@@ -1,0 +1,28 @@
+{"name":"opencode","mode":"mount","pass":"first","threshold":524288,"prepMs":0,"ms":16599,"compiled":372,"compileMs":316,"bytes":56318968,"reads":758,"version":"1.19.6"}
+{"name":"claude","mode":"mount","pass":"first","threshold":524288,"prepMs":0,"ms":534,"compiled":5,"compileMs":3,"bytes":96366592,"reads":891,"version":"2.1.346 (Claude Code)"}
+{"name":"pi","mode":"mount","pass":"first","threshold":524288,"prepMs":0,"ms":10762,"compiled":267,"compileMs":188,"bytes":46141531,"reads":606,"version":"1.8.0"}
+{"name":"codex","mode":"mount","pass":"first","threshold":524288,"prepMs":0,"ms":165,"compiled":0,"compileMs":0,"bytes":18578464,"reads":200,"version":"codex-cli 0.177.4"}
+{"name":"yoyo","mode":"image","pass":"first","threshold":524288,"prepMs":0,"ms":33,"compiled":0,"compileMs":0,"bytes":0,"reads":0,"version":"yoyo v0.7.1 (2026-12-08) linux-aarch64"}
+{"name":"opencode","mode":"mount","pass":"first","threshold":131072,"prepMs":0,"ms":50462,"compiled":992,"compileMs":3569,"bytes":56245240,"reads":758,"version":"1.19.6"}
+{"name":"claude","mode":"mount","pass":"first","threshold":131072,"prepMs":0,"ms":5249,"compiled":5,"compileMs":8,"bytes":128569344,"reads":1202,"version":"2.1.346 (Claude Code)"}
+{"name":"pi","mode":"mount","pass":"first","threshold":131072,"prepMs":0,"ms":30063,"compiled":548,"compileMs":1833,"bytes":46141531,"reads":610,"version":"1.8.0"}
+{"name":"codex","mode":"mount","pass":"first","threshold":131072,"prepMs":0,"ms":1074,"compiled":0,"compileMs":0,"bytes":18578464,"reads":200,"version":"codex-cli 0.177.4"}
+{"name":"yoyo","mode":"image","pass":"first","threshold":131072,"prepMs":0,"ms":91,"compiled":0,"compileMs":0,"bytes":0,"reads":0,"version":"yoyo v0.7.1 (2026-12-08) linux-aarch64"}
+{"mode":"time","cost":"auto","reverse":true,"name":"image","threshold":524288,"ms":2611,"busy":62.6,"compiled":141,"compileMs":149}
+{"mode":"time","cost":"auto","reverse":true,"name":"gzip","threshold":524288,"ms":415,"busy":45.4,"compiled":21,"compileMs":12}
+{"mode":"time","cost":"auto","reverse":true,"name":"python","threshold":524288,"ms":916,"busy":39.4,"compiled":52,"compileMs":23}
+{"mode":"time","cost":"auto","reverse":true,"name":"sqlite","threshold":524288,"ms":883,"busy":42.5,"compiled":55,"compileMs":27}
+{"mode":"time","cost":"auto","reverse":true,"name":"vim-edit","threshold":524288,"ms":816,"busy":40.2,"compiled":28,"compileMs":20}
+{"mode":"time","cost":"auto","reverse":true,"name":"git-search","threshold":524288,"ms":101,"busy":72.2,"compiled":0,"compileMs":0}
+{"mode":"time","cost":"auto","reverse":true,"name":"shell-sort","threshold":524288,"ms":836,"busy":53.2,"compiled":44,"compileMs":37}
+{"mode":"time","cost":"auto","reverse":true,"name":"chromium-start","threshold":524288,"ms":4049,"busy":60.9,"compiled":74,"compileMs":53}
+{"mode":"time","cost":"auto","reverse":true,"name":"chromium-script","threshold":524288,"ms":9944,"busy":93.6,"compiled":205,"compileMs":381}
+{"mode":"time","cost":"auto","reverse":true,"name":"image","threshold":131072,"ms":2583,"busy":91,"compiled":178,"compileMs":213}
+{"mode":"time","cost":"auto","reverse":true,"name":"gzip","threshold":131072,"ms":466,"busy":92.1,"compiled":29,"compileMs":24}
+{"mode":"time","cost":"auto","reverse":true,"name":"python","threshold":131072,"ms":1048,"busy":75.9,"compiled":79,"compileMs":57}
+{"mode":"time","cost":"auto","reverse":true,"name":"sqlite","threshold":131072,"ms":1057,"busy":91.9,"compiled":73,"compileMs":66}
+{"mode":"time","cost":"auto","reverse":true,"name":"vim-edit","threshold":131072,"ms":803,"busy":73.9,"compiled":42,"compileMs":26}
+{"mode":"time","cost":"auto","reverse":true,"name":"git-search","threshold":131072,"ms":87,"busy":94.2,"compiled":37,"compileMs":29}
+{"mode":"time","cost":"auto","reverse":true,"name":"shell-sort","threshold":131072,"ms":790,"busy":75.4,"compiled":43,"compileMs":26}
+{"mode":"time","cost":"auto","reverse":true,"name":"chromium-start","threshold":131072,"ms":8225,"busy":96.8,"compiled":317,"compileMs":858}
+{"mode":"time","cost":"auto","reverse":true,"name":"chromium-script","threshold":131072,"ms":8972,"busy":95.5,"compiled":466,"compileMs":1248}

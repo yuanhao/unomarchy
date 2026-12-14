@@ -1,0 +1,9 @@
+{"mode":"time","cost":"auto","reverse":false,"name":"shell-sort","threshold":131072,"vector":true,"ms":772,"busy":51,"compiled":101,"compileMs":44}
+{"mode":"time","cost":"auto","reverse":false,"name":"git-search","threshold":131072,"vector":true,"ms":80,"busy":82.8,"compiled":0,"compileMs":0}
+{"mode":"time","cost":"auto","reverse":false,"name":"vim-edit","threshold":131072,"vector":true,"ms":776,"busy":51.1,"compiled":85,"compileMs":53}
+{"mode":"time","cost":"auto","reverse":false,"name":"sqlite","threshold":131072,"vector":true,"ms":804,"busy":44.9,"compiled":47,"compileMs":22}
+{"mode":"time","cost":"auto","reverse":false,"name":"python","threshold":131072,"vector":true,"ms":770,"busy":38.6,"compiled":86,"compileMs":31}
+{"mode":"time","cost":"auto","reverse":false,"name":"gzip","threshold":131072,"vector":true,"ms":335,"busy":44.7,"compiled":0,"compileMs":0}
+{"mode":"time","cost":"auto","reverse":false,"name":"image","threshold":131072,"vector":true,"ms":2241,"busy":58.6,"compiled":183,"compileMs":139}
+{"mode":"time","cost":"auto","reverse":false,"name":"chromium-start","threshold":131072,"vector":true,"ms":4231,"busy":64.3,"compiled":361,"compileMs":286}
+{"mode":"time","cost":"auto","reverse":false,"name":"chromium-script","threshold":131072,"vector":true,"ms":5302,"busy":75,"compiled":420,"compileMs":346}

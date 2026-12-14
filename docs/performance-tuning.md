@@ -1,5 +1,7 @@
 # Unomarchy performance tuning log
 
+[ARM64 compilation thresholds and vector execution](arm-execution.md)
+
 [Coding agents, local trial and startup measurements](agent-performance.md)
 
 [Phases 4–9 and early Web startup](browser-pipeline.md) · [Browser settings](browser-options.md)

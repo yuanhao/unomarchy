@@ -1,3 +1,6 @@
+import {thresholdKernel} from "./arm-threshold.mjs";
+import {cpus} from "node:os";
+import {hostBusyPercent} from "./cpu-sweep.mjs";
 import {createKernel} from "unkernel/node";
 import {resolve} from "node:path";
 import {openAsBlob} from "node:fs";
@@ -7,8 +10,8 @@ import {setTimeout as delay} from "node:timers/promises";
 import {agents,agentFiles} from "./agent-files.mjs";
 
 const [dir,...flags]=process.argv.slice(2);
-if(!dir || flags.some(f=>!["--copy","--pty","--reverse","--profile"].includes(f))) {
-  throw Error("Usage: bench-agents.mjs DIR [--copy] [--pty] [--reverse] [--profile]");
+if(!dir || flags.some(f=>!["--copy","--pty","--reverse","--profile","--first"].includes(f))) {
+  throw Error("Usage: bench-agents.mjs DIR [--copy] [--pty] [--reverse] [--profile] [--first]");
 }
 const entries=[];
 for(const [name,[size,digest]] of Object.entries(agents)){
@@ -22,7 +25,10 @@ const {fs,stats}=agentFiles(entries);
 const order=["yoyo","codex","pi","claude","opencode"];
 if(flags.includes("--reverse")) order.reverse();
 const profile=flags.includes("--profile");
-const vm=await createKernel({profile:profile?{insns:500000}:undefined,distro:resolve("arch-next.erofs"),worker:true,shm:true,cpus:4,memoryMiB:2048});
+const threshold=Number(process.env.ARM_THRESHOLD ?? 131072);
+for(const k of ["KW_JIT_CHAIN","KW_JIT_COST","KW_JIT_V2","KW_JIT_TAIL"]) delete process.env[k];
+const kernel=process.env.ARM_THRESHOLD===undefined?undefined:await thresholdKernel(threshold);
+const vm=await createKernel({kernel,profile:profile?{insns:500000}:undefined,distro:resolve("arch-next.erofs"),worker:true,shm:true,cpus:4,memoryMiB:2048});
 const elapsed=t=>Math.round(performance.now()-t);
 async function run(command){
   const result=await vm.exec("bash",["-ec",command],{signal:AbortSignal.timeout(180000)});
@@ -38,7 +44,7 @@ try {
     let path=mode==="image"?"/usr/local/bin/yoyo":"/mnt/agents/"+name;
     const cmd="cd "+home+"/empty && exec env -i HOME="+home+
       " TERM=xterm-256color LANG=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin USER=user SHELL=/bin/bash PI_SKIP_VERSION_CHECK=1 DISABLE_AUTOUPDATER=1 OPENCODE_DISABLE_AUTOUPDATE=true ";
-    for(const pass of flags.includes("--pty")?["pty"]:["first","repeat"]){
+    for(const pass of flags.includes("--pty")?["pty"]:flags.includes("--first")?["first"]:["first","repeat"]){
       const {bytes,reads}=stats;
       let prepMs=0;
       if(mode==="copy" && pass!=="repeat"){
@@ -49,10 +55,10 @@ try {
         prepMs=elapsed(start);
       }
       const before=profile?await vm.profile():null;
-      const jit=vm.stats().jit;
+      const host=cpus(),jit=vm.stats().jit;
       const start=performance.now();
       const result=pass==="pty"?await interactive(name,cmd+path,start):{version:await run(cmd+path+" --version")};
-      const ms=elapsed(start);
+      const ms=elapsed(start),busy=hostBusyPercent(host,cpus());
       const after=vm.stats().jit;
       if(after.failed!==jit.failed || after.refused!==jit.refused) throw Error("Translation failure");
       if(profile){
@@ -62,7 +68,7 @@ try {
         for(const [snap,sign] of [[before,-1],[end,1]]) for(const sample of snap.rows)
           for(const [tier,n] of Object.entries(sample.tiers??{})) result.tiers[tier]=(result.tiers[tier]??0)+sign*n;
       }
-      console.log(JSON.stringify({name,mode,pass,prepMs,ms,compiled:after.compiled-jit.compiled,compileMs:Math.round(after.compileMs-jit.compileMs),bytes:stats.bytes-bytes,reads:stats.reads-reads,...result}));
+      console.log(JSON.stringify({name,mode,pass,threshold,prepMs,ms,busy,compiled:after.compiled-jit.compiled,compileMs:Math.round(after.compileMs-jit.compileMs),bytes:stats.bytes-bytes,reads:stats.reads-reads,...result}));
       if(result.version!==undefined && !result.version.includes(agents[name]?.[2]??"yoyo")) throw Error("Unexpected "+name+" version");
     }
     if(mode==="copy") await run("rm "+path);

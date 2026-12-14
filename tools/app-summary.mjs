@@ -17,7 +17,7 @@ export function summarizeApps(rows){
     const run=Math.floor(i/names.length), index=i%names.length;
     const reverse=run%4>=2;
     const key=names[reverse && index<7 ? 6-index : index];
-    if(r.mode!=="time" || r.reverse!==reverse || r.name!==key || r.cost!==costs[run] || !(r.ms>0))
+    if(r.vector || (r.threshold??131072)!==131072 || r.mode!=="time" || r.reverse!==reverse || r.name!==key || r.cost!==costs[run] || !(r.ms>0))
       throw Error("Mismatched timing row "+i);
   });
   return names.map(name=>{
@@ -37,7 +37,7 @@ export function summarizeFamilies(rows){
   if(rows.length!==ops.length*16) throw Error("Incomplete family run");
   rows.forEach((r,i)=>{
     const pass=Math.floor(i/ops.length),trial=pass%4;
-    if(r.trial!==trial || r.jit!==(pass>=4&&pass<12) ||
+    if(r.vector || r.trial!==trial || r.jit!==(pass>=4&&pass<12) ||
        r.op!==ops[trial%2?ops.length-1-i%ops.length:i%ops.length] ||
        r.groups!==8000096 || !(r.ns>0)) throw Error("Mismatched family row "+i);
   });

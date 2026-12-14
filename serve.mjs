@@ -18,6 +18,9 @@ const sent = {};
 const order = [];
 
 const agentLab = process.env.AGENT_LAB === "1";
+// Only the disposable lab may load a modified SMP binary.
+const armVariant = agentLab && process.env.ARM_VARIANT;
+const armKernel = armVariant && await (await import("./tools/arm-variant.mjs")).labKernel(armVariant);
 const probe = process.env.SCROLL_PROBE === "1" && await import("./tools/scroll-server.mjs");
 const watchId = process.env.WATCH_VIDEO_ID;
 if (watchId && !/^[\w-]{11}$/.test(watchId)) throw Error("Invalid WATCH_VIDEO_ID");
@@ -26,12 +29,17 @@ const server = createServer((req, res) => {
   const u = new URL(req.url, "http://x");
   if (agentLab) {
     if (u.pathname === "/geo") return res.writeHead(503).end("{}");
+    if (armKernel && u.pathname === "/agent-arm.wasm") {
+      res.writeHead(200, { ...ISOLATE, "content-type": TYPES[".wasm"], "cache-control": "no-store" });
+      return res.end(armKernel);
+    }
     if (u.pathname === "/agent-lab") {
       const query = "?keep=0&net=0";
       if (u.search !== query) return res.writeHead(302, { location: "/agent-lab" + query }).end();
       const html = readFileSync(join(SITE, "fast.html"), "utf8");
       res.writeHead(200, { ...ISOLATE, "content-security-policy": "connect-src 'self' blob: data:", "content-type": TYPES[".html"], "cache-control": "no-store" });
-      return res.end(html + '<script type="module" src="/agent-lab.mjs"></script>');
+      const variant = armKernel ? `<meta name="arm-lab" content="${armVariant}">` : "";
+      return res.end(html.replace("<title>", variant + "<title>") + '<script type="module" src="/agent-lab.mjs"></script>');
     }
     if (u.pathname === "/agent-lab.mjs" || u.pathname === "/agent-files.mjs") {
       res.writeHead(200, { ...ISOLATE, "content-type": TYPES[".mjs"], "cache-control": "no-store" });

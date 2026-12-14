@@ -1,0 +1,20 @@
+{"name":"yoyo","mode":"image","pass":"first","threshold":131072,"prepMs":0,"ms":77,"compiled":0,"compileMs":0,"bytes":0,"reads":0,"version":"yoyo v0.7.1 (2026-12-08) linux-aarch64"}
+{"name":"codex","mode":"mount","pass":"first","threshold":131072,"prepMs":0,"ms":236,"compiled":26,"compileMs":18,"bytes":18578464,"reads":200,"version":"codex-cli 0.177.4"}
+{"name":"pi","mode":"mount","pass":"first","threshold":131072,"prepMs":0,"ms":11917,"compiled":1005,"compileMs":776,"bytes":46174299,"reads":611,"version":"1.8.0"}
+{"name":"claude","mode":"mount","pass":"first","threshold":131072,"prepMs":0,"ms":571,"compiled":7,"compileMs":4,"bytes":96366592,"reads":891,"version":"2.1.346 (Claude Code)"}
+{"name":"opencode","mode":"mount","pass":"first","threshold":131072,"prepMs":0,"ms":16638,"compiled":1091,"compileMs":669,"bytes":56286200,"reads":760,"version":"1.19.6"}
+{"name":"yoyo","mode":"image","pass":"first","threshold":524288,"prepMs":0,"ms":70,"compiled":0,"compileMs":0,"bytes":0,"reads":0,"version":"yoyo v0.7.1 (2026-12-08) linux-aarch64"}
+{"name":"codex","mode":"mount","pass":"first","threshold":524288,"prepMs":0,"ms":265,"compiled":12,"compileMs":13,"bytes":18578464,"reads":200,"version":"codex-cli 0.177.4"}
+{"name":"pi","mode":"mount","pass":"first","threshold":524288,"prepMs":0,"ms":10252,"compiled":258,"compileMs":154,"bytes":46186587,"reads":608,"version":"1.8.0"}
+{"name":"claude","mode":"mount","pass":"first","threshold":524288,"prepMs":0,"ms":594,"compiled":9,"compileMs":7,"bytes":96366592,"reads":891,"version":"2.1.346 (Claude Code)"}
+{"name":"opencode","mode":"mount","pass":"first","threshold":524288,"prepMs":0,"ms":14746,"compiled":360,"compileMs":230,"bytes":56286200,"reads":758,"version":"1.19.6"}
+{"name":"opencode","mode":"mount","pass":"first","threshold":524288,"prepMs":0,"ms":16680,"busy":58.6,"compiled":351,"compileMs":285,"bytes":56286200,"reads":760,"version":"1.19.6"}
+{"name":"claude","mode":"mount","pass":"first","threshold":524288,"prepMs":0,"ms":587,"busy":49,"compiled":1,"compileMs":0,"bytes":96366592,"reads":891,"version":"2.1.346 (Claude Code)"}
+{"name":"pi","mode":"mount","pass":"first","threshold":524288,"prepMs":0,"ms":10835,"busy":47,"compiled":268,"compileMs":169,"bytes":46239835,"reads":607,"version":"1.8.0"}
+{"name":"codex","mode":"mount","pass":"first","threshold":524288,"prepMs":0,"ms":174,"busy":50.7,"compiled":14,"compileMs":13,"bytes":18578464,"reads":200,"version":"codex-cli 0.177.4"}
+{"name":"yoyo","mode":"image","pass":"first","threshold":524288,"prepMs":0,"ms":32,"busy":46.4,"compiled":0,"compileMs":0,"bytes":0,"reads":0,"version":"yoyo v0.7.1 (2026-12-08) linux-aarch64"}
+{"name":"opencode","mode":"mount","pass":"first","threshold":131072,"prepMs":0,"ms":21497,"busy":75.1,"compiled":1004,"compileMs":1049,"bytes":56273912,"reads":759,"version":"1.19.6"}
+{"name":"claude","mode":"mount","pass":"first","threshold":131072,"prepMs":0,"ms":595,"busy":60,"compiled":5,"compileMs":4,"bytes":96366592,"reads":891,"version":"2.1.346 (Claude Code)"}
+{"name":"pi","mode":"mount","pass":"first","threshold":131072,"prepMs":0,"ms":15743,"busy":78,"compiled":546,"compileMs":652,"bytes":46239835,"reads":607,"version":"1.8.0"}
+{"name":"codex","mode":"mount","pass":"first","threshold":131072,"prepMs":0,"ms":836,"busy":81.7,"compiled":5,"compileMs":4,"bytes":18578464,"reads":200,"version":"codex-cli 0.177.4"}
+{"name":"yoyo","mode":"image","pass":"first","threshold":131072,"prepMs":0,"ms":82,"busy":71.4,"compiled":2,"compileMs":1,"bytes":0,"reads":0,"version":"yoyo v0.7.1 (2026-12-08) linux-aarch64"}

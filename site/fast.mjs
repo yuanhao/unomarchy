@@ -362,7 +362,8 @@ async function main() {
     if (q.get("wipe") === "1" || store.get("wipe", "0") === "1") { try { await (await navigator.storage.getDirectory()).removeEntry("kwdisk", { recursive: true }); } catch (e) { if (e?.name !== "NotFoundError") console.warn("wipe", e); } store.set("wipe", "0");
       if (q.get("wipe") === "1") { const u = new URL(location.href); u.searchParams.delete("wipe"); history.replaceState(null, "", u.href); } }   // or a reload would wipe the new machine too
     slow = setTimeout(() => rescue("This is taking longer than it should."), +(q.get("slow") || 75) * 1000);
-    const boot = (disk) => createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
+    const armLab = location.pathname === "/agent-lab" && !keep && !relay && document.querySelector('meta[name="arm-lab"]');
+    const boot = (disk) => createKernel({ ...(armLab ? { kernel: new URL("/agent-arm.wasm", location.href).href } : {}), distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
       // On an iPhone or iPad the tab was ended and loaded again, over and over, with the GPU on (also with a 768 MB machine) and not with
       // ?gpu=0 (seen on one iPhone, 2026-12-12; which part of the GPU path is too much there is not known). Off there unless ?gpu=1.
       ...((q.get("gpu") ? q.get("gpu") !== "0" : !IOS) ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}), ...(q.get("vk") === "1" ? { vk: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)

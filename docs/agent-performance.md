@@ -1,5 +1,7 @@
 # Coding agents inside ARM64 Linux
 
+[ARM64 compilation thresholds and vector execution](arm-execution.md)
+
 14 December 2026 · [Other Linux apps](app-performance.md) · [Tuning log](performance-tuning.md)
 
 ## What this improves

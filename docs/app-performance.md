@@ -1,5 +1,7 @@
 # Linux application performance and ARM64 execution
 
+[ARM64 compilation thresholds and vector execution](arm-execution.md)
+
 [Coding agents, local trial and startup measurements](agent-performance.md)
 
 14 December 2026 · Apple M2 · Node 24 with JSPI · unkernel e33fa0c ·

@@ -1,4 +1,6 @@
 // Disposable arch-next VM. Time, profile and count in separate processes.
+import {vectorKernel} from "./arm-vector.mjs";
+import {thresholdKernel} from "./arm-threshold.mjs";
 import {createKernel} from "unkernel/node";
 import {resolve} from "node:path";
 import {countedKernel,handlers} from "./dispatch-counters.mjs";
@@ -13,11 +15,21 @@ for(const k of ["KW_JIT_CHAIN","KW_JIT_COST","KW_JIT_V2","KW_JIT_TAIL"]) delete 
 if(cost==="late") process.env.KW_JIT_COST="2";
 const reverse=process.argv.includes("--reverse");
 const counters=new Map();
+const threshold=Number(process.env.ARM_THRESHOLD ?? 131072);
 let bus,kernel;
+if(process.env.ARM_THRESHOLD!==undefined){
+  if(mode==="counts") throw Error("Use an unmodified kernel for counts");
+  kernel=await thresholdKernel(threshold);
+}
+const vector=process.argv.includes("--vector");
+if(vector){
+  if(kernel || mode==="counts") throw Error("Run the vector variant separately");
+  kernel=await vectorKernel();
+}
 if(mode==="counts"){
   bus=new BroadcastChannel(process.env.UNO_PAIRS=crypto.randomUUID());
-  bus.onmessage=({data})=>counters.set(data.id,new BigUint64Array(data.buffer,0,256));
-  kernel=Uint8Array.from(await countedKernel());
+  bus.onmessage=({data})=>counters.set(data.id,new BigUint64Array(data.buffer,0,257));
+  kernel=Uint8Array.from(await countedKernel({vector:true}));
 }
 const vm=await createKernel({kernel,distro:resolve("arch-next.erofs"),worker:true,shm:true,cpus:4,memoryMiB:2048,
   profile:mode==="profile"?{insns:500000}:undefined});
@@ -29,8 +41,8 @@ async function sh(cmd,input){
 }
 function snapshot(){
   if(counters.size!==4) throw Error("Run counts with --import ./tools/pair-worker.mjs");
-  const values=Array(256).fill(0);
-  for(const mem of counters.values()) for(let i=0;i<256;i++) values[i]+=Number(Atomics.load(mem,i));
+  const values=Array(257).fill(0);
+  for(const mem of counters.values()) for(let i=0;i<257;i++) values[i]+=Number(Atomics.load(mem,i));
   return values;
 }
 async function phase(name,cmd,expected){
@@ -40,11 +52,13 @@ async function phase(name,cmd,expected){
   const ms=Math.round(performance.now()-start),b=vm.stats().jit;
   if(out!==String(expected)) throw Error(name+" got "+out.slice(-200)+" expected "+expected);
   if(b.failed!==a.failed||b.refused!==a.refused) throw Error("Translation failure");
-  const row={mode,cost,reverse,name};
+  const row={mode,cost,reverse,name,threshold};
+  if(vector) row.vector=true;
   if(bus){
     const ops=snapshot().map((n,i)=>n-before[i]);
     row.ops=Object.fromEntries(handlers.map((h,i)=>[h,ops[i]]));
-    row.slowLoads=ops.slice(128).reduce((a,b)=>a+b,0);
+    row.vectorAddSub=ops[256];
+    row.slowLoads=ops.slice(128,256).reduce((a,b)=>a+b,0);
   } else if(before){
     const after=await vm.profile();
     row.totals=Object.fromEntries(Object.keys(after.totals).map(k=>[k,after.totals[k]-before.totals[k]]));

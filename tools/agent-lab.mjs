@@ -35,7 +35,8 @@ document.body.append(panel);
 const ready = setInterval(() => {
   if (!window.readyMs || !window.vm) return;
   clearInterval(ready);
-  status.textContent = "Offline agent lab · ARM64 Linux";
+  const variant = document.querySelector?.('meta[name="arm-lab"]')?.content;
+  status.textContent = "Offline agent lab · ARM64 Linux" + (variant ? " · " + variant : "");
   button.disabled = false;
 }, 250);
 button.onclick = () => picker.click();

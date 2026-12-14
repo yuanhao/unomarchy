@@ -1,3 +1,4 @@
+import { vectorMatch } from "./arm-vector.mjs";
 import { workerTiming } from "./scroll-timing.mjs";
 // Laboratory instrument for the e33fa0c SMP bundle only. No disk changes.
 import { createHash } from "node:crypto";
@@ -20,7 +21,7 @@ const leb = n => Buffer.from(n < 128 ? [n] : [128 | (n & 127), ...leb(n >>> 7)])
 const sized = b => Buffer.concat([leb(b.length),b]);
 const digest = "eb96c54d2a0bc77cf40681dd35ba35fab7f95b76a37b3678c8702f0ef27b05ea";
 
-export async function countedKernel({ pairs = false } = {}) {
+export async function countedKernel({ pairs = false, vector = false } = {}) {
   const bundle = readFileSync(new URL("../node_modules/unkernel/dist/unkernel.wasm",import.meta.url));
   const smp = Buffer.from(await smpKernelFromBundle(bundle));
   if (createHash("sha256").update(smp).digest("hex") !== digest)
@@ -69,6 +70,16 @@ export async function countedKernel({ pairs = false } = {}) {
       const pairIncrement = Buffer.from([...edge,...edge,0x29,0x43,1,8,
         0x42,1,0x7c,0x37,0x43,1,8,0x41,0,...addr,0x41,7,0x74,0x36,0x42,1,0]);
       const pieces=[body.subarray(0,at),pairs ? pairIncrement : increment];
+      if(vector){
+        if(pairs) throw Error("Vector counts require single dispatch mode");
+        // Generic ops encode the original A64 word in bits 63:32 of local 2.
+        // Slot 256 counts exactly the forms accelerated by arm-vector.mjs.
+        const address=[0x41,0x80,0x10];
+        pieces.push(Buffer.from([0x20,2,0xa7,0x41,0xff,1,0x71,0x41,handlers.indexOf("generic")|128,0,
+          0x46,0x04,0x40,0x20,2,0x42,32,0x88,0xa7,
+          ...vectorMatch(),0x04,0x40,
+          ...address,...address,...increment.subarray(2*addr.length),0x0b,0x0b]));
+      }
       let cursor=at;
       const slowAddr=[...addr,0x41,0x80,0x08,0x6a]; // byte offset +1024
       for (const [i,call] of (pairs ? [] : [25176,25256,25336,25416]).entries()) {
