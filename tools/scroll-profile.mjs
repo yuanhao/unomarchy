@@ -8,6 +8,7 @@ export function phaseDelta(before, after) {
     gpu: subtract(before.gpu, after.gpu),
     jit: subtract(before.jit, after.jit)
   };
+  if (after.trace) metrics.trace = after.trace;
   if (!before.profile || !after.profile) return metrics;
   const a = before.profile, b = after.profile;
   const snapshots = [[a,-1],[b,1]];

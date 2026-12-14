@@ -54,3 +54,44 @@ test("scroll passes wait for a key and return to origin with 120 intervals", () 
     assert.equal(result.y,i%2?2904:0);
   }
 });
+
+test("same-length modules need exact equality, including bytes in the middle", async () => {
+  const { moduleCensus } = await import("../tools/jit-reuse.mjs");
+  const census = moduleCensus();
+  const a = Uint8Array.of(1,2,3);
+  census.add("A",a);
+  census.add("B",Uint8Array.of(1,0,3));
+  census.add("A",a.slice());
+  census.add("B",a.slice());
+  census.add("B",a.slice());
+  census.add("C",a.slice());
+  assert.deepEqual(census.snapshot(),{modules:6,bytes:18,unique:2,local:2,cross:2,
+    localBytes:6,crossBytes:6,workers:3});
+  assert.throws(()=>census.add("bad",new Uint8Array()));
+});
+
+test("trace wraps all copies of the pinned compile path and fails closed on drift", async () => {
+  const { traceModules } = await import("../tools/jit-reuse.mjs");
+  const source = readFileSync(new URL("../node_modules/unkernel/dist/web.mjs",import.meta.url),"utf8");
+  const id = "a".repeat(32);
+  for (const mode of [source,withBaseThreshold(source)]) {
+    const patched = traceModules(withWebSampler(mode),id);
+    assert.equal(patched.split(id).length,4);
+    const worker = JSON.parse(patched.match(/inlineWorkerUrl\(("(?:[^"\\]|\\.)*")\)/)[1]);
+    new Script(worker);
+    assert.throws(()=>traceModules(patched,id));
+  }
+  assert.throws(()=>traceModules(source,"invalid"));
+  assert.throws(()=>traceModules("unrecognized",id));
+});
+
+test("test server leaves the ordinary desktop and vendor worker alone", async () => {
+  const { serveProbe } = await import("../tools/scroll-server.mjs");
+  const res = { writeHead(){}, end(body){ this.body=body; } };
+  for (const path of ["/desktop","/fast.mjs","/vendor/unkernel/web.mjs"])
+    assert.equal(serveProbe(path,res,{}),false);
+  assert.equal(serveProbe("/scroll-test",res,{}),true);
+  assert.match(res.body,/scroll-probe\.mjs[\s\S]*scroll-fast\.mjs/);
+  assert.equal(serveProbe("/scroll-fast.mjs",res,{}),true);
+  assert.match(res.body,/\/vendor\/unkernel\/scroll-web\.mjs/);
+});

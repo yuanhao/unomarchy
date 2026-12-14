@@ -364,8 +364,9 @@ instructions compiled or predict the speedup from compiling more code.
 
 For timings remove `&profile=500000` and use the same test URL on both
 builds. Restart the server with `JIT_COST=base` to test the built-in
-threshold against the default adaptive policy. The local override applies
-to **every** guest on the diagnostic server. Stop that server to reset.
+threshold against the default adaptive policy. The diagnostic page uses a separate
+worker URL. The ordinary desktop retains the installed engine. Stop the
+diagnostic server to remove the test routes.
 It relies on three compile-cost lookups and a worker factory in the pinned
 bundle. Unexpected signatures abort the experiment. No production worker,
 package files, guest image or user profile are rewritten.
@@ -432,3 +433,9 @@ A separate foreground check of the packaged diagnostic route completed
 all four passes, reached 2904, 0, 2904 and 0, recorded no drops and
 counted 686 decoded samples out of 813 user samples (84%). This was
 an instrumented verification run excluded from the timing comparison.
+
+### Follow-up on duplicate translations
+
+The [exact module reuse study](performance-tuning.md#exact-jit-module-reuse--14-december-2026)
+checked repeated bytes within and across CPU workers. See the [trace counters](jit-reuse.csv)
+and the tuning log for the decision to defer caching.
