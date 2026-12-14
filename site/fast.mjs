@@ -415,7 +415,7 @@ sync; echo carried`;
   window.onDiskFull = fullNote;
   if (kept && !window.chrome) { const look = async () => { const mb = await room(); if (window.diskFull || roomWarned || mb > 500) return; roomWarned = true; (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "disk-room", summary: "Little browser storage left", body: `About ${Math.max(0, mb)} MB remain for this machine. When it runs out, changes stop being saved. Free disk space on your computer.`, urgency: 1, timeout: 15000 }); }; setTimeout(look, 15000); setInterval(look, 60000); }
   // The internet, said once the desktop has settled: how to go online when the machine is offline, and whether the relay answers.
-  { const how = { label: "How to connect", run: () => window.open("/internet.html", "_blank") };
+  { const how = { label: "How to connect", run: () => window.open(relay?.startsWith("ws://") ? "/internet.html?relay=" + encodeURIComponent(relay) : "/internet.html", "_blank") };
     const say = (summary, body, actions = [how]) => (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "net", summary, body, actions, timeout: summary === "Online" ? 5000 : 20000 });
     if (!relay && q.get("net") !== "0" && store.get("netquiet", "0") !== "1") setTimeout(() => say("This machine is offline", "It goes online through a small relay you run on your own computer.", [how, { label: "Don't remind me", run: () => store.set("netquiet", "1") }]), 9000);
     // The bar's network icon is Omarchy's (panels/network/Model.js, connectionIcon): wired when the relay answers, wired with

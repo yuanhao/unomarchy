@@ -43,7 +43,8 @@
 <p class="dim">On Windows: install <a href="https://nodejs.org">Node.js</a>, download <a href="/relay.mjs">relay.mjs</a> and run <code>node relay.mjs</code>. Already have Node? <code>node relay.mjs</code> is all the script does in the end.</p>
 
 <h2><span class="num">2</span>Connect this browser</h2>
-<p>Your browser will ask whether unomarchy.com may reach programs on this computer. Choose <span style="color: var(--hi)">Allow</span>: that is the page talking to the relay you just started.</p>
+<p>Your browser may ask whether this page can reach programs on this computer. Choose <span style="color: var(--hi)">Allow</span>: that is the page talking to the relay you just started.</p>
+<p id="endpoint" class="dim"></p>
 <button class="go" id="connect">Connect</button> <button id="forget" style="display: none; margin-left: 8px">Disconnect</button>
 <div id="state"></div>
 
@@ -66,23 +67,35 @@
 <script type="module">
 import { track } from "/track.mjs";
 track("$pageview");
-const $ = (id) => document.getElementById(id), ADDR = "ws://127.0.0.1:7878/", KEY = "unomarchy.relay";
+const $ = (id) => document.getElementById(id), KEY = "unomarchy.relay";
+const requested = new URLSearchParams(location.search).get("relay");
+const endpoint = requested || localStorage.getItem(KEY) || "1";
+const ADDR = endpoint === "1" ? "ws://127.0.0.1:7878/" : endpoint;
+const match = /^ws:\/\/(127\.0\.0\.1|localhost)(?::([0-9]{1,5}))?\/$/.exec(ADDR);
+const port = Number(match?.[2] ?? 80);
+const valid = !!match && port > 0 && port <= 65535;
+const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin);
+if (valid && (local || port !== 7878)) {
+  $("cmd").textContent += " -s -- --port " + port + (local ? " --origin " + location.origin : "");
+}
+$("endpoint").textContent = valid ? "Checking " + ADDR + " from " + location.origin : "Invalid local relay address. Use ws://127.0.0.1:PORT/ or ws://localhost:PORT/.";
+$("connect").disabled = !valid;
 const say = (cls, html) => { $("state").className = cls; $("state").innerHTML = html; };
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText($("cmd").textContent); $("copy").textContent = "Copied"; setTimeout(() => ($("copy").textContent = "Copy"), 1500); } catch {} };
 // The relay greets a new connection with one packet: seeing it is the proof that it runs and that the browser lets this page reach it.
 const knock = () => new Promise((res) => { let s; try { s = new WebSocket(ADDR); } catch { return res(false); } s.binaryType = "arraybuffer"; const t = setTimeout(() => { s.close(); res(false); }, 6000);
   s.onmessage = () => { clearTimeout(t); s.close(); res(true); }; s.onerror = () => { clearTimeout(t); res(false); }; });
 const allowed = async () => { for (const name of ["loopback-network", "local-network-access"]) { try { return (await navigator.permissions.query({ name })).state; } catch {} } return "unknown"; };
-const show = () => { const on = !!localStorage.getItem(KEY); $("forget").style.display = on ? "" : "none"; $("connect").textContent = on ? "Check again" : "Connect"; };
+const show = () => { const on = !!localStorage.getItem(KEY); $("forget").style.display = on ? "" : "none"; $("connect").textContent = on && localStorage.getItem(KEY) === ADDR ? "Check again" : "Connect"; };
 $("connect").onclick = async () => {
   say("dim", "Knocking on the relay…");
   if (await knock()) { localStorage.setItem(KEY, ADDR); track("relay_connected"); show();
-    return say("ok", 'Connected. Your machine goes online through this computer. If a desktop is open, reload it. <a href="/desktop">Open the desktop</a>'); }
+    return say("ok", 'The relay answered. Reload an offline desktop to use it. Save any work first. <a href="/desktop">Open the desktop</a>'); }
   const p = await allowed();
-  say("bad", p === "denied" ? "This browser is set to keep unomarchy.com away from programs on this computer. Click the icon left of the address, allow local network access, and try again."
-    : "No answer from the relay. Is the terminal from step 1 still open, and did you choose Allow when the browser asked? In Safari this cannot work.");
+  say("bad", p === "denied" ? "This browser is set to keep this page away from programs on this computer. Click the icon left of the address, allow local network access, and try again."
+    : "No answer from the relay. Check that the port and the Answering list in the terminal match the address and page above. If prompted, allow local network access.");
 };
 $("forget").onclick = () => { localStorage.removeItem(KEY); show(); say("dim", "Disconnected: the desktop starts offline again. Stop the relay with Ctrl+C in its terminal."); };
-show(); if (localStorage.getItem(KEY)) knock().then((up) => say(up ? "ok" : "warn", up ? "Connected: the relay is running." : "This browser is connected, but the relay is not running now. Start it again with the command in step 1."));
+show(); if (valid && localStorage.getItem(KEY) === ADDR) knock().then((up) => say(up ? "ok" : "warn", up ? "Connected: the relay is running." : "This browser is connected, but the relay is not running now. Start it again with the command in step 1."));
 </script>
 </html>

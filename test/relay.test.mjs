@@ -17,3 +17,50 @@ test("a plain request says what this is", async () => { const r = await fetch(`h
 test("the unomarchy page is answered", async () => { for (const origin of [SITE, "http://localhost:8790"]) { const { status, socket } = await knock({ Origin: origin }); socket.destroy(); assert.equal(status, 101); } });
 test("another website, or no Origin at all, is refused", async () => {
   for (const h of [{ Origin: "https://example.com" }, { Origin: "https://unomarchy.com.example.com" }, { Origin: "http://unomarchy.com" }, {}]) { const { status, socket } = await knock(h); socket.destroy(); assert.equal(status, 403); } });
+
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+
+function setupPage(origin, search, saved) {
+  const elements = {cmd:{textContent:"sh"}}, sockets = [];
+  const document = { getElementById(id) { return elements[id] ??= {style:{},textContent:id==="cmd" ? "sh" : ""}; } };
+  const page = readFileSync(new URL("../site/internet.html",import.meta.url),"utf8");
+  const script = page.split('<script type="module">')[1].split("</script>")[0].replace(/^import .*$/m,"");
+  runInNewContext(script, {
+    document, location:{origin,search}, URLSearchParams, track(){}, setTimeout, clearTimeout,
+    localStorage:{ getItem:()=>saved, setItem:(key,value)=>{saved=value;} },
+    WebSocket:class {
+      constructor(url) { sockets.push(url); queueMicrotask(()=>this.onmessage()); }
+      close() {}
+    }
+  });
+  return { elements, sockets, saved:()=>saved };
+}
+
+test("explicit relay takes priority and the local command includes its exact origin", async () => {
+  const addr="ws://127.0.0.1:19081/";
+  const p=setupPage("http://127.0.0.1:19080","?relay="+encodeURIComponent(addr),"ws://127.0.0.1:7878/");
+  assert.deepEqual(p.sockets,[]);
+  assert.match(p.elements.cmd.textContent,/--port 19081 --origin http:\/\/127\.0\.0\.1:19080$/);
+  await p.elements.connect.onclick();
+  assert.deepEqual(p.sockets,[addr]);
+  assert.equal(p.saved(),addr);
+  assert.equal(p.elements.state.className,"ok");
+});
+
+test("setup respects saved loopback addresses and production defaults",async()=>{
+  const addr="ws://localhost:9000/";
+  assert.deepEqual(setupPage(SITE,"",addr).sockets,[addr]);
+  const p=setupPage(SITE,"");
+  await p.elements.connect.onclick();
+  assert.deepEqual(p.sockets,["ws://127.0.0.1:7878/"]);
+  assert.equal(p.elements.cmd.textContent,"sh");
+});
+
+test("setup rejects remote addresses and invalid ports",()=>{
+  for(const addr of ["ws://example.org/","ws://localhost:65536/","ws://127.0.0.1:0/","ws://localhost:8888/;echo"]) {
+    const p=setupPage(SITE,"?relay="+encodeURIComponent(addr));
+    assert.equal(p.elements.connect.disabled,true);
+    assert.deepEqual(p.sockets,[]);
+  }
+});
