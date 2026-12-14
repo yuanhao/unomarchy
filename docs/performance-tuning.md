@@ -2,6 +2,8 @@
 
 [Performance roadmap and acceptance criteria](performance-roadmap.md)
 
+[ARM64 browser trials](alternative-browsers.md)
+
 [Interaction measurements](interaction-performance.md) · [Engine comparison](engine-comparison.md)
 
 [Desktop runtime](desktop-runtime.md) · [Hybrid execution in Pi](hybrid-pi.md) · [Upstream performance review](upstream-performance.md)

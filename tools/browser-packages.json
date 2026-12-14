@@ -1,0 +1,49 @@
+{
+  "netsurf": {
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libparserutils-0.2.5-2-aarch64.pkg.tar.xz": "886e2ccd00e3a7cf9296f44f60c5a4c3c4ba5c03d0c2978267958309788e6810",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libwapcaplet-0.4.3-3-aarch64.pkg.tar.xz": "bcffd5bf70cb7bcc9e3cbe2c9c333ff2f9313fd7d61c1a91c4ade1aaebecd9af",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libcss-0.9.2-2-aarch64.pkg.tar.xz": "e6e780cf3b0fb1b7540440c12f2c521608a94ac0c3137d7f15d8e09e4e2ce07f",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libhubbub-0.3.8-2-aarch64.pkg.tar.xz": "d65224259c99f2590eace01d08fd20b1c935292182bf1338550ee5a2f80bf8c4",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libdom-0.4.2-1-aarch64.pkg.tar.xz": "f2a71f51bbbcd69740addf2b195c621174002b5a7f8dc62ee1ffe166b337a05c",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libnsbmp-0.1.7-2-aarch64.pkg.tar.xz": "c70e67438df8dd7ebb602eebcea5ae3cf6b04e8e99dd56a9055710871d72ca40",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libnsgif-1.0.0-2-aarch64.pkg.tar.xz": "e9b9640e1e66be449af09259aebd203b3dd25c8188b1f3e8f61d4a11d85965a5",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libnsutils-0.1.1-2-aarch64.pkg.tar.xz": "bb2db97d07c792d00f14dad8a5495ff99fc78e66d86b35ce459e837bbe5a3a67",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libsvgtiny-0.1.8-2-aarch64.pkg.tar.xz": "031334bf343e0b89c7acdf1c352615ebe553e93a6b669fba18fdd1b5c32a65a6",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/netsurf-3.11-13-aarch64.pkg.tar.xz": "d4ffc38e73666ce4acc56b3a93b003b89d85a690f441de468dfa3b451c8a1cc0"
+  },
+  "ladybird": {
+    "https://pkgs.omarchy.org/stable/aarch64/ladybird-bin-2026.50.0-1-aarch64.pkg.tar.zst": "006a54ed782e826833f0e8e28d84f25445130c08b12f391ed6bd9400d27850d3"
+  },
+  "epiphany": {
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/gssdp-1.6.6-1-aarch64.pkg.tar.xz": "6b4eaa0f2c31b5901b14b306bb4607842dbc3e2c9d5658ad719a1001b8bc5216",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/gupnp-1:1.6.10-1-aarch64.pkg.tar.xz": "38e6d7fdc0882f8b08e2d2e15c9e686607bdde6e01d48c54c7bd191a31f60ebf",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/gupnp-igd-1.6.0-2-aarch64.pkg.tar.xz": "47ada079f0ae6043f028ed6bf225ab26f085a40e06c6367a78580f058ea6e61b",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libnice-0.1.24-1-aarch64.pkg.tar.xz": "b6c6565ddb510373b211b62ae6c773c7608d39c4d799416c38a45e6a1549c61d",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libva-2.24.1-1-aarch64.pkg.tar.xz": "208f2b00046c22544855390ae9359ac59a13f375ab1d6d1e3f50ee875ae9db61",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/vmaf-3.2.1-1-aarch64.pkg.tar.xz": "5103e65332731cb568fd163b2d9fa074ebe2e821507c044e61048385a9a27c66",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/gst-plugins-bad-libs-1.28.9-3-aarch64.pkg.tar.xz": "6a1d5c2fc2886c14dfba5a3e2a7f9ad69205dc2fb40aa0bad74af41b2a1ee6f1",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/xdg-desktop-portal-gtk-1.15.3-2-aarch64.pkg.tar.xz": "5a0ceadd58044b892142bd01a7417759585839b8e438b5ac76c8b784aca4cffd",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/gtk4-1:4.24.2-1-aarch64.pkg.tar.xz": "0fa1a4b53ec0d8e0ef4a0de0eb9aa60f2fa28c4de836ce377ec2a21546a2320e",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/ministream-0.99.1-1-aarch64.pkg.tar.xz": "6e446e8987dbf335f8e830a1a78c36d79fc139ed7d851a4b2422b14824aab37f",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libadwaita-1:1.10.0-1-aarch64.pkg.tar.xz": "da53f6a11f846069cfd68df60902d27b7ab317b8c3aca3418349c19d7564755e",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libportal-0.11.0-1-aarch64.pkg.tar.xz": "6582109400340020c47371df93dcf30766872d189811af1c7e14472caccfae40",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libportal-gtk4-0.11.0-1-aarch64.pkg.tar.xz": "c3d11b53afa23161149249d9fd13cc2add006950ccde58d43ed2846456fb0598",
+    "https://arm-stable-mirror.omarchy.org/aarch64/core/cracklib-2.10.3-1-aarch64.pkg.tar.xz": "fcbd38683b4baf6caf696f2ba6478c14d551c981e7d1697a7e45c9172082c21a",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libpwquality-1.4.5-7-aarch64.pkg.tar.xz": "2b0da2e50f2ac88af4e3e11468f13c4873f0757a6891815ef93658aef0260ee2",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/enchant-2.8.21-1-aarch64.pkg.tar.xz": "dfaf82efb0814c68e14255aff50db1e3330c8ef26f3b3236f7a121fe4e50c1e6",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/harfbuzz-icu-15.2.0-1-aarch64.pkg.tar.xz": "e4a64e3ad11e4d644904fde36ba144531c1899fa85dd8a80986b351c13e21678",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/hyphen-2.8.10-1-aarch64.pkg.tar.xz": "e0d179b8b94306509dc2b2412c99b19a6ad70499904495e9669347b0aceded2f",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/aom-3.15.3-1-aarch64.pkg.tar.xz": "1b1e42bf043b0202ad10dfedfafddbf4e3aa8836d26ce4839cfe5117aca5b4e8",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libyuv-r2921+644251f25-1-aarch64.pkg.tar.xz": "fd92999ccf6f56257ff4bf196dd75d93c2be5801de89af244f4568a0757ce06b",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/rav1e-0.8.1-3-aarch64.pkg.tar.xz": "a4cd3de43626582c42c89627a52bdf3856fed2e3f3a2d378c9e101911b6bb396",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libavif-1.4.2-1-aarch64.pkg.tar.xz": "266d75081a73bf1ac3ac573a81462adf39469d1533884fc5da7900ad8db37bb8",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/hidapi-0.15.0-1-aarch64.pkg.tar.xz": "3c29d538838d3cedfaee37291cc139ffe07e9a9cd8da1c24ed8e58da5febd670",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libmanette-0.2.13-2-aarch64.pkg.tar.xz": "c6407145017f2ab87640b3198c5721ecc6b86480998e5943a3a9162e3f152418",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/libxslt-1.1.45-3-aarch64.pkg.tar.xz": "06473b287a43bf16441a791c77625339d1b36f6193b0ab51035224d0512c17ec",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/openjpeg2-2.5.4-1-aarch64.pkg.tar.xz": "aa64049214538bcb2830415891af2d494dfdbb1b930b0f251da4f99acf231f47",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/woff2-1.0.3-1-aarch64.pkg.tar.xz": "8850c115abf47b362ec38c1f84b069bfc086299fe95b7bc5446513ffd2af6e66",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/xdg-dbus-proxy-0.1.9-1-aarch64.pkg.tar.xz": "e757b530b6a388c94c4b1e249c9a57e2914a25dc08e3196fa0404aa73e278cdf",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/webkitgtk-6.0-2.54.3-1-aarch64.pkg.tar.xz": "955e35d752cba141ea1ce370f3ca85a1ddeb31f57b2b6f83e318137cbf6ac3c4",
+    "https://arm-stable-mirror.omarchy.org/aarch64/extra/epiphany-51.3-1-aarch64.pkg.tar.xz": "37bbc0453c01111e7cc0f06d2de576d85e99189268f65bbce598e3ebbcc766d7"
+  }
+}
