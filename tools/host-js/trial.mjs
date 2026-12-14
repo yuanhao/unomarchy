@@ -152,7 +152,7 @@ httpd=ThreadingHTTPServer(("127.0.0.1",8765),Handler)
 Path("ready").touch()
 httpd.serve_forever()
 `;
-async function serve(conn,worker){
+export async function serve(conn,worker){
   const writer=conn.writable.getWriter();
   const readable=conn.readable.getReader();
   let pending=new Uint8Array();

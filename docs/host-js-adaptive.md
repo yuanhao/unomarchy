@@ -68,3 +68,29 @@ node tools/host-js/isolation/check.mjs
 ```
 
 The next useful test is an application we control with repeated project searches. Compare cold and warm keystroke-to-visible-result latency, memory and correctness under edits against the best local implementation before considering a rollout.
+
+## Follow-up — project search with edits
+
+[Raw samples](benchmarks/host-js-project.jsonl) · [Driver](../tools/host-js/project.mjs) · [Guest](../tools/host-js/project.py) · [Worker](../tools/host-js/project-worker.mjs)
+
+Use grep for one-off searches. For repeated searches in an already running tool, first try retaining the project in guest memory. Host JavaScript had the fastest warm queries but paid an extra 31 ms median to connect and populate the worker. The guest cache won the full 15-query sequence in all four trials.
+
+| Path | First query ms | First five ms | All 15 ms | Warm query ms |
+| --- | ---: | ---: | ---: | ---: |
+| GNU grep per request | 32.56 | 84.58 | 171.60 | 8.24 |
+| Persistent guest Python | 57.94 | 72.97 | 96.49 | 2.32 |
+| Persistent host JS via vsock | 81.35 | 91.31 | 112.89 | 1.44 |
+
+Four disposable 1 GiB, four-vCPU ARM64 guests on Apple M2, hosted by Node 24.24.0. Each received the same 113 committed .mjs files under site and tools at b2d432f. No user profile, writable host mount, network relay or live app session was used. This is a Node experiment. No production search, authentication or storage path changed.
+
+Each literal query returns every matching file and line number once per matching line. Execution order rotates. An inserted marker at query seven and its removal at query eleven exercise explicit file refreshes and stale revision rejection. All 60 comparisons matched. Edits are known to the harness. A real application would need reliable change detection, permission checks, per-session cache disposal and cancellation before adoption.
+
+Cumulative columns are medians of four totals. Sum the first N query samples per path. Add read for both caches, transfer for host, refresh for both and patch for host at each applicable edit. Warm is the pooled median of queries 2–15 excluding refresh. File creation, edits themselves, VM and interpreter startup, worker launch, change detection and rendering are excluded. Grep pays for process startup and output parsing each time. This comparison measures the strategies as implemented, including their different algorithms and runtimes. It does not isolate JS engine speed or measure typing latency.
+
+From the repo root with arch-next.erofs and the pinned commit available, repeat four times with Node 24.
+
+```sh
+node --experimental-wasm-jspi tools/host-js/project.mjs
+```
+
+Next measure visible input latency in a disposable interactive session before adding a cache to any app. Preserve one-shot grep and keep the host path experimental.
