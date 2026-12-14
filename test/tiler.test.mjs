@@ -67,3 +67,33 @@ test("quick resize commits final motion, cancel drops pending motion, floating b
   t.resize(20,0);
   assert.equal(parseInt(right.width),w+20);
 });
+
+test("rapid split drag paces only the slow window and flushes on release",()=>{
+  const container=element(), t=createTiler({container});
+  const sent=[[],[],[]];
+  let serial=0;
+  t.attach({engine:{setVisible(){},setWindowPosition(){},setTiled(conn,surface,edges,width,height){
+    sent[surface].push(width);
+    const cause=++serial;
+    t.onEvent({type:"configure",serial,cause,conn,surface,width,height});
+    if(surface===1)t.onEvent({type:"acked",serial,conn,surface});
+    return cause;
+  }},input:{focus(){}}});
+  for(const surface of [1,2])t.mount({conn:1,surface,key:"c1s"+surface,element:element()});
+  sent[1]=[];sent[2]=[];
+  function pointer(type,x){
+    container.listeners[type]({type,clientX:x,clientY:100,button:0,preventDefault(){},stopPropagation(){}});
+  }
+  pointer("pointerdown",480);
+  for(const x of [490,500,510]){pointer("pointermove",x);frame()}
+  assert.deepEqual(sent[1],[471,481,491]);
+  assert.deepEqual(sent[2],[451]);
+  assert.equal(t.frame("c1s2").style.width,"435px");
+  t.onEvent({type:"acked",serial,conn:1,surface:2});
+  assert.deepEqual(sent[2],[451,431]);
+  pointer("pointermove",520);frame();
+  pointer("pointerup",520);
+  assert.deepEqual(sent[2],[451,431,421]);
+  t.resize(5,0);
+  assert.equal(sent[2].length,4);
+});

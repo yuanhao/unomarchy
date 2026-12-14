@@ -17,30 +17,53 @@ export function createList({ el, host }) {
       if (o.grid) { d.textContent = it.label; if (it.dim) d.classList.add("dim"); if (it.today) d.classList.add("sel"); } else { if (it.glyph) { const g = document.createElement("span"); g.className = "glyph"; g.textContent = it.glyph; d.append(g); }
         const a = document.createElement("span"); a.className = "label"; a.textContent = it.label; const b = document.createElement("span"); b.className = "detail"; b.textContent = it.detail || ""; d.append(a, b); }
       return d; }));
-    // The clipboard is Omarchy's two halves: what was copied on the left, the whole of the chosen one on the right.
-    if (o.pane) { const it = S.shown[S.sel]; el.querySelector(".prev").textContent = it ? it.value : ""; el.querySelector(".blank span").textContent = o.items.length ? (o.noMatch || "").replace("%1", S.q) : o.empty || "";
-      el.querySelector('[data-a="copy"] span').textContent = o.copyLabel || "Copy"; el.querySelector('[data-a="open"] span').textContent = o.openLabel || "Open"; el.querySelector('[data-a="open"]').style.display = it && o.canOpen?.(it) ? "" : "none"; }
+    if (o.pane) {
+      preview();
+      el.querySelector(".blank span").textContent = o.items.length ? (o.noMatch || "").replace("%1", S.q) : o.empty || "";
+      el.querySelector('[data-a="copy"] span').textContent = o.copyLabel || "Copy";
+      el.querySelector('[data-a="open"] span').textContent = o.openLabel || "Open";
+    }
     el.classList.toggle("none", !S.shown.length);
     el.querySelector(".note").textContent = o.pane ? "" : o.ask ? o.note || "" : S.shown.length ? o.note || "" : o.empty || "Nothing here.";
     body.querySelector(".sel")?.scrollIntoView({ block: "nearest" });
+  }
+  function preview() {
+    const it = S.shown[S.sel];
+    el.querySelector(".prev").textContent = it ? it.value : "";
+    el.querySelector('[data-a="open"]').style.display = it && S.o.canOpen?.(it) ? "" : "none";
+  }
+  // Navigation never changes the query or the collection. Keep the existing
+  // nodes and scroll position. Edits, deletes and new queries still redraw.
+  function select(index, reveal = true) {
+    const next = Math.max(0, Math.min(index, S.shown.length - 1));
+    if (S.sel !== next) {
+      const old = S.sel;
+      S.sel = next;
+      if (S.o.onPick) {
+        if (!(S.o.grid && S.shown[old]?.today)) body.children[old]?.classList.remove("sel");
+        body.children[next]?.classList.add("sel");
+      }
+      if (S.o.pane) preview();
+    }
+    if (reveal && S.o.onPick) body.children[next]?.scrollIntoView({ block: "nearest" });
   }
   const cols = () => { const k = body.children; if (!S.o?.grid || k.length < 2) return 1; let n = 1; while (n < k.length && k[n].offsetTop === k[0].offsetTop) n++; return n; };
   function pick(shift) { const it = S.shown[S.sel], o = S.o; if (!it || !o.onPick) return; close(); o.onPick(it, { shift }); }
   function open(o) { S.o = o; S.q = ""; S.sel = 0; S.opened = true; el.classList.add("open"); el.classList.toggle("wide", !!o.grid); el.classList.toggle("pane", !!o.pane); el.classList.toggle("ask", !!o.ask); el.classList.toggle("why", !!(o.ask && o.note)); host.takeFocus(); draw(); }
   function close() { if (!S.opened) return; S.opened = false; el.classList.remove("open"); host.restoreFocus(); }
-  function key(e) { const c = cols();
+  function key(e) {
     if (e.key === "Escape") { if (S.q) { S.q = ""; S.sel = 0; draw(); } else close(); }
-    else if (e.key === "ArrowDown") { S.sel += c; draw(); } else if (e.key === "ArrowUp") { S.sel -= c; draw(); }
-    else if (e.key === "ArrowRight" && S.o.grid) { S.sel++; draw(); } else if (e.key === "ArrowLeft" && S.o.grid) { S.sel--; draw(); }
+    else if (e.key === "ArrowDown") { select(S.sel + cols()); } else if (e.key === "ArrowUp") { select(S.sel - cols()); }
+    else if (e.key === "ArrowRight" && S.o.grid) { select(S.sel + 1); } else if (e.key === "ArrowLeft" && S.o.grid) { select(S.sel - 1); }
     else if (e.key === "Delete" && S.o.onDelete) { const it = S.shown[S.sel]; if (it) { S.o.onDelete(it); draw(); } }
-    else if (e.key === "Home") { S.sel = 0; draw(); } else if (e.key === "End") { S.sel = S.shown.length - 1; draw(); } else if (e.key === "PageDown") { S.sel += 8; draw(); } else if (e.key === "PageUp") { S.sel -= 8; draw(); }
+    else if (e.key === "Home") { select(0); } else if (e.key === "End") { select(S.shown.length - 1); } else if (e.key === "PageDown") { select(S.sel + 8); } else if (e.key === "PageUp") { select(S.sel - 8); }
     else if (e.key === "Enter" && S.o.ask) { const o = S.o, q = S.q; if (o.onSubmit(q) !== "stay") { if (S.o === o) close(); } }
     else if (e.key === "Enter") pick(e.shiftKey); else if (e.key === "Backspace") { S.q = S.q.slice(0, -1); S.sel = 0; draw(); }
     else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { S.q += e.key; S.sel = 0; draw(); } }
   el.addEventListener("click", (e) => { const a = e.target.closest("[data-a]"), it = S.shown[S.sel]; if (a && it) { if (a.dataset.a === "copy") pick(true); else { close(); S.o.onOpen?.(it); } return; }
     if (e.target.closest(".trash")) { S.o.onClear?.(); draw(); return; }
     const d = e.target.closest(".it"); if (d) { S.sel = +d.dataset.i; pick(e.shiftKey); } else if (e.target === el) close(); });
-  body.addEventListener("pointermove", (e) => { const d = e.target.closest(".it"); if (d && +d.dataset.i !== S.sel && S.o?.onPick) { if (S.o.pane) { S.sel = +d.dataset.i; return draw(); } body.querySelector(".sel")?.classList.remove("sel"); S.sel = +d.dataset.i; d.classList.add("sel"); } });
+  body.addEventListener("pointermove", (e) => { const d = e.target.closest(".it"); if (d && +d.dataset.i !== S.sel && S.o?.onPick) { select(+d.dataset.i, false); } });
   return { open, close, key, paste: (t) => { S.q += t; S.sel = 0; draw(); }, get opened() { return S.opened; }, get title() { return S.o?.title; }, state: S };
 }
 

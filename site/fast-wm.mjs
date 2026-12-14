@@ -1,10 +1,55 @@
 // The window manager of the page-drawn shell (fast.html): tiling in Hyprland's manner, over wland.
 // Not Hyprland: the layout (dwindle), the workspaces and the animations are written here; the numbers
 // (gaps 5/10, border 2, easeOutQuint) are Omarchy's defaults and the keys come from its bindings files.
+
+// Normally wait for one interactive configure per surface. A queued
+// size supersedes older motion, never the final release or a keyboard resize.
+export function resizeFlow(send, timeout = 120) {
+  let pending, queued, timer;
+  function clear() {
+    clearTimeout(timer);
+    pending = queued = timer = undefined;
+  }
+  function issue(size) {
+    const current = pending = { ...size };
+    timer = setTimeout(flush, timeout);
+    // wland can report the configure synchronously inside setTiled.
+    current.cause = send(size.w, size.h);
+  }
+  function flush() {
+    const next = queued;
+    clear();
+    if (next) issue(next);
+  }
+  return {
+    request(w, h, interactive) {
+      if (!interactive) {
+        clear();
+        send(w, h);
+      } else if (pending) {
+        queued = w === pending.w && h === pending.h ? undefined : {w,h};
+      } else issue({w,h});
+    },
+    finish() {
+      const next = queued;
+      clear();
+      if (next) send(next.w, next.h);
+    },
+    cancel: clear,
+    event(e) {
+      if (!pending) return;
+      if (e.type === "configure" && e.width === pending.w && e.height === pending.h &&
+          (pending.cause === undefined || e.cause === pending.cause)) pending.serial = e.serial;
+      if (e.type === "acked" && pending.serial !== undefined &&
+          ((e.serial - pending.serial) >>> 0) < 0x80000000) flush();
+    }
+  };
+}
+
 const EDGES_ALL = 15;   // wland's EDGE_TOP | EDGE_BOTTOM | EDGE_LEFT | EDGE_RIGHT
 export const GAPS_IN = 5, GAPS_OUT = 10, BORDER = 2;
 
-export function createTiler({ container, onChange = () => {}, superHeld = (e) => e.altKey }) {
+export function createTiler({ container, paceResize = true, onChange = () => {}, superHeld = (e) => e.altKey }) {
   let wl = null, ws = 1, lastWs = 1, clock = 0;
   const still = { x: -1, y: -1 };   // where the pointer last really moved to
   addEventListener("pointermove", (e) => { still.x = e.clientX; still.y = e.clientY; }, true);
@@ -45,6 +90,9 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
     if (node.dir === "h") { const wa = Math.round(r.w * node.ratio); place(node.a, { x: r.x, y: r.y, w: wa, h: r.h }, root); place(node.b, { x: r.x + wa, y: r.y, w: r.w - wa, h: r.h }, root); }
     else { const ha = Math.round(r.h * node.ratio); place(node.a, { x: r.x, y: r.y, w: r.w, h: ha }, root); place(node.b, { x: r.x, y: r.y + ha, w: r.w, h: r.h - ha }, root); }
   }
+  // Only mouse-driven resizes may defer a configure. CSS follows every
+  // frame. Each guest window advances at its own commit rate.
+  let resizing = false;
   function box(e, r, fullscreen) {
     // Only the tiler sets these frame properties. Floating rectangles mutate
     // in place, so remember their numeric values rather than the object.
@@ -56,7 +104,15 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
     if (e.full !== !!fullscreen) { e.full = !!fullscreen; e.frame.classList.toggle("full", e.full); }
     const b = fullscreen ? 0 : BORDER, w = Math.max(40, r.w - 2 * b), h = Math.max(40, r.h - 2 * b), want = `${w}x${h}`;
     if (e.win.host) return;
-    if (wl && e.sized !== want) { e.sized = want; wl.engine.setTiled(e.win.conn, e.win.surface, EDGES_ALL, w, h); }
+    if (wl && e.sized !== want) {
+      e.sized = want;
+      const send = (width, height) => wl.engine.setTiled(e.win.conn, e.win.surface, EDGES_ALL, width, height);
+      if (paceResize && resizing) (e.flow ??= resizeFlow(send)).request(w, h, true);
+      else {
+        e.flow?.cancel();
+        send(w, h);
+      }
+    }
     wl?.engine.setWindowPosition(e.win.conn, e.win.surface, r.x + b, r.y + b);
   }
   // Compound operations publish once, after input focus is settled.
@@ -143,7 +199,11 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
       raf = 0;
       if (!drag) return;
       applyDrag(drag);
-      if (drag.kind !== "move") layout();
+      if (drag.kind !== "move") {
+        resizing = drag.kind === "split" || drag.kind === "float-size";
+        try { arrange(); } finally { resizing = false; }
+        onChange();
+      }
     });
   }, true);
   function applyDrag(d) {
@@ -166,7 +226,9 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
       // Hyprland (measured): the dragged window has left the layout, so the half is judged on the target's box without it.
       if (w && to) { remove(ws, d.key); const t = space().tree, W = container.clientWidth, H = container.clientHeight; place(t, { x: GAPS_OUT, y: GAPS_OUT, w: W - 2 * GAPS_OUT, h: H - 2 * GAPS_OUT });
         const r = to.rect, first = r.w >= r.h ? pt.x < r.x + r.w / 2 : pt.y < r.y + r.h / 2; insertAt(ws, d.key, to.key, first); } }
-    layout(); };
+    layout();
+    for (const e of wins.values()) e.flow?.finish();
+  };
   container.addEventListener("pointerup", drop, true); container.addEventListener("pointercancel", drop, true);
   container.addEventListener("contextmenu", (e) => { if (superHeld(e) || drag) { e.preventDefault(); e.stopPropagation(); } }, true);
 
@@ -174,7 +236,15 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
   // An early host tile can be mounted before Wayland connects.
   const observer = new ResizeObserver(() => layout());
   const api = {
+    onEvent(event) {
+      if (event.type !== "configure" && event.type !== "acked") return;
+      wins.get(`c${event.conn}s${event.surface}`)?.flow?.event(event);
+    },
     attach(w) { wl = w; observer.observe(container); },
+    detach() {
+      for (const e of wins.values()) e.flow?.cancel();
+      wl = null;
+    },
     mount(win, target = ws) {
       if (!wl && win.host) observer.observe(container);
       const frame = document.createElement("div"); frame.className = "tile in"; frame.append(win.element); container.append(frame);
@@ -195,7 +265,7 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
       if (wl || win.host) { arrange(); focus(win.key); } else layout();
     },
     unmount(win) {
-      const e = wins.get(win.key); if (!e) return; wins.delete(win.key);
+      const e = wins.get(win.key); if (!e) return; e.flow?.cancel(); wins.delete(win.key);
       if (!e.floating) remove(e.ws, win.key);
       const s = space(e.ws); if (s.full?.key === win.key) s.full = null; if (s.focus === win.key) s.focus = null;
       e.frame.classList.add("out"); setTimeout(() => e.frame.remove(), 130);   // windowsOut: 1.19 tenths of a second

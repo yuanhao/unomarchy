@@ -5,6 +5,12 @@ branch. Choose **Processors** and **Render scale**, then select **Start**.
 Copy the generated link to reuse the same settings. Save your work before
 restarting. A restart ends the current session even on a persistent disk.
 
+## Resize and scroll
+
+The page-drawn desktop now waits briefly for each Linux app to acknowledge resize requests while dragging. Use `/desktop?resize=immediate` to compare with the previous behavior.
+
+To try faster wheel stops in Linux Chromium, choose **This visit only** and **Skip scroll animations in Linux Chromium**, or use `/desktop?keep=0&scroll=instant`. Scrolling moves in more abrupt steps. This session discards changes on close. Omit the scroll option for the usual animation. See the [interaction results](interaction-performance.md).
+
 ## Try one change at a time
 
 | Goal | Processors | Render scale | Desktop path |

@@ -217,3 +217,43 @@ export function standbyBrowser(options) {
     }
   };
 }
+
+// Cache just the current calendar day. A timezone or date change replaces it.
+// Clock ticks and bar layout passes usually need only hours and minutes.
+const two = n => String(n).padStart(2, "0");
+const isoWeek = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
+let day;
+export function qtDate(d, format) {
+  const year = d.getFullYear(), month = d.getMonth(), date = d.getDate();
+  if (!day || day.year !== year || day.month !== month || day.date !== date) {
+    day = {year, month, date};
+  }
+  const hour = d.getHours(), use12 = /AP|ap/.test(format.replace(/'[^']*'/g, ""));
+  const h = use12 ? hour % 12 || 12 : hour;
+  return format.replace(/'([^']*)'|dddd|ddd|dd|d|MMMM|MMM|MM|M|yyyy|yy|HH|H|hh|h|mm|m|ss|s|ww|AP|ap/g, (token, literal) => {
+    switch (token) {
+      case "dddd": return day.weekday ??= d.toLocaleDateString("en", {weekday:"long"});
+      case "ddd": return day.shortDay ??= d.toLocaleDateString("en", {weekday:"short"});
+      case "MMMM": return day.monthName ??= d.toLocaleDateString("en", {month:"long"});
+      case "MMM": return day.shortMonth ??= d.toLocaleDateString("en", {month:"short"});
+      case "ww": return day.week ??= two(isoWeek(d));
+      case "dd": return two(date);
+      case "d": return date;
+      case "MM": return two(month+1);
+      case "M": return month+1;
+      case "yyyy": return year;
+      case "yy": return two(year%100);
+      case "HH": return two(hour);
+      case "H": return hour;
+      case "hh": return two(h);
+      case "h": return h;
+      case "mm": return two(d.getMinutes());
+      case "m": return d.getMinutes();
+      case "ss": return two(d.getSeconds());
+      case "s": return d.getSeconds();
+      case "AP": return hour < 12 ? "AM" : "PM";
+      case "ap": return hour < 12 ? "am" : "pm";
+      default: return literal;
+    }
+  });
+}

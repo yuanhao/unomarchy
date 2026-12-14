@@ -1,17 +1,18 @@
-import {createKernel} from "unkernel/node";
+import {trialEngine} from "./engine-trial.mjs";
 import {resolve} from "node:path";
 import {openAsBlob} from "node:fs";
 import {createHash} from "node:crypto";
 import {agents,agentFiles} from "./agent-files.mjs";
 import {rpcSession} from "./snapshot-session.mjs";
-import {yieldKernel} from "./arm-yield.mjs";
+
 
 const interval=Number(process.argv[3]??20);
 const file=await openAsBlob(resolve(process.argv[2],"pi"));
 const hash=createHash("sha256");
 for await(const chunk of file.stream()) hash.update(chunk);
 if(file.size!==agents.pi[0] || hash.digest("hex")!==agents.pi[1]) throw Error("Unexpected Pi build");
-const vm=await createKernel({kernel:await yieldKernel(interval),worker:true,shm:true,cpus:4,memoryMiB:1024,
+const {createKernel,kernel}=await trialEngine(process.env.UNO_ENGINE??"pinned",process.env.UNO_TRIAL_DIR,interval);
+const vm=await createKernel({kernel,worker:true,shm:true,cpus:4,memoryMiB:1024,
   distro:resolve("arch-next.erofs"),mounts:{"/mnt/agents":{fs:agentFiles([["pi",file]]).fs,readOnly:true}}});
 try{
   const cmd="stty -echo; mkdir -p /home/user/runtime/work; cd /home/user/runtime/work; "+

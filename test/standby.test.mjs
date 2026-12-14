@@ -148,6 +148,16 @@ test("options never silently switch storage or override quiet mode", async () =>
   assert.ok(f.standby.disabled);
   f.keep.value = "0";
   f.keep.update();
+  assert.ok(!f.instant.disabled);
+  f.instant.checked = true;
+  f.instant.update();
+  assert.match(f.go.href,/keep=0&scroll=instant/);
+  f.keep.value = "";
+  f.keep.update();
+  assert.ok(f.instant.disabled && !f.instant.checked);
+  assert.doesNotMatch(f.go.href,/scroll=instant/);
+  f.keep.value = "0";
+  f.keep.update();
   assert.ok(!f.standby.disabled);
   f.standby.checked = true;
   f.standby.update();

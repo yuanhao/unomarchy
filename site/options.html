@@ -41,6 +41,7 @@
 <label>Text size<select id="text"><option value="12">12 (Omarchy's own)</option><option value="14" selected>14</option><option value="16">16</option><option value="18">18</option></select></label>
 <label class="ck"><input type="checkbox" id="app"> Open a terminal at start</label>
 <label class="ck"><input type="checkbox" id="standby" disabled> Prepare Linux Chromium on workspace 9 (experimental)</label>
+<label class="ck"><input type="checkbox" id="instant" disabled> Skip scroll animations in Linux Chromium (This visit only)</label>
 <label class="ck"><input type="checkbox" id="quiet"> Quiet: no wallpaper, no screensaver, no browser warm-up</label>
 </div>
 <div class="out" aria-live="polite">
@@ -68,6 +69,7 @@ choose Automatic and Full resolution above.</p>
 <div class="scroll"><table>
 <tr><th>Option</th><th>Default</th><th>What it does</th></tr>
 <tr><td>mem=&lt;MB&gt;</td><td>2048 (1024 on phones)</td><td>Memory of the machine. Tried from 768 to 4096. More lets heavy programs run; a browser may end a tab that asks for too much.</td></tr>
+<tr><td>scroll=instant</td><td>Chromium default</td><td>With <code>keep=0</code>, skip smooth scrolling in Linux Chromium. Wheel steps feel more abrupt.</td></tr>
 <tr><td>render=85 | 70 | 60</td><td>Full resolution</td><td>Draw Linux apps at a lower pixel density on high-DPI screens. This may improve scrolling at the cost of softer text. Minimum density is 1×. Some apps ignore this setting.</td></tr>
 <tr><td>cpus=&lt;n&gt;</td><td>your cores, at most 4</td><td>Virtual processors. Try 6 or 8 on a desktop with enough cores. More processors may slow startup or compete with other apps.</td></tr>
 <tr><td>gpu=0 | 1</td><td>1 (0 on iPhone and iPad)</td><td>Programs draw on your graphics card. <code>gpu=0</code> draws in software: slower for video and 3D, the same for terminals and menus.</td></tr>
@@ -135,6 +137,7 @@ function query() {
   if (v("native")) p.push("native=" + v("native"));
   if (v("super")) p.push("super=meta");
   if (v("text") !== "14") p.push("text=" + v("text"));
+  if ($("instant").checked && v("keep") === "0") p.push("scroll=instant");
   if ($("app").checked) p.push("app=foot");
   if ($("standby").checked && !$("standby").disabled) p.push("standby=1", "warm=1");
   if ($("quiet").checked) p.push("wallpaper=0", "idle=0", "warm=0");
@@ -158,6 +161,8 @@ function naming() {
   return { name: [quiet, size, who === "Resident" && craft ? "" : who, craft].filter(Boolean).join(" "), why };
 }
 function render() {
+  $("instant").disabled = $("keep").value !== "0";
+  if ($("instant").disabled) $("instant").checked = false;
   const box = $("standby");
   box.disabled = $("keep").value !== "0" || +$("mem").value < 2048 || $("quiet").checked;
   if (box.disabled) box.checked = false;
@@ -166,12 +171,12 @@ function render() {
 }
 function apply(set) {
   for (const id of ids) $(id).value = set[id] ?? ({ mem: "2048", text: "14" }[id] || "");
-  $("standby").checked = false;
+  $("standby").checked = $("instant").checked = false;
   $("app").checked = !!set.app; $("quiet").checked = !!set.quiet; render();
 }
 for (const set of presets) { apply(set); const b = document.createElement("button"); b.type = "button"; b.textContent = naming().name; b.onclick = () => apply(set); $("presets").append(b); }
 apply({});
-for (const id of [...ids, "app", "quiet", "standby"]) $(id).addEventListener("change", render);
+for (const id of [...ids, "app", "quiet", "standby", "instant"]) $(id).addEventListener("change", render);
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText($("link").textContent); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Select the link above to copy"; } };
 render();
 </script>

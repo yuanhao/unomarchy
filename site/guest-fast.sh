@@ -311,6 +311,10 @@ sudo -n find /var/cache/pacman/pkg -mindepth 1 -delete 2>/dev/null || true
 # Chromium asks a keyring for its passwords and shows a prompt when there is none: it keeps them itself here.
 # Omarchy's flags name gnome-libsecret, so the line is rewritten, not only added. While the prompt waits, no page loads.
 mkdir -p ~/.config; touch ~/.config/chromium-flags.conf; sed -i '/^--password-store=/d' ~/.config/chromium-flags.conf; echo "--password-store=basic" >> ~/.config/chromium-flags.conf
+# Opt-in for a disposable session. Respect explicit user preferences.
+if [ "${UNOMARCHY_INSTANT_SCROLL:-0}" = 1 ]; then
+  grep -Eq '^--(enable|disable)-smooth-scrolling(=|$)' ~/.config/chromium-flags.conf || echo --disable-smooth-scrolling >> ~/.config/chromium-flags.conf
+fi
 # Only requested for disposable sessions on a relay.
 if [ "${UNOMARCHY_TCP_ONLY:-0}" = 1 ]; then
   grep -qxF -- --disable-quic ~/.config/chromium-flags.conf || echo --disable-quic >> ~/.config/chromium-flags.conf

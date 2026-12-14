@@ -1,6 +1,6 @@
 // The page-drawn shell (fast.html). See the comment at the top of fast.html for what this is and is not.
 import { createKernel, createAudioOut } from "/vendor/unkernel/web.mjs";
-import { standbyBrowser, launcherRefresh, browserLifecycle, warmDelay, renderScale, serialized, cropCanvas } from "/fast-performance.mjs";
+import { standbyBrowser, launcherRefresh, browserLifecycle, warmDelay, renderScale, serialized, cropCanvas, qtDate } from "/fast-performance.mjs";
 import { track } from "/track.mjs";
 import { createStreamLink, createWland } from "/vendor/wland/client.mjs";
 import { createTiler, parseBindings, workspaceBindings, matches } from "/fast-wm.mjs";
@@ -78,10 +78,6 @@ const size = () => { const cl = document.body.classList, full = cl.contains("ful
   desk.style.left = (pos === "left" ? bar : 0) + (side === "left" ? shelfW : 0) + "px"; desk.style.top = (pos === "top" ? bar : 0) + "px"; desk.style.width = innerWidth - (vert ? bar : 0) - shelfW + "px"; desk.style.height = innerHeight - (vert ? 0 : bar) - shelfH + "px"; }; size(); addEventListener("resize", size);
 // The clock, in Omarchy's formats (Qt's date format letters). The right button walks its ring of presets, as its bar does.
 const two = (n) => String(n).padStart(2, "0");
-const isoWeek = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
-const qtDate = (d, f) => { const ap = /AP|ap/.test(f.replace(/'[^']*'/g, "")), L = (o) => d.toLocaleDateString("en", o), h12 = d.getHours() % 12 || 12;
-  return f.replace(/'([^']*)'|dddd|ddd|dd|d|MMMM|MMM|MM|M|yyyy|yy|HH|H|hh|h|mm|m|ss|s|ww|AP|ap/g, (t, lit) => (lit !== undefined ? lit : { dddd: L({ weekday: "long" }), ddd: L({ weekday: "short" }), dd: two(d.getDate()), d: d.getDate(), MMMM: L({ month: "long" }), MMM: L({ month: "short" }), MM: two(d.getMonth() + 1), M: d.getMonth() + 1,
-    yyyy: d.getFullYear(), yy: two(d.getFullYear() % 100), HH: two(d.getHours()), H: d.getHours(), hh: two(ap ? h12 : d.getHours()), h: ap ? h12 : d.getHours(), mm: two(d.getMinutes()), m: d.getMinutes(), ss: two(d.getSeconds()), s: d.getSeconds(), ww: two(isoWeek(d)), AP: d.getHours() < 12 ? "AM" : "PM", ap: d.getHours() < 12 ? "am" : "pm" }[t])); };
 let clockFormat = store.get("clock", "dddd HH:mm"), clockRing = ["dddd HH:mm", "d MMMM 'W'ww yyyy"];
 // A narrow screen cannot hold Omarchy's bar as it is: the three groups would run into each other. fitBar gives up the least
 // needed first, step by step, until they clear: the start-up text and the long clock, the widgets by the clock, the empty workspaces, then every workspace but the one shown.
@@ -201,7 +197,7 @@ async function main() {
   let menu = null, grid = null, picker = null, bt = null, list = null, dock = null, tiler = null, wl = null; let openPanel = () => false;
   const nativeMode = q.get("native") ?? (store.get("browserChoice", "") ? "1" : "0");
   let webBrowser, earlyWeb, refreshTiles = () => {};
-  const createDesktop = () => createTiler({ container: desk, onChange: () => refreshTiles(), superHeld: (e) => (metaSuper ? e.metaKey : e.altKey) });
+  const createDesktop = () => createTiler({ container: desk, paceResize: q.get("resize") !== "immediate", onChange: () => refreshTiles(), superHeld: (e) => (metaSuper ? e.metaKey : e.altKey) });
   function startEarlyWeb() {
     if (nativeMode !== "early" || earlyWeb) return;
     size();
@@ -470,6 +466,7 @@ sync; echo carried`;
   const pixelScale = () => renderScale(devicePixelRatio || 1, q.get("render"));
   const scaled = pixelScale() !== (devicePixelRatio || 1) || [60, 70, 85].includes(+q.get("render"));
   wl = window.wl = await createWland({ container: desk, scale: scaled ? pixelScale() : undefined, link: createStreamLink(vm.vsock.listen(1023)), decorations: "server", autoFocus: false, manageDisplay: false,
+    onEvent: event => tiler.onEvent(event),
     mount: (w) => tiler.mount(w, standby?.mount(w)), unmount: (w) => tiler.unmount(w), shortcuts: { keys: false, drag: false },   // the keys and the drags are the tiler's
     buffers: { open: (h) => vm.shm.openId(h.id), view(f, off, len) { try { return f.inPlace ? f.views(off, len) : null; } catch { return null; } },
       read: async (f, off, dst) => dst.set(await f.read(off, dst.length)), close: (f) => void f.close() },
@@ -477,7 +474,7 @@ sync; echo carried`;
     // over as an ImageBitmap with no readback (as unkernel's own page does, web/src/wayland/buffers.ts). Without it they draw in software.
     ...(vm.gl?.gpu ? { gpu: { resolve(ref) { gpuStat.commits++; if (ref.offset !== 0) return null; const t = performance.now(), opts = { width: ref.width, height: ref.height, opaque: ref.format === 0x34325258 || ref.format === 0x34324258, flipY: !!(ref.flags & 1) };
         const got = (img) => { if (img) gpuStat.images++; gpuStat.ms += performance.now() - t; return img; }, r = vm.gl.gpu.image(ref.resource, opts); return r instanceof Promise ? r.then(got) : got(r); }, release: (img) => img.close() } } : {}) });
-  tiler.attach(wl); vm.exited?.then(() => wl.dispose()); renderBar(); window.softKeysOn = softKeys(desk);
+  tiler.attach(wl); vm.exited?.then(() => { tiler.detach(); wl.dispose(); }); renderBar(); window.softKeysOn = softKeys(desk);
   // A GPU-drawn app may keep a buffer bigger than its window after it shrinks and show only the top-left part of it
   // (wp_viewport's source; Chromium does on every resize down). The link carries the window's size but not that source,
   // so the whole buffer would be squeezed into the window. Where a canvas holds more than its box shows, it is laid out
@@ -508,8 +505,9 @@ sync; echo carried`;
   // Test TCP-only Chromium only on an explicitly disposable guest.
   const eagerV8 = !keep && q.get("keep") === "0" && q.get("sparkplug") === "1" &&
     ["127.0.0.1", "localhost"].includes(location.hostname);
+  const instantScroll = !keep && q.get("keep") === "0" && q.get("scroll") === "instant";
   const tcpOnly = relay && q.get("keep") === "0" && q.get("quic") === "0";
-  const started = (async () => { const script = await (await fetch("/guest-fast.sh")).text(); await put("/tmp/fast-start.sh", script); const tz = /^[\w+\-\/]+$/.test(clockZone || browserZone) ? clockZone || browserZone : "UTC"; const log = await sh(`UNOMARCHY_TCP_ONLY=${tcpOnly ? 1 : 0} UNOMARCHY_EAGER_V8=${eagerV8 ? 1 : 0} UNOMARCHY_TEXT=${textPx} UNOMARCHY_TZ=${tz} bash /tmp/fast-start.sh`, 180000); if (!log.includes("unomarchy-fast-started")) throw new Error(log.slice(-400)); mark.started = Math.round(performance.now() - t0); })();
+  const started = (async () => { const script = await (await fetch("/guest-fast.sh")).text(); await put("/tmp/fast-start.sh", script); const tz = /^[\w+\-\/]+$/.test(clockZone || browserZone) ? clockZone || browserZone : "UTC"; const log = await sh(`UNOMARCHY_INSTANT_SCROLL=${instantScroll ? 1 : 0} UNOMARCHY_TCP_ONLY=${tcpOnly ? 1 : 0} UNOMARCHY_EAGER_V8=${eagerV8 ? 1 : 0} UNOMARCHY_TEXT=${textPx} UNOMARCHY_TZ=${tz} bash /tmp/fast-start.sh`, 180000); if (!log.includes("unomarchy-fast-started")) throw new Error(log.slice(-400)); mark.started = Math.round(performance.now() - t0); })();
   // Sound: the card is unkernel's, played by Web Audio. An image built without PipeWire's sound halves gets them (and libva) from
   // addon.txz (tools/make-addon.sh), unpacked beside the start, and the sound server is started once both are done.
   // An add-on unpacked before 2026-12-11 left its files unknown to pacman, and a stored machine still has them that way: any

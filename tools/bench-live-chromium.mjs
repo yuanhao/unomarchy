@@ -1,22 +1,23 @@
-import {createKernel} from "unkernel/node";
+import {trialEngine} from "./engine-trial.mjs";
 import {resolve} from "node:path";
 import {scrollFixture} from "./browser-workload.mjs";
 import {workload,reference} from "./v8-workload.mjs";
-import {yieldKernel} from "./arm-yield.mjs";
-
 import {shellFixture} from "./shell-workload.mjs";
 import {tilerFixture} from "./tiler-workload.mjs";
+import {navigationFixture} from "./navigation-workload.mjs";
+const navigation=process.argv[3]==="navigation";
 const tiler=process.argv[3]==="tiler";
 const shell=process.argv[3]==="shell";
 const interval=Number(process.argv[2]??20);
-const vm=await createKernel({kernel:await yieldKernel(interval),worker:true,shm:true,cpus:4,memoryMiB:1024,distro:resolve("arch-next.erofs")});
+const {createKernel,kernel}=await trialEngine(process.env.UNO_ENGINE??"pinned",process.env.UNO_TRIAL_DIR,interval);
+const vm=await createKernel({kernel,worker:true,shm:true,cpus:4,memoryMiB:1024,distro:resolve("arch-next.erofs")});
 async function sh(cmd,input){
   const r=await vm.exec("bash",["-ec","export XDG_RUNTIME_DIR=/tmp/xdg LC_ALL=C; cd /tmp; "+cmd],{input,signal:AbortSignal.timeout(180000)});
   if(r.exitCode) throw Error(String(r.stderr).slice(-200)||"Guest workload failed");
   return String(r.stdout).trim();
 }
 try{
-  const page=tiler?tilerFixture():shell?shellFixture():scrollFixture.replace('document.title="LOADED";',`
+  const page=navigation?navigationFixture():tiler?tilerFixture():shell?shellFixture():scrollFixture.replace('document.title="LOADED";',`
     const run=${workload}, frames=[];
     const next=()=>dispatchEvent(new KeyboardEvent("keydown"));
     async function finish(){
@@ -49,7 +50,11 @@ chromium --headless=new --user-data-dir=/tmp/app http://127.0.0.1:8765/ </dev/nu
 for i in {1..1200}; do test -s report && break; sleep .1; done
 if ! test -s report; then tail -c 160 chrome.log >&2; exit 1; fi
 cat report`));
-  if(tiler){
+  if(navigation){
+    if(data.error || data.samples.length!==8 || data.samples.some(s=>
+      ["grid","clipboard","apps","menu"].some(k=>!(s[k].ms>0) || s[k].mutations!==(!s.version && ["grid","clipboard"].includes(k)?24:0))))
+      throw Error(data.error||"Invalid navigation result "+JSON.stringify(data));
+  }else if(tiler){
     if(data.error || data.samples.length!==8 || data.samples.some(s=>!(s.ms>0) ||
       s.changes!==(s.version?100:140) || s.reads!==(s.version?100:280)))
       throw Error(data.error||"Invalid tiler results "+JSON.stringify(data));

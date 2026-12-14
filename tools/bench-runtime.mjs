@@ -1,8 +1,8 @@
-import {createKernel} from "unkernel/node";
+import {trialEngine} from "./engine-trial.mjs";
 import {resolve} from "node:path";
 import {cpus} from "node:os";
 import {setTimeout as delay} from "node:timers/promises";
-import {yieldKernel} from "./arm-yield.mjs";
+
 import {terminalProbe,terminalCommand,quantile} from "./runtime-probe.mjs";
 import {hostBusyPercent} from "./cpu-sweep.mjs";
 
@@ -10,7 +10,8 @@ const interval=Number(process.argv[2]??20);
 const policy=process.argv[3]??"stock";
 const prefix=new Map([["stock",""],["nice","nice -n 10 "],["reserve","taskset -c 1-3 "]]);
 if(!prefix.has(policy)) throw Error("Invalid load policy");
-const vm=await createKernel({kernel:await yieldKernel(interval),worker:true,shm:true,cpus:4,memoryMiB:1024,distro:resolve("arch-next.erofs")});
+const {createKernel,kernel}=await trialEngine(process.env.UNO_ENGINE??"pinned",process.env.UNO_TRIAL_DIR,interval);
+const vm=await createKernel({kernel,worker:true,shm:true,cpus:4,memoryMiB:1024,distro:resolve("arch-next.erofs")});
 async function sh(cmd,input){
   const r=await vm.exec("bash",["-ec","cd /tmp; "+cmd],{input,signal:AbortSignal.timeout(60000)});
   if(r.exitCode) throw Error(String(r.stderr).slice(-200));
