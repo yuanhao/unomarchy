@@ -1,5 +1,7 @@
 # Chromium performance on /desktop
 
+[Runtime responsiveness, desktop redraws and live workloads](runtime-performance.md)
+
 [Phases 4–9 and early Web startup](browser-pipeline.md) · [Browser settings](browser-options.md)
 
 The fast desktop uses a boot pack and an optional browser delta. The full Hyprland route has its own pair. Rebuild both pairs from the same image when shipping a new release. Existing deployments with only the old browser pack keep working via HTTP 404 fallback.

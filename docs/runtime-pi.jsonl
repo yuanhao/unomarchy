@@ -1,0 +1,16 @@
+{"interval":20,"pass":0,"state":4.04,"search":195.1,"edit":395.36,"verify":403.49,"sqlite":1419.22}
+{"interval":20,"pass":1,"state":6.09,"search":182.56,"edit":256.43,"verify":345.44,"sqlite":1328.69}
+{"interval":20,"pass":2,"state":3.18,"search":146.02,"edit":214.1,"verify":325.59,"sqlite":1368.68}
+{"interval":20,"pass":3,"state":7.4,"search":128.87,"edit":327.59,"verify":355.05,"sqlite":1124.41}
+{"interval":4,"pass":0,"state":2.68,"search":160.8,"edit":371.19,"verify":445.6,"sqlite":1544.69}
+{"interval":4,"pass":1,"state":7.87,"search":175.52,"edit":296.39,"verify":326.03,"sqlite":1298.14}
+{"interval":4,"pass":2,"state":2.92,"search":178.84,"edit":314.36,"verify":337.77,"sqlite":1108.09}
+{"interval":4,"pass":3,"state":10.86,"search":147.9,"edit":266.31,"verify":329,"sqlite":952.22}
+{"interval":4,"pass":0,"state":3.05,"search":169.21,"edit":382.34,"verify":410.26,"sqlite":1359.96}
+{"interval":4,"pass":1,"state":7.99,"search":162.63,"edit":245.62,"verify":374.89,"sqlite":1327.67}
+{"interval":4,"pass":2,"state":2.4,"search":145.84,"edit":206.85,"verify":345.7,"sqlite":1387.07}
+{"interval":4,"pass":3,"state":12.43,"search":215.47,"edit":235.61,"verify":287.69,"sqlite":941.64}
+{"interval":20,"pass":0,"state":2.76,"search":165.92,"edit":320.88,"verify":540.11,"sqlite":1483.63}
+{"interval":20,"pass":1,"state":5.96,"search":193.41,"edit":301.1,"verify":387.44,"sqlite":1362.66}
+{"interval":20,"pass":2,"state":6.09,"search":130.26,"edit":224.81,"verify":297.8,"sqlite":1220.32}
+{"interval":20,"pass":3,"state":14,"search":130.7,"edit":227.49,"verify":392.94,"sqlite":929.08}

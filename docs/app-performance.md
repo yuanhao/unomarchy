@@ -1,5 +1,7 @@
 # Linux application performance and ARM64 execution
 
+[Runtime responsiveness, desktop redraws and live workloads](runtime-performance.md)
+
 [Resuming Pi and Python from VM snapshots](app-snapshots.md)
 
 [ARM64 register addressing and agent profiles](arm-registers.md)
