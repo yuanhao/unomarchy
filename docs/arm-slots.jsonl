@@ -1,0 +1,8 @@
+{"pair":1,"variant":"stock","cpu":[1057,1016,1016],"ms":22011,"sum":59628255,"js":421,"height":36000,"dom":1889}
+{"pair":1,"variant":"slots","cpu":[2373,1055,1028],"ms":24828,"sum":59628255,"js":796,"height":36000,"dom":3969}
+{"pair":2,"variant":"slots","cpu":[982,1279,1230],"ms":16106,"sum":59628255,"js":858,"height":36000,"dom":2335}
+{"pair":2,"variant":"stock","cpu":[1064,991,794],"ms":14576,"sum":59628255,"js":1195,"height":36000,"dom":2130}
+{"pair":3,"variant":"stock","cpu":[1764,2205,1701],"ms":26533,"sum":59628255,"js":772,"height":36000,"dom":5171}
+{"pair":3,"variant":"slots","cpu":[1460,1785,2853],"ms":18733,"sum":59628255,"js":498,"height":36000,"dom":2586}
+{"pair":4,"variant":"slots","cpu":[1191,1028,1102],"ms":10118,"sum":59628255,"js":157,"height":36000,"dom":1415}
+{"pair":4,"variant":"stock","cpu":[1062,975,1015],"ms":10943,"sum":59628255,"js":139,"height":36000,"dom":1668}

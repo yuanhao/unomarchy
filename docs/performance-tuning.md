@@ -359,3 +359,83 @@ Even with scrollY stable within 0.07 px, the visible row changed both
 times. Keep live switching confined to the probe. For a future experiment,
 test compositor-side reuse of unchanged pixels while keeping guest density
 fixed. Check input latency and stale frames before enabling it.
+
+## ARM64 interpreter register addresses · 14 December 2026
+
+The [dispatch counts](dispatch-counts.csv) put loads, adds and moves
+among the most frequent operations. They share an address calculation
+for slots in the emulated register file. Can reducing its arithmetic
+width improve Chromium without changing Linux or the browser?
+
+[Experimental kernel generator](../tools/arm-slots.mjs) derives the SMP
+binary from unkernel 0.3.0-261208-e33fa0c, checks its SHA-256, changes
+only function 240 in memory and validates the result. The application
+never imports this tool. Discard the experiment on an unkernel upgrade
+until the instructions and offsets have been reviewed again.
+
+The original computes the low 32 bits of
+`base + ((word >>> shift) & 2040)` in 64-bit arithmetic. The candidate
+truncates both inputs first and uses Wasm i32 operations. Mask 2040
+selects bits 3 through 10 after the shift. Shifts 5, 13 and 21 use
+only the low word (63, 58 and 40 sites respectively). Shift 29 needs
+upper bits so both sites remain unchanged. Addition wraps modulo 2³²
+in either version. Each replacement adds one byte of Wasm. Host JITs
+may already optimize the original expression.
+
+[Equivalence test](../test/arm-slots.test.mjs) executes both Wasm
+sequences for 256 slot values, three shifts, two surrounding bit
+patterns and five base addresses including overflow. It checks all
+7,680 comparisons, the rewrite counts, preservation of the input and
+rejection of a modified kernel. This is a focused check, not full OS
+compatibility coverage.
+
+### Reproduce
+
+From the repository root with dependencies installed and arch-next.erofs
+available, run on Node 24.7.0 with JSPI enabled.
+
+```sh
+node --test test/arm-slots.test.mjs
+node --experimental-wasm-jspi tools/bench-arm.mjs 4 > /tmp/arm-slots.jsonl
+```
+
+[Harness](../tools/bench-arm.mjs) and [raw trials](arm-slots.jsonl).
+Each pair alternates which variant goes first. Every trial starts
+a fresh four-vCPU guest with 2 GiB RAM on an Apple M2. Both variants
+use extracted SMP bytes and the default JIT settings. The three
+`cpu` samples time separate Python invocations including shell and
+interpreter startup, each verifying checksum 739441442944. The
+`ms` measurement starts after those invocations and covers the entire
+headless Chromium command through DOM dump and exit. The page measures
+`js` for 200,000 square roots and `dom` for creating and laying out
+2,000 rows. These guest measurements are included in the command
+duration. All timings are milliseconds. No external URL, network relay,
+Wayland desktop or host browser is involved. These trials cannot
+establish a scrolling or input latency improvement.
+
+### Decision
+
+**Keep the stock kernel.** Every trial returned JS checksum 59628255
+and height 36000. For each pair compute 100 × (candidate / stock − 1),
+using the middle of the three Python times per guest. Positive means
+slower. The final column is the median of four unrounded percentages.
+
+| Workload | Pair 1 | Pair 2 | Pair 3 | Pair 4 | Median change |
+|---|---:|---:|---:|---:|---:|
+| Python | +3.8% | +24.1% | +1.2% | +8.6% | +6.2% |
+| Chromium command | +12.8% | +10.5% | −29.4% | −7.5% | +1.5% |
+| Page JavaScript | +89.1% | −28.2% | −35.5% | +12.9% | −7.6% |
+| DOM and layout | +110.1% | +9.6% | −50.0% | −15.2% | −2.8% |
+
+Comparing pooled Chromium medians alone (18.29 s stock, 17.42 s
+candidate) would suggest a win. The candidate lost twice and won
+twice, with stock times ranging from 10.94 to 26.53 seconds.
+Four noisy pairs give no reliable evidence of a Chromium speedup.
+Python was slower in all four pairs. No application changes warranted.
+
+For a larger interpreter experiment, first sample adjacent handler
+pairs per CPU during scrolling. Look for recurrent straight-line
+sequences where a fused handler could skip an entire dispatch. Check
+fault state and instruction accounting against the original before
+timing any such change. Single-handler counts cannot predict how
+often a particular pair occurs.
