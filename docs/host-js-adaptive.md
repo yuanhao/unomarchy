@@ -1,5 +1,7 @@
 # When to run guest JavaScript on the host
 
+[Key-to-pixel measurements, Pi integration and limits for self-installed apps](host-js-interaction.md)
+
 15 December 2026 · [Original fixed paths](host-javascript.md) · [Lab](../tools/host-js) · [Node measurements](benchmarks/host-js-adaptive.jsonl) · [Isolation measurements](benchmarks/host-js-isolation.jsonl)
 
 **Keep this experiment opt-in.** Repeated CPU-heavy searches benefit when the guest can send an immutable dataset once and receive 40 results per request. Cheap queries can spend more time on the bridge than doing the work locally. Only two predefined operations participate. This does not accelerate arbitrary sites, Chromium generally, or other Linux applications.

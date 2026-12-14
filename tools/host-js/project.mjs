@@ -1,16 +1,10 @@
-import {execFileSync} from "node:child_process";
+import {files,ref} from "./fixture.mjs";
 import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import {Worker} from "node:worker_threads";
 import {createKernel} from "unkernel/node";
 import {serve} from "./trial.mjs";
 
-// Only committed source from the fixed research revision. No mounted directories.
-const ref="b2d432ff3626be9f41e5457f31a4ceaff260058d";
-const git=(...args)=>execFileSync("git",args,{encoding:"utf8"});
-const names=git("ls-tree","-r","--name-only",ref,"site","tools").trim().split("\n")
-  .filter(name=>name.endsWith(".mjs"));
-const files=names.map(name=>[name,git("show",ref+":"+name)]);
 const worker=new Worker(new URL("./project-worker.mjs",import.meta.url));
 let vm;
 try{

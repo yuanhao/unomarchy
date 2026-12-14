@@ -1,5 +1,7 @@
 # Unomarchy performance roadmap
 
+[Key-to-pixel measurements, Pi integration and limits for self-installed apps](host-js-interaction.md)
+
 [Experiment log](performance-tuning.md) · [Interaction results](interaction-performance.md) · [Engine comparison](engine-comparison.md)
 
 **Proposed plan based on feature branch revision 6da2f45.** Prioritize how quickly a running app responds to input and finishes useful work. Keep ordinary ARM64 Linux applications working in the same desktop, with the same files, terminal and permissions. Accelerate selected work directly through WebAssembly or browser rendering APIs where measurements justify it.

@@ -84,7 +84,7 @@ async function guest(persistent,heavy,adaptive){
     await post("report",{runs});
   }catch(e){await post("report",{error:String(e).slice(0,160)})}
 }
-const server=String.raw`
+export const server=String.raw`
 import socket,struct,hashlib,base64
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
