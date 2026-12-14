@@ -7,7 +7,7 @@ import { createMenu, loadModel } from "/fast-menu.mjs";
 import { createAppGrid } from "/fast-apps.mjs";
 import { createPicker } from "/fast-picker.mjs";
 import { createBluetooth } from "/fast-bt.mjs";
-import { createList, createDock } from "/fast-extra.mjs";
+import { createList, createDock, workspaceBar, qtDate } from "/fast-extra.mjs";
 import { createLock } from "/fast-lock.mjs";
 import { createPanels, qmlLib } from "/fast-panels.mjs";
 track("desktop_start", { options: location.search.slice(1) });
@@ -73,10 +73,6 @@ const size = () => { const cl = document.body.classList, full = cl.contains("ful
   desk.style.left = (pos === "left" ? bar : 0) + (side === "left" ? shelfW : 0) + "px"; desk.style.top = (pos === "top" ? bar : 0) + "px"; desk.style.width = innerWidth - (vert ? bar : 0) - shelfW + "px"; desk.style.height = innerHeight - (vert ? 0 : bar) - shelfH + "px"; }; size(); addEventListener("resize", size);
 // The clock, in Omarchy's formats (Qt's date format letters). The right button walks its ring of presets, as its bar does.
 const two = (n) => String(n).padStart(2, "0");
-const isoWeek = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
-const qtDate = (d, f) => { const ap = /AP|ap/.test(f.replace(/'[^']*'/g, "")), L = (o) => d.toLocaleDateString("en", o), h12 = d.getHours() % 12 || 12;
-  return f.replace(/'([^']*)'|dddd|ddd|dd|d|MMMM|MMM|MM|M|yyyy|yy|HH|H|hh|h|mm|m|ss|s|ww|AP|ap/g, (t, lit) => (lit !== undefined ? lit : { dddd: L({ weekday: "long" }), ddd: L({ weekday: "short" }), dd: two(d.getDate()), d: d.getDate(), MMMM: L({ month: "long" }), MMM: L({ month: "short" }), MM: two(d.getMonth() + 1), M: d.getMonth() + 1,
-    yyyy: d.getFullYear(), yy: two(d.getFullYear() % 100), HH: two(d.getHours()), H: d.getHours(), hh: two(ap ? h12 : d.getHours()), h: ap ? h12 : d.getHours(), mm: two(d.getMinutes()), m: d.getMinutes(), ss: two(d.getSeconds()), s: d.getSeconds(), ww: two(isoWeek(d)), AP: d.getHours() < 12 ? "AM" : "PM", ap: d.getHours() < 12 ? "am" : "pm" }[t])); };
 let clockFormat = store.get("clock", "dddd HH:mm"), clockRing = ["dddd HH:mm", "d MMMM 'W'ww yyyy"];
 // A narrow screen cannot hold Omarchy's bar as it is: the three groups would run into each other. fitBar gives up the least
 // needed first, step by step, until they clear: the start-up text and the long clock, the widgets by the clock, the empty workspaces, then every workspace but the one shown.
@@ -411,14 +407,19 @@ sync; echo carried`;
 
   // ---- windows ----
   // Workspaces as Omarchy's bar draws them (Workspaces.qml): the one shown is a glyph, the others their number, the empty ones dimmed.
-  const renderBar = () => { const cur = tiler.workspace(), occ = new Set(tiler.occupied()), show = new Set([1, 2, 3, 4, 5, cur, ...occ]);
-    $("ws").replaceChildren(...[...show].sort((a, b) => a - b).map((n) => { const b = document.createElement("button"); b.textContent = n === cur ? "\u{f14fb}" : n === 10 ? "0" : n; b.className = (n === cur ? "cur " : "") + (occ.has(n) ? "occ" : ""); b.onclick = () => tiler.go(n); return b; }));
-    dock?.refresh();
-    document.body.classList.toggle("full", desk.classList.contains("fullscreen")); size();
-    if (!mark.window && tiler.windows().length) mark.window = Math.round(performance.now() - t0); };
-  tiler = window.tiler = createTiler({ container: desk, onChange: renderBar, superHeld: (e) => (metaSuper ? e.metaKey : e.altKey) });
+  const updateWorkspaces = workspaceBar($("ws"), n => tiler.go(n));
+  const renderBar = () => {
+    const occupied = tiler.occupied();
+    updateWorkspaces(tiler.workspace(), occupied);
+    document.body.classList.toggle("full", desk.classList.contains("fullscreen"));
+    dock?.refreshWindows();
+    size();
+    if (!mark.window && occupied.length) mark.window = Math.round(performance.now() - t0);
+  };
+  tiler = window.tiler = createTiler({ container: desk, paceResize: q.get("resize") !== "immediate", onChange: renderBar, superHeld: (e) => (metaSuper ? e.metaKey : e.altKey) });
   const gpuStat = window.gpuStat = { commits: 0, images: 0, ms: 0 };
   wl = window.wl = await createWland({ container: desk, link: createStreamLink(vm.vsock.listen(1023)), decorations: "server", autoFocus: false, manageDisplay: false,
+    onEvent: event => tiler.onEvent(event),
     mount: (w) => tiler.mount(w), unmount: (w) => tiler.unmount(w), shortcuts: { keys: false, drag: false },   // the keys and the drags are the tiler's
     buffers: { open: (h) => vm.shm.openId(h.id), view(f, off, len) { try { return f.inPlace ? f.views(off, len) : null; } catch { return null; } },
       read: async (f, off, dst) => dst.set(await f.read(off, dst.length)), close: (f) => void f.close() },
@@ -426,7 +427,7 @@ sync; echo carried`;
     // over as an ImageBitmap with no readback (as unkernel's own page does, web/src/wayland/buffers.ts). Without it they draw in software.
     ...(vm.gl?.gpu ? { gpu: { resolve(ref) { gpuStat.commits++; if (ref.offset !== 0) return null; const t = performance.now(), opts = { width: ref.width, height: ref.height, opaque: ref.format === 0x34325258 || ref.format === 0x34324258, flipY: !!(ref.flags & 1) };
         const got = (img) => { if (img) gpuStat.images++; gpuStat.ms += performance.now() - t; return img; }, r = vm.gl.gpu.image(ref.resource, opts); return r instanceof Promise ? r.then(got) : got(r); }, release: (img) => img.close() } } : {}) });
-  tiler.attach(wl); vm.exited?.then(() => wl.dispose()); renderBar(); window.softKeysOn = softKeys(desk);
+  tiler.attach(wl); vm.exited?.then(() => { tiler.detach(); wl.dispose(); }); renderBar(); window.softKeysOn = softKeys(desk);
   // A GPU-drawn app may keep a buffer bigger than its window after it shrinks and show only the top-left part of it
   // (wp_viewport's source; Chromium does on every resize down). The link carries the window's size but not that source,
   // so the whole buffer would be squeezed into the window. Where a canvas holds more than its box shows, it is laid out
@@ -587,7 +588,7 @@ setsid -f nice -n 10 chromium --no-startup-window --keep-alive-for-test >/dev/nu
   // ---- the dock ----
   let pinned = cfg.dock?.pinned || [];
   dock = window.dock = createDock({ el: $("dock"), host: { t: tr, hint: (el, t) => pops.hint(el, t), pinned: () => pinned, setPinned: (l) => { pinned = l; out(`python3 - <<'PY'\nimport json,os\np=os.path.expanduser("~/.config/omarchy/shell.json")\ntry: d=json.load(open(p))\nexcept Exception: d={}\nd.setdefault("dock",{})["pinned"]=${JSON.stringify(JSON.stringify(l))}\nd["dock"]["pinned"]=json.loads(d["dock"]["pinned"])\njson.dump(d,open(p,"w"),indent=2)\nPY`).catch(() => {}); },
-    apps: () => allApps, iconUrl: (n) => icons[n] || "", iconsRead: () => iconsRead, windows: () => tiler.windows(), occupied: () => tiler.windows().some((w) => w.ws === tiler.workspace()), fullscreen: () => document.body.classList.contains("full"), appGrid: () => shellCall(["omarchy.dock", "apps"]),
+    apps: () => allApps, iconMap: () => icons, iconUrl: (n) => icons[n] || "", iconsRead: () => iconsRead, windows: () => tiler.windows(), occupied: () => tiler.hasWindows(), fullscreen: () => document.body.classList.contains("full"), appGrid: () => shellCall(["omarchy.dock", "apps"]),
     closeWindow: (k) => { tiler.focusKey(k); tiler.close?.(); }, focus: (k) => { const w = tiler.windows().find((x) => x.key === k); if (w) { tiler.go(w.ws); tiler.focusKey(k); } }, launch: (id, name) => launchApp(id, name) } }); dock.refresh();
   // Appearance > Top Bar and Dock: Omarchy's scripts write shell.json and say reloadConfig; the page reads it again and
   // applies it: the bar's position and background, the dock's position, visibility and background, the pinned apps. Hide Bar is a toggle file.

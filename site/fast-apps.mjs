@@ -20,7 +20,19 @@ export function createAppGrid({ el, search: A, host }) {
     const cardH = Math.min(H - my * 2, Z.inset * 2 + Z.header + Z.headerGap + 4 * Z.cellH);
     Object.assign(card.style, { width: cardW + "px", height: cardH + "px" }); $(".inner").style.width = columns * cw + "px"; grid.style.gridTemplateColumns = `repeat(${columns}, ${cw}px)`;
   }
-  function paint() { for (const c of grid.children) c.classList.toggle("cur", +c.dataset.i === S.sel); const v = grid.querySelector(".cur .ver"); if (v) v.textContent = host.version(S.apps[S.sel]?.id) || ""; }
+  let cursor;
+  function paint() {
+    const next = grid.children[S.sel];
+    if (cursor !== next) {
+      cursor?.classList.remove("cur");
+      next?.classList.add("cur");
+      cursor = next;
+    }
+    if (next) {
+      const v = next.querySelector(".ver"), value = host.version(S.apps[S.sel]?.id) || "";
+      if (v.textContent !== value) v.textContent = value;
+    }
+  }
   function reveal() { const c = grid.children[S.sel]; if (!c) return; const top = c.offsetTop, bot = top + c.offsetHeight; if (top < box.scrollTop) box.scrollTop = top; else if (bot > box.scrollTop + box.clientHeight) box.scrollTop = bot - box.clientHeight; }
   function draw() {
     $(".txt").textContent = S.filter || host.t("dock.searchApps", "Search apps…"); $(".txt").classList.toggle("ph", !S.filter);
