@@ -31,7 +31,7 @@
 <div class="presets" id="presets" aria-label="Ready-made machines"></div>
 <div class="grid">
 <label>Memory<select id="mem"><option value="1024">1 GB</option><option value="2048" selected>2 GB</option><option value="3072">3 GB</option><option value="4096">4 GB</option></select></label>
-<label>Processors<select id="cpus"><option value="" selected>Automatic (up to 4)</option><option value="1">1</option><option value="2">2</option><option value="4">4</option></select></label>
+<label>Processors<select id="cpus"><option value="" selected>Automatic (up to 4)</option><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="6">6 (experimental)</option><option value="8">8 (experimental)</option></select></label>
 <label>Graphics<select id="gpu"><option value="" selected>Your graphics card</option><option value="0">Software only</option><option value="vk">Your card, with Vulkan (experimental)</option></select></label>
 <label>What is kept<select id="keep"><option value="" selected>Kept in this browser</option><option value="0">This visit only</option><option value="wipe">Start over: delete the stored machine</option></select></label>
 <label>Internet<select id="net"><option value="" selected>Through your relay</option><option value="0">Offline</option></select></label>
@@ -53,7 +53,7 @@
 <div class="scroll"><table>
 <tr><th>Option</th><th>Default</th><th>What it does</th></tr>
 <tr><td>mem=&lt;MB&gt;</td><td>2048 (1024 on phones)</td><td>Memory of the machine. Tried from 768 to 4096. More lets heavy programs run; a browser may end a tab that asks for too much.</td></tr>
-<tr><td>cpus=&lt;n&gt;</td><td>your cores, at most 4</td><td>Processors of the machine.</td></tr>
+<tr><td>cpus=&lt;n&gt;</td><td>your cores, at most 4</td><td>Virtual processors. Try 6 or 8 on a desktop with enough cores. More processors may slow startup or compete with other apps.</td></tr>
 <tr><td>gpu=0 | 1</td><td>1 (0 on iPhone and iPad)</td><td>Programs draw on your graphics card. <code>gpu=0</code> draws in software: slower for video and 3D, the same for terminals and menus.</td></tr>
 <tr><td>va=0</td><td>on, with the GPU</td><td>Turns off video decoding on your graphics card.</td></tr>
 <tr><td>vk=1</td><td>off</td><td>Adds Vulkan (experimental) for programs that ask for it, such as local language models. Needs a browser with WebGPU.</td></tr>
@@ -131,6 +131,7 @@ function naming() {
   const why = [
     mem <= 1024 ? "Light enough for an old laptop." : mem >= 4096 ? "Room for the heavy programs." : mem === 3072 ? "A little more room than usual." : "The usual size.",
     wipe ? "Deletes the stored machine and starts a clean one." : once ? "Leaves no trace: nothing is stored when you close the tab." : "Remembers your files and settings in this browser.",
+    +v("cpus") > 4 ? "Using " + v("cpus") + " virtual processors. Choose Automatic if your device slows down." : "",
     off ? "Linux is offline. Unomarchy Web uses this device’s connection." : "",
     v("gpu") === "vk" ? "Vulkan on, for local language models." : v("gpu") === "0" ? "Draws without your graphics card." : "",
     $("quiet").checked ? "No wallpaper, no screensaver, no background browser." : "",

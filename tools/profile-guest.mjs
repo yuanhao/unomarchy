@@ -1,9 +1,12 @@
 // Run separately from timing comparisons. No network or persistent disk.
 import { createKernel } from "unkernel/node";
 import { resolve } from "node:path";
+import { cpuOrder } from "./cpu-sweep.mjs";
 import { fixture } from "./browser-workload.mjs";
+const counts = cpuOrder(process.env.CPUS ?? "4", 0);
+if (counts.length !== 1) throw Error("Profile one CPU count per process");
 const vm = await createKernel({ distro:resolve(process.argv[2]), worker:true, shm:true,
-  cpus:4, memoryMiB:2048, profile:{insns:500000} });
+  cpus:counts[0], memoryMiB:2048, profile:{insns:500000} });
 async function sh(cmd, input) {
   const r = await vm.exec("bash", ["-c", "export XDG_RUNTIME_DIR=/tmp/xdg PATH=/usr/share/omarchy/bin:$PATH; "+cmd],
     { input, signal:AbortSignal.timeout(120000) });
@@ -25,7 +28,7 @@ async function phase(name,cmd,input) {
   }
   const title=output.match(/<title>DONE(.*?)<\/title>/)?.[1];
   if(name.startsWith("browser") && JSON.parse(title || "null")?.sum !== 59628255) throw Error("Page did not complete");
-  console.log(JSON.stringify({name,ms,cpus:b.cpus,jit,live:b.jit.live,files:diff("files",r=>r.path.split("/").pop()),
+  console.log(JSON.stringify({name,ms,requestedCpus:counts[0],cpus:b.cpus,jit,live:b.jit.live,files:diff("files",r=>r.path.split("/").pop()),
     sites:diff("sites",r=>r.path.split("/").pop()+"+"+r.off),title}));
 }
 try {

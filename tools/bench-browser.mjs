@@ -1,4 +1,6 @@
 // Run with Node 24, a built image + packs, and Playwright installed. No external traffic by default.
+import { cpus as hostCpus, freemem } from "node:os";
+import { cpuOrder, hostBusyPercent } from "./cpu-sweep.mjs";
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -13,24 +15,41 @@ const { IMG = "arch.erofs", PORT = "8797", RUNS = "1", MODE = "cold", SITE = "",
 const base = "http://127.0.0.1:" + PORT;
 if (!["cold","immediate","warm","return","idle"].includes(MODE) || !Number.isInteger(+RUNS) || +RUNS < 1) throw Error("Invalid MODE or RUNS");
 if (SITE && !/^https?:$/.test(new URL(SITE).protocol)) throw Error("SITE must be HTTP(S)");
-for (const path of [IMG, IMG.replace(/\.erofs$/, ".fast.pack")])
+const useSW = process.env.SW !== "0";
+if (!useSW && MODE === "return") throw Error("Return mode requires service worker caching");
+for (const path of useSW ? [IMG, IMG.replace(/\.erofs$/, ".fast.pack")] : [IMG])
   if (!existsSync(root + path)) throw Error("Missing " + path);
-if (![".fast.more.pack",".more.pack"].some(ext=>existsSync(root+IMG.replace(/\.erofs$/,ext)))) throw Error("Missing browser pack");
+if (useSW && ![".fast.more.pack",".more.pack"].some(ext=>existsSync(root+IMG.replace(/\.erofs$/,ext)))) throw Error("Missing browser pack");
+const counts = cpuOrder(process.env.CPUS, 0);
 const server = spawn(process.execPath, ["serve.mjs"], { cwd: root, env: { ...process.env, PORT, IMAGE: IMG }, stdio: ["ignore","pipe","inherit"] });
 let browser;
 try {
   await Promise.race([once(server.stdout,"data"), once(server,"exit").then(()=>{throw Error("Server failed to start")}), sleep(10000,null,{ref:false}).then(()=>{throw Error("Server timeout")})]);
   browser = await chromium.launch({ args: process.env.SOFT ? ["--enable-unsafe-swiftshader","--ignore-gpu-blocklist"] : ["--use-angle=metal","--enable-gpu"] });
-  for (let run=0;run<+RUNS;run++) {
+  for (let run=0;run<+RUNS;run++) for (const cpus of cpuOrder(process.env.CPUS, run)) {
     const context = await browser.newContext({ viewport:{width:1440,height:900}, deviceScaleFactor:+DPR });
-    try { console.log(JSON.stringify(await measure(context,run))); } finally { await context.close(); }
+    try {
+      console.log(JSON.stringify(await measure(context,run,cpus)));
+    } catch (error) {
+      if (counts.length === 1) throw error;
+      console.log(JSON.stringify({run,requestedCpus:cpus,failed:true,error:error.name}));
+      process.exitCode = 1;
+    } finally { await context.close(); }
   }
 } finally { server.kill(); await browser?.close(); }
 
-async function measure(context,run) {
+async function measure(context,run,cpus) {
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.benchmarkHidden = document.hidden;
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) window.benchmarkHidden = true;
+    });
+  });
   const stats = async () => (await fetch(base+"/stats")).json();
   const query = new URLSearchParams({keep:"0", idle:"0", warm:["cold","return"].includes(MODE)?"0":"1", render:SCALE});
+  if (!useSW) query.set("sw","0");
+  if (cpus !== null) query.set("cpus", String(cpus));
   if (process.env.DEFER_LAUNCHER === "1") query.set("deferLauncher","1");
   if (SITE) query.set("relay","/wisp/"); else query.set("net","0");
   if (process.env.PROFILE) query.set("profile","200000");
@@ -38,7 +57,7 @@ async function measure(context,run) {
     await page.goto(base+"/desktop?"+query);
     await page.waitForFunction(()=>window.readyMs || window.bootErr,null,{timeout:240000});
     const info = await page.evaluate(()=>({error:window.bootErr, sw:window.swOn, readyMs:window.readyMs}));
-    if (info.error || !info.sw) throw Error(info.error || "Missing service worker");
+    if (info.error || (useSW && !info.sw)) throw Error(info.error || "Missing service worker");
     return info.readyMs;
   };
   if (MODE==="return") {
@@ -46,10 +65,15 @@ async function measure(context,run) {
     await page.waitForFunction(()=>window.swStats?.state==="stored" || (navigator.serviceWorker.controller.postMessage({type:"stats"}),false),null,{polling:500,timeout:120000});
     await page.goto("about:blank");
   }
+  const initialCPU = hostCpus();
   const before=await stats(), readyMs=await boot();
   if (MODE==="warm") await page.waitForFunction(()=>window.mark.warm,null,{timeout:120000});
   if (MODE==="idle") await sleep(30000);
   const out={run,deferLauncher:query.has("deferLauncher"),mode:MODE,image:IMG,site:SITE?new URL(SITE).hostname:"local",scale:+SCALE,dpr:+DPR,readyMs};
+  Object.assign(out, {requestedCpus:cpus}, await page.evaluate(() => {
+    const { cpus, cpuLimit } = window.vm.stats();
+    return { actualCpus:cpus, cpuLimit:cpuLimit?.reason, hostThreads:navigator.hardwareConcurrency };
+  }));
   const profile=()=>page.evaluate(()=>window.vm.profile());
   if (MODE!=="idle") {
     if (!SITE) await page.evaluate(async html=>{
@@ -77,7 +101,7 @@ async function measure(context,run) {
           })),
           gpu:window.gpuStat, marks:window.mark, jit:window.vm.stats()?.jit
         })).catch(()=>null);
-        console.error(JSON.stringify({run,stage,state}));
+        console.error(JSON.stringify({run,requestedCpus:cpus,stage,state}));
         throw error;
       }
     }
@@ -107,6 +131,10 @@ async function measure(context,run) {
       out.samples=Object.entries(totals).sort((a,b)=>b[1]-a[1]).slice(0,12);
     }
   }
+  out.hidden = await page.evaluate(() => window.benchmarkHidden);
+  out.sw = useSW;
+  out.hostBusyPct = hostBusyPercent(initialCPU, hostCpus());
+  out.hostFreeMiB = Math.round(freemem() / 1048576);
   const after=await stats();
   out.transfers=Object.fromEntries(Object.entries(after).filter(([k])=>/\.(erofs|pack)$/.test(k)).map(([k,v])=>[k,{bytes:v.bytes-(before[k]?.bytes||0),requests:v.requests-(before[k]?.requests||0)}]));
   out.marks=await page.evaluate(()=>window.mark);

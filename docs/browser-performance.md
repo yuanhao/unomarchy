@@ -266,3 +266,70 @@ Chrome smoke checks covered the live Omarchy homepage, scrolling, a
 frame-ancestors refusal and successful new-tab fallback, an empty-address
 Chromium launch, side-by-side tiling, workspace switching, closing and
 reopening the tile, and a lock/unlock cycle with iframe focus.
+
+## Linux Chromium CPU sweep · 14 December 2026
+
+The processor control in Options leaves Automatic at up to four virtual
+CPUs. Six and eight are experimental manual choices. The query already
+works on the desktop, for example `/desktop?cpus=6`. Return to Automatic
+by dropping the parameter. No kernel changes or disk migration required.
+
+### Repeat with Playwright
+
+```sh
+IMG=arch-next.erofs CPUS=4,2,1,6,8 RUNS=2 MODE=cold DPR=2 SW=0 node tools/bench-browser.mjs > sweep.jsonl
+CPUS=6 node --experimental-wasm-jspi tools/profile-guest.mjs arch-next.erofs
+```
+
+The first command reverses order every other round and records requested
+and effective CPU counts. Each multi-count failure emits a failed row and
+sets a nonzero exit status while allowing the remaining runs to proceed.
+Inspect stderr for milestones. Exclude backgrounded runs from comparisons.
+Omit SW=0 for normal pack caching. The second command runs a separate
+headless profile with instrumentation. Keep it separate from timing runs.
+
+### Foreground Chrome measurements
+
+The local macOS environment blocked automated Playwright browser launch.
+These measurements used an isolated development copy in existing Chrome
+on Apple M2, 1391 × 1113 at DPR 2, arch-next, disposable 2 GiB Linux guest.
+Network, service worker, standby, speculative warmup, idle timer and
+Unomarchy Web were disabled. This represents a cold guest on local storage.
+Host caches were shared. An in-page test driver read Linux CPU IDs from
+`/sys/devices/system/cpu/online`, wrote the standard browser-workload fixture
+and launched Chromium after desktop readiness. It polled every 40 ms,
+with a 120 s limit for the window and another 90 s for the ready title.
+A synthetic A key went through the desktop keyboard bridge. The fixture
+includes 200,000 square roots, 2,000 rows, layout and 90 scroll intervals.
+No real sites or network timings are included.
+
+[All eight attempts](cpu-sweep.csv) ran in the foreground. All requested
+counts came online. One CPU took 59.09 s to boot and hit the window timeout.
+Two CPUs took 33.63 s to boot and 124.98 s from launch to fixture completion.
+Each remaining count ran twice in opposite order. The table shows arithmetic
+means, including means of the individual frame percentiles. All seven
+completions returned checksum 59628255, height 37053 and 90 intervals.
+
+| vCPUs | Boot s | Window s | Fixture s | JS ms | Layout ms | Frame median / p95 ms | Key ms | Host busy | Guest available MiB |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 4 | 29.78 | 54.60 | 72.27 | 930 | 12752 | 58.5 / 300.9 | 335 | 59.7% | 1431 |
+| 6 | 36.92 | 49.11 | 60.46 | 794 | 10628 | 33.0 / 252.1 | 318 | 57.9% | 1374 |
+| 8 | 37.17 | 51.65 | 62.60 | 612 | 9470 | 33.5 / 221.7 | 326 | 59.0% | 1340 |
+
+Window and fixture times both start at the launch request and overlap.
+Key measures guest key handler to two animation callbacks. The CSV also
+includes host dispatch to title observation. Neither measures physical
+display latency. Frame intervals come from guest animation callbacks.
+Host busy is the non-idle fraction of macOS CPU ticks during the attempt.
+Peak active + wired + compressed physical pages were sampled every two
+seconds using vm_stat. Both include unrelated processes. The Playwright
+runner reports endpoint host free memory instead of peak page counts.
+
+Six CPUs reduced mean launch-to-fixture time by 16.3% versus four but
+added 7.1 s to boot. In reverse order the lead shrank to 4.3 s, less than
+the 10.1 s boot penalty in that pair. Eight recorded the fastest mean
+layout but key times swung from 223 to 428 ms. Keep Automatic unchanged.
+Try six for longer sessions on similar hardware. More runs on additional
+hosts with normal caching and warmup are needed before changing policy.
+Next profile Chromium renderer activity and CPU scheduling during the
+slow frames. This sample cannot attribute stalls to JIT or memory access.
