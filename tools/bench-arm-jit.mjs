@@ -1,17 +1,21 @@
 // One fresh Node process per configuration, so all CPU workers inherit the same policy.
+import { directDispatch } from "./arm-direct.mjs";
+import { originalSmp } from "./arm-slots.mjs";
 import { cpus } from "node:os";
 import { hostBusyPercent } from "./cpu-sweep.mjs";
 import { createKernel } from "unkernel/node";
 import { resolve } from "node:path";
 import { html, reference } from "./v8-workload.mjs";
 const mode=process.argv[2]??"stock";
-if(!["stock","interpreter","unchained","late","early"].includes(mode)) throw Error("Unknown ARM JIT policy");
+if(!["stock","interpreter","unchained","late","early","direct","original"].includes(mode)) throw Error("Unknown ARM JIT policy");
 for(const k of ["KW_JIT_CHAIN","KW_JIT_COST","KW_JIT_V2","KW_JIT_TAIL"]) delete process.env[k];
 if(mode==="unchained") process.env.KW_JIT_CHAIN="0";
 if(mode==="late") process.env.KW_JIT_COST="2";
 if(mode==="early") process.env.KW_JIT_COST="1";
 const profile=process.argv.includes("--profile");
-const vm=await createKernel({distro:resolve("arch-next.erofs"),worker:true,shm:true,cpus:4,memoryMiB:2048,
+const smp=["direct","original"].includes(mode) ? await originalSmp() : null;
+const kernel=smp ? Uint8Array.from(mode==="direct" ? directDispatch(smp) : smp) : undefined;
+const vm=await createKernel({kernel,distro:resolve("arch-next.erofs"),worker:true,shm:true,cpus:4,memoryMiB:2048,
   jit:mode!=="interpreter",profile:profile?{insns:500000}:undefined});
 async function sh(cmd,input){
   const r=await vm.exec("bash",["-c","export XDG_RUNTIME_DIR=/tmp/xdg; "+cmd],{input,signal:AbortSignal.timeout(150000)});

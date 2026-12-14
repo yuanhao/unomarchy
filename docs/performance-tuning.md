@@ -15,6 +15,30 @@ contains commands, prerequisites, failure cases and full tables.
 and experiments on heavy websites. These branch results do not describe
 a deployed release.
 
+## Where to start
+
+Use [browser options](browser-options.md) to choose settings and
+[local relay setup](local-relay.md) to reproduce an online guest.
+The sections below retain the original experiments in sequence.
+Later measurements can narrow earlier recommendations.
+
+| Symptom or goal | Evidence and decision |
+| --- | --- |
+| Slow first launch | [Boot and launch](#what-we-tried) and [standby](#testing-the-100-target--14-december-2026). Standby moves work earlier. A 52 ms focus switch after preparation does not measure a fresh launch. |
+| Slow return to a site | [History and prerender](#chromium-history-and-speculative-navigation). Eligible history returns can already reuse a page. Do not promise this for arbitrary links. |
+| Choppy scrolling | [CPU and scale together](#cpu-count-and-render-scale-together). A smaller viewport reversed the earlier 70% result. Start at automatic CPUs and full scale. |
+| Connected but no page | [TCP and QUIC](#tcp-only-relay-and-chromium-quic) and [media requests](renderer-media.csv). Distinguish a relay handshake from guest DNS, HTTP and actual playable bytes. |
+| Apparent crash | [Disk retries](#short-image-server-interruptions) and [30-minute run](#thirty-minute-result-and-decision). Check guest OOM, renderer errors and live window state separately. The original crash remains unexplained. |
+| Video plays before page controls appear | [Startup profile](#where-startup-time-went). Script accounted for 63.4% of observed renderer task time. [V8 tiering](#v8-tiering-screen) helped a synthetic workload. Keep Sparkplug opt-in. |
+| Video stops | [Two-minute controls](#can-playback-continue-after-the-first-minute). The native video and a controlled guest stream continued. Guest YouTube still failed. Neither control isolates the live service, profile or relay. |
+| Emulator bottleneck | [Module reuse](jit-reuse.csv), [register addresses](#arm64-interpreter-register-addresses--14-december-2026), [translation policy](#independent-headless-comparison) and [handler dispatch](#direct-handler-dispatch). The graphical comparison did not support changing the adaptive JIT. |
+
+**How to read the numbers.** Only compare rows within the same
+experiment. A Linux command finishing, a window title changing, controls
+responding and a video playing continuously have different finish lines.
+The raw files linked in each section retain rejected runs where possible.
+For the latest ARM work see [reproduction commands](#repeat-the-arm-tests).
+
 ## What we tried
 
 | Change and revision | Evidence | Decision |
@@ -1098,7 +1122,7 @@ compositing and scheduling. The next comparison should run the same
 script fixture under both hosts to isolate those differences. No live
 website speedup follows from these results.
 
-### Reproduce
+### Repeat the ARM tests
 
 Run from the root with arch-next.erofs and Node 24. Use clean output
 files for each run. Profiling rows cannot enter the timing summary.
@@ -1130,3 +1154,96 @@ tab. Preserve the viewport. The lab pins the cost hint in three worker
 locations in memory and rejects an unexpected layout. Omit JIT_COST
 for adaptive behavior. Stop the diagnostic servers to remove the lab
 routes. The installed kernel and ordinary desktop are unchanged.
+
+## Direct handler dispatch
+
+**Decision on 14 December 2026.** Leave the pinned unkernel binary
+alone. A change affecting every decoded dispatch produced no consistent
+gain. No browser flags, relay behavior or persistent guest data changed.
+
+### Which handlers execute most often?
+
+[Script pairs](arm-script-pairs.csv) cover one guest Chromium command,
+including startup and shutdown, with the V8 object and integer workload.
+The same profiler previously measured the [layout fixture](arm-pairs.csv).
+Both use four CPUs. Sum the count column grouped by the second handler
+to count incoming transitions. Percentages use the sum of all counts
+within that run. Timing trials below run without counters.
+
+| Handler or sequence | Script workload | Layout workload |
+| --- | ---: | ---: |
+| All transitions | 1,647,866,582 | 1,613,627,034 |
+| Immediate 64-bit load, ldr64_i | 8.75% | 8.65% |
+| Immediate add, add_i | 8.33% | 8.18% |
+| Conditional branch, bcond_x | 7.46% | 7.02% |
+| Register move, mov | 6.18% | 6.17% |
+| adds_i or adds_rr followed by bcond_x | 5.59% | 5.21% |
+| Ten most frequent pairs | 15.49% | 15.39% |
+
+The top two pairs repeat across both tests, but even perfect fusion
+would save only one dispatch per eligible pair. Transition counts
+include synthetic operations and can span unrelated blocks. They do
+not measure CPU time or identify a safe fusion site. Both commands
+include much of the same browser startup. For script-specific results,
+measure a long-running renderer after startup with counters sampled
+at page phase boundaries.
+
+### What changed inside the test kernel?
+
+[Direct dispatch](../tools/arm-direct.mjs) works on a private copy
+of the SHA-256-checked e33fa0c SMP bundle. In user_mode_loop the
+original extracts the low byte of a decoded word, subtracts one and
+looks up a branch depth. Tag zero underflows to the default. The
+candidate wraps to 32 bits before masking, removes the subtraction
+and puts the same default at table index zero. Tags 1–89 retain their
+original destinations. Higher tags still use the default. A nop
+keeps subsequent offsets identical. No instruction body, guest
+register, memory check or compilation threshold changes.
+
+[Tests](../test/arm-jit.test.mjs) decode the old and new tables
+independently, compare all 256 byte values, check the unchanged bytes
+outside the edit and reject a different kernel. Both variants load
+the SMP bytes explicitly to keep the launch paths comparable.
+
+### Paired results
+
+[Raw trials](arm-direct.jsonl) cover eight fresh VMs with two
+fresh-profile Chromium launches each. Same JavaScript workload,
+checksums, timing boundaries and memory as the ARM policy comparison.
+Every launch passed with zero failed or refused compilations.
+
+| Median across four VMs | Original | Direct | Direct wins |
+| --- | ---: | ---: | ---: |
+| First command wall ms | 9,162 | 9,283 | 2 of 4 |
+| Second command wall ms | 7,267 | 7,449 | 1 of 4 |
+| First page script ms | 2,263.5 | 2,258.5 | 2 of 4 |
+| Second page script ms | 2,018 | 2,258 | 2 of 4 |
+
+Direct took 1.3% longer by first-launch median and 2.5% longer by
+second-launch median. These small samples do not establish a slowdown.
+There is insufficient evidence to change the shipped emulator. The
+next useful measurement is time per handler or instruction family,
+separating cold Chromium setup from steady renderer activity. Avoid
+ranking handlers by frequency alone.
+
+### Reproduce the dispatch experiment
+
+Use the repository root, pinned dependencies, Node 24 and arch-next.erofs.
+Run the instrumented command separately from the timing loop. Use an
+isolated shell for the loop so an error exits only the test process.
+
+```sh
+node --experimental-wasm-jspi --import ./tools/pair-worker.mjs tools/bench-pairs.mjs --v8 >script-pairs.csv
+(
+  set -e
+  for mode in original direct direct original direct original original direct
+  do
+    node --experimental-wasm-jspi tools/bench-arm-jit.mjs "$mode"
+  done
+) >direct.jsonl
+node tools/arm-jit-summary.mjs direct.jsonl
+node --test test/arm-jit.test.mjs
+```
+
+Omit --v8 to reproduce the older layout workload. The direct variant
+exists only for the lifetime of the test process. No rollback is needed.

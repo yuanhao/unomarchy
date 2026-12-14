@@ -18,13 +18,14 @@ async function sh(cmd,input) {
   return String(r.stdout);
 }
 try {
-  const html = fixture.split("const gaps=")[0] + 'document.title="DONE"+JSON.stringify(result);</script>';
+  const v8 = process.argv.includes("--v8") ? await import("./v8-workload.mjs") : null;
+  const html = v8 ? v8.html : fixture.split("const gaps=")[0] + 'document.title="DONE"+JSON.stringify(result);</script>';
   await sh("mkdir -m700 /tmp/xdg; sed -i '/^--password-store=/d' ~/.config/chromium-flags.conf; echo --password-store=basic >> ~/.config/chromium-flags.conf; cat >/tmp/test.html",html);
   const a = snapshot();
   const dom = await sh("chromium --headless=new --dump-dom file:///tmp/test.html");
   const b = snapshot();
   const result = JSON.parse(dom.match(/<title>DONE(.*?)<\/title>/)?.[1] || "null");
-  if (result?.sum !== 59628255 || !(result.height>0)) throw Error("Incomplete workload");
+  if (v8 ? result?.check !== v8.reference : result?.sum !== 59628255 || !(result.height>0)) throw Error("Incomplete workload");
   const rows = [];
   for (const [i,first] of handlers.entries()) for (const [j,second] of handlers.entries()) {
     const k = i*128+j;

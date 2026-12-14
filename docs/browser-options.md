@@ -81,3 +81,20 @@ or **Chromium** to stay inside Linux. Both use the typed address.
 **Preview** attempts an embedded view. The tile cannot reliably detect
 a remote site's refusal, so it leaves the choice to you. Changing the
 Linux relay does not affect the embedded view.
+
+## Local experiments
+
+These settings are for disposable guests. Save your work outside
+the guest before restarting. Start with
+`/desktop?keep=0&native=0&warm=0&idle=0` and change one variable at a time.
+
+- Append `&sparkplug=1` on localhost or 127.0.0.1 to try eager guest
+  JavaScript compilation. The [synthetic test](performance-tuning.md#v8-tiering-screen)
+  showed a small benefit on object work. A live site may behave differently.
+- Append `&quic=0` with a connected relay to disable QUIC for guest
+  Chromium. It can reduce refused UDP requests. It did not prevent the
+  YouTube playback error.
+
+Remove the experimental parameter and boot another disposable guest
+to revert. The ARM compilation and dispatch comparisons are developer
+benchmarks only. They are not settings on the desktop.

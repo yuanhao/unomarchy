@@ -28,3 +28,26 @@ test("incomplete, failed, instrumented and mismatched trials cannot enter timing
   for(const change of [{mode:"early"},{files:[]},{tiers:{}},{jit:{...pair[1].jit,failed:1}},{math:NaN}])
     assert.throws(()=>summarizeArm([pair[0],{...pair[1],...change}]));
 });
+
+test("direct dispatch preserves every handler and the default for all byte values",async()=>{
+  const { originalSmp }=await import("../tools/arm-slots.mjs");
+  const { directDispatch }=await import("../tools/arm-direct.mjs");
+  const stock=await originalSmp(), direct=directDispatch(stock);
+  const pos=stock.indexOf(Buffer.from("220242ff0183a741016b0e59","hex"));
+  assert.equal(direct.length,stock.length);
+  assert.ok(direct.subarray(0,pos).equals(stock.subarray(0,pos)));
+  assert.ok(direct.subarray(pos+12).equals(stock.subarray(pos+12)));
+  assert.equal(direct.subarray(pos,pos+10).toString("hex"),"2202a741ff0171010e5a");
+  function table(bytes,p){
+    const size=bytes[p++],depths=[];
+    while(depths.length<=size){
+      let depth=0,shift=0;
+      do {depth|=(bytes[p]&127)<<shift;shift+=7;} while(bytes[p++]&128);
+      depths.push(depth);
+    }
+    return index=>depths[index]??depths[size];
+  }
+  const oldBranch=table(stock,pos+11),newBranch=table(direct,pos+9);
+  for(let tag=0;tag<256;tag++) assert.equal(newBranch(tag),oldBranch((tag-1)>>>0));
+  assert.throws(()=>directDispatch(direct),/Unexpected SMP/);
+});
