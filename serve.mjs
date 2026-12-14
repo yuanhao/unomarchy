@@ -33,6 +33,10 @@ const server = createServer((req, res) => {
       res.writeHead(200, { ...ISOLATE, "content-type": TYPES[".wasm"], "cache-control": "no-store" });
       return res.end(armKernel);
     }
+    if (u.pathname === "/snapshot-lab") {
+      res.writeHead(200, { ...ISOLATE, "content-security-policy": "connect-src 'self' blob: data:", "content-type": TYPES[".html"], "cache-control": "no-store" });
+      return res.end(readFileSync(join(HERE, "tools/snapshot-lab.html")));
+    }
     if (u.pathname === "/agent-lab") {
       const query = "?keep=0&net=0";
       if (u.search !== query) return res.writeHead(302, { location: "/agent-lab" + query }).end();
@@ -41,7 +45,7 @@ const server = createServer((req, res) => {
       const variant = armKernel ? `<meta name="arm-lab" content="${armVariant}">` : "";
       return res.end(html.replace("<title>", variant + "<title>") + '<script type="module" src="/agent-lab.mjs"></script>');
     }
-    if (u.pathname === "/agent-lab.mjs" || u.pathname === "/agent-files.mjs") {
+    if (["/agent-lab.mjs", "/agent-files.mjs", "/snapshot-lab.mjs", "/snapshot-session.mjs", "/snapshot-trial.mjs"].includes(u.pathname)) {
       res.writeHead(200, { ...ISOLATE, "content-type": TYPES[".mjs"], "cache-control": "no-store" });
       return res.end(readFileSync(join(HERE, "tools", u.pathname.slice(1))));
     }

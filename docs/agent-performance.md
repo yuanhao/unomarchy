@@ -1,5 +1,7 @@
 # Coding agents inside ARM64 Linux
 
+[Resuming Pi and Python from VM snapshots](app-snapshots.md)
+
 [ARM64 register addressing and agent profiles](arm-registers.md)
 
 [ARM64 compilation thresholds and vector execution](arm-execution.md)
