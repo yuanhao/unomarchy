@@ -1,0 +1,66 @@
+# Unomarchy performance tuning log
+
+14 December 2026 · Local feature branch `feature/browser-performance-p0-p3` · baseline `5e2e44e`
+
+**Keep the adaptive JIT and automatic CPU policy.** Six virtual CPUs are
+worth trying for longer Chromium sessions on an eight-core M2. A prepared
+window helps people who launch Chromium well after boot. Unomarchy Web
+can avoid guest execution entirely on pages that permit embedding.
+
+This is the decision record. [Browser performance](browser-performance.md)
+contains commands, prerequisites, failure cases and full tables.
+[Earlier measurements](measurements.md) cover boot, the rest of the OS
+and experiments on heavy websites. These branch results do not describe
+a deployed release.
+
+## What we tried
+
+| Change and revision | Evidence | Decision |
+|---|---|---|
+| Separate fast desktop pack trace, coalesce requests and read partial segments (`fb25738`, `b961839`) | Experimental pack cut extra range requests from 159 to 39 but grew the browser transfer from 180 to 275 MiB. Window time went from 47.16 to 49.06 s in single runs. | Keep streaming and fallback tests. Rebuild a matching pack before rollout. Do not publish the hand-built trace. |
+| Coordinate prefetch, socket readiness and foreground launch (`378e3a2`) | A socket can appear before a usable window. A foreground launch can race the background process. | Keep the resource checks and launch coordination. No isolated speedup established. Disable with `warm=0`. |
+| Reduce theme polling and redundant canvas writes, allow fractional scale (`03ea9e3`) | Desktop, terminal, Chromium and tiling passed an 85% smoke check. No controlled latency result. | Keep normal resolution. Compare `render=85` at high DPI and verify text and pointer alignment. |
+| Delay launcher metadata (`d394475`) | Five paired headless runs. Median browser command fell from 11.02 to 10.41 s while all work rose from 11.02 to 11.74 s. Layout regressed. | Keep `deferLauncher=1` optional. Opening the grid releases pending work. |
+| [Standby](standby-runs.csv) on workspace 9 (`8e78349`) | After a 65 s wait, median request to focus fell from 30.60 s to 52 ms. Internal page title took 42.16 vs 9.40 s. One background attempt timed out. | Opt in with `standby=1&keep=0&warm=1` on a disposable desktop. This moves work earlier. It costs memory and cannot accelerate ongoing page scripts. |
+| [Unomarchy Web](native-rendering.csv) (`b06a02d`, `b6ff2df`) | Five loads per path. Guest vs host medians were 3,325 vs 44 ms for layout and 247 vs 26 ms for two callbacks after a key. | Optional host tile via `native=1`. Linux remains the initial default. Host networking, site embedding restrictions and isolated storage change compatibility. |
+| [CPU sweep](cpu-sweep.csv) (`4c9d01e`) | One CPU timed out, two took 125 s for the fixture. Four vs six averaged 72.27 vs 60.46 s after launch but desktop boot rose from 29.78 to 36.92 s. Eight varied across repeats. | Offer six and eight manually. Leave Automatic capped at four. |
+| [ARM execution profile](scroll-profile.jsonl) and [earlier compilation](jit-scroll.csv) (`2246878`) | Decoded execution accounted for 992/1,232 user samples. Forcing the base threshold raised launch compile time from 2.85 to 5.31 CPU-aggregated seconds. Mean per-pass p95 was 171.7 vs 172.6 ms. | Reject earlier compilation as a default. Profile repeated work before changing cache size. |
+
+## How to investigate a slowdown
+
+1. **Fix the comparison.** Record revision, image and pack identity, unkernel
+   version, browser, viewport, DPI, GPU, guest RAM and CPU count. Use
+   disposable disks. Keep the tab visible and alternate run order. Separate
+   cold boots, warm launches, cached returns and steady scrolling.
+2. **Locate the delay.** Run `tools/bench-browser.mjs` for desktop readiness,
+   window creation, fixture completion, keyboard response, guest memory and
+   transfers. Compare service worker on/off to isolate I/O. Track any
+   Untitled window or timeout even when other runs finish.
+3. **Isolate CPU work.** Run `tools/profile-guest.mjs` without the desktop
+   for process, file and instruction-offset samples. For a live window use
+   [the scroll profiler](browser-performance.md#reproduce-the-scroll-profile).
+   Check user/kernel/idle samples, missed ticks, dropped records, execution
+   tier, compilation cost and per-CPU balance. A sample at a library offset
+   does not establish its caller. JIT time sums work across CPUs.
+4. **Validate without instrumentation.** Compare identical workloads with
+   profiling off. Confirm checksum 59628255, row height for the same setup,
+   scroll endpoints and interval count. The ordinary fixture has 90
+   intervals. The gated test has four passes of 120. Keep their results
+   separate. GPU image counts and animation callbacks cannot verify paint.
+5. **Protect features.** Exercise launch and private windows, app grid,
+   workspace switching, keyboard input, display scaling, lock/unlock,
+   network fallback and persistent-disk return where relevant. Report
+   missing coverage. Keep changes optional when a gain shifts work to
+   startup, loses compatibility or disappears on repeat.
+
+## Regression checks
+
+Run from the project root with Node 24, dependencies and the arch-next
+pack files installed.
+
+```sh
+PACK_PREFIX=arch-next node --test test/browser-performance.test.mjs test/native.test.mjs test/standby.test.mjs test/relay.test.mjs test/sw-stream.test.mjs test/cpu-sweep.test.mjs test/scroll-profile.test.mjs
+```
+
+For each new experiment add the hypothesis, controls, raw observations,
+failure count, feature checks, tradeoffs, decision and rollback here.
