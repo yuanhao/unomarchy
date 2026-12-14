@@ -11,7 +11,7 @@ export function workerTiming(bus, id, mem) {
     if (!data || typeof data.request !== "string") return;
     if (timer) { clearInterval(timer); tick(); timer = null; }
     if (data.request === "stop") return;
-    bus.postMessage([data.request,id,Array.from(new BigUint64Array(mem.buffer,0,256),Number),gaps]);
+    bus.postMessage([data.request,id,mem ? Array.from(new BigUint64Array(mem.buffer,0,256),Number) : [],gaps]);
     gaps = [];
     if (data.monitor) { last = performance.timeOrigin + performance.now(); timer = setInterval(tick,25); }
   };

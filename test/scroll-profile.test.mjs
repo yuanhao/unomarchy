@@ -181,3 +181,35 @@ test("live scale fixture reports the reading position on each density change", (
     }));
   }
 });
+
+test("pipeline measures submitted damage separately from full texture area", async () => {
+  const {measureView}=await import("../tools/pipeline.mjs");
+  const source=readFileSync(new URL("../node_modules/wland/dist/view.mjs",import.meta.url),"utf8");
+  assert.match(measureView(source),/metrics\.dirty/);
+  assert.throws(()=>measureView(""),/Presenter changed/);
+  const metrics={};
+  let calls=0;
+  const page={performance:{now:()=>1},window:{gpuStat:metrics},s:{},
+    presenterFor:()=>({kind:"2d",present(){calls++;}}),
+    ev:{format:"gpu",image:{},width:100,height:100,damage:[0,0,10,5,50,50,20,20]}};
+  const present=measureView("presenterFor(s).present(ev);");
+  runInNewContext(present,page);
+  assert.equal(metrics.dirty,450);
+  assert.equal(metrics.pixels,10000);
+  page.ev.image=null;
+  runInNewContext(present,page);
+  assert.equal(metrics["2d"],1);
+  assert.equal(calls,2);
+});
+
+test("pipeline uses the pinned JIT layout and separate timing probes on every worker", async () => {
+  const {timedWorker}=await import("../tools/pipeline.mjs");
+  const src=readFileSync(new URL("../node_modules/unkernel/dist/web.mjs",import.meta.url),"utf8");
+  const id="f".repeat(32);
+  assert.throws(()=>timedWorker("",id,"stock"),/JIT layout/);
+  assert.throws(()=>timedWorker(src,"","stock"),/channel/);
+  const stock=timedWorker(src,id,"stock"), v2=timedWorker(src,id,"v2");
+  assert.equal(stock.split(id).length,4);
+  assert.equal(stock.split("KW_JIT_V2").length,4);
+  assert.ok(!v2.includes("KW_JIT_V2"));
+});

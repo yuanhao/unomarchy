@@ -89,7 +89,7 @@ const zoneNow = () => { if (!clockZone || clockZone === browserZone) return new 
 const drawClock = () => { const t = qtDate(zoneNow(), barUp() ? clockVertical : barStep ? "HH:mm" : clockFormat); if ($("clock").textContent !== t) $("clock").textContent = t; };
 const tick = () => { const before = $("clock").textContent.length; drawClock(); if ($("clock").textContent.length !== before) fitBar(); }; tick(); setInterval(tick, 1000);
 addEventListener("resize", () => fitBar()); barWatch = new MutationObserver(() => fitBar()); barWatch.observe($("bar"), { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
-const fail = (title, detail) => { window.bootErr = `${title}: ${detail}`; const b = $("boot"); b.textContent = `${title}. ${detail}`; b.style.opacity = 1; console.error(title, detail); rescue(); };
+const fail = (title, detail) => { document.body.classList.add("boot-failed"); window.bootErr = `${title}: ${detail}`; const b = $("boot"); b.textContent = `${title}. ${detail}`; b.style.opacity = 1; console.error(title, detail); rescue(); };
 // A stored machine can be the reason a start fails or hangs (something inside was broken, or an update did not sit well with
 // it). The way out is offered on the spot: one visit without it, or deleting it.
 const rescue = (why) => { const b = $("boot"); if (!keep || b.querySelector("button") || document.body.classList.contains("ready")) return; b.style.pointerEvents = "auto"; b.style.flexDirection = "column"; b.style.gap = "14px"; b.style.opacity = 1;
@@ -197,6 +197,35 @@ async function main() {
   // What the machine asked of the page, and whether the page had an answer (window.callLog; 1 = no such call here).
   const callLog = window.callLog = [], called = (kind, args, r) => { if (callLog.length > 800) callLog.shift(); callLog.push({ kind, call: args.join(" ").slice(0, 200), ok: r !== 1 && !(typeof r === "string" && /^unknown request/.test(r)) }); return r; };
   let menu = null, grid = null, picker = null, bt = null, list = null, dock = null, tiler = null, wl = null; let openPanel = () => false;
+  const nativeMode = q.get("native") ?? (store.get("browserChoice", "") ? "1" : "0");
+  let webBrowser, earlyWeb, refreshTiles = () => {};
+  const createDesktop = () => createTiler({ container: desk, onChange: () => refreshTiles(), superHeld: (e) => (metaSuper ? e.metaKey : e.altKey) });
+  function startEarlyWeb() {
+    if (nativeMode !== "early" || earlyWeb) return;
+    size();
+    tiler = createDesktop();
+    earlyWeb = loadWeb();
+  }
+  async function loadWeb() {
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "/fast-native.css";
+    try {
+      const loaded = new Promise((ok, no) => { css.onload = ok; css.onerror = no; });
+      document.head.append(css);
+      const [{ installNative }] = await Promise.all([import("/fast-native.mjs"), loaded]);
+      webBrowser = installNative({ tiler, store, notify: toast, bar: $("ws").parentElement, autoOpen: nativeMode !== "1", starting: nativeMode === "early" && !window.readyMs,
+        openLinux: () => detach("omarchy-launch-browser"),
+        openGuest: url => detach(url ? "chromium " + sq(url) : "chromium") });
+      if (nativeMode !== "1") {
+        mark.web = Math.round(performance.now() - t0);
+        performance.mark("unomarchy-web-mounted");
+      }
+      fitBar();
+    } catch (e) { console.warn("Unomarchy Web unavailable", e); }
+  }
+  // A persistent image upgrade can reload the page. Wait for its check before accepting input.
+  if (!keep) startEarlyWeb();
   const notInFast = (what) => { toast(`${what} is part of Omarchy's own shell, which this fast mode does not run.`); return 1; };
   function shellCall(args) {
     const [target, method, ...rest] = args; shellLog.push(args.join(" ").slice(0, 300)); if (shellLog.length > 400) shellLog.shift();
@@ -375,6 +404,7 @@ find "$u" -mindepth 1 -maxdepth 1 ! -name home -exec rm -rf {} +
 sync; echo carried`;
   if (kept) { try { const r = await vm.exec("bash", ["-c", NEW_IMAGE], { user: "root" }); if (/carried/.test(str(r?.stdout || "")) && sessionStorage.getItem("unomarchy-carried") !== "1") { sessionStorage.setItem("unomarchy-carried", "1"); store.set("updated", "1");
         $("boot").textContent = "Updating Omarchy…"; await vm.requestSync?.(); await new Promise((r) => setTimeout(r, 1500)); window.leaving = true; location.reload(); return; } } catch (e) { console.warn("new image:", e); } }
+  startEarlyWeb();
   sessionStorage.removeItem("unomarchy-carried"); if (store.get("updated", "0") === "1") { store.set("updated", "0"); setTimeout(() => toast("Omarchy was updated. Your home folder was kept; software installed into the system was not.", 9000), 7000); }
   // unkernel's safe mode: the stored changes would not boot (a broken shell or C library), so it started the plain image in memory and left them alone.
   if (keep) { try { const r = await vm.exec("bash", ["-c", ROOT_BACK + "; kw-overlay status 2>/dev/null | head -1"], { user: "root" }); if (kept && /safe mode/.test(str(r?.stdout || ""))) { kept = false; keptWhy = "The stored machine could not start, so this is a clean one for this visit. System > Reset This Machine deletes the stored one."; } if (kept && !/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}); } catch (e) { console.warn("root back:", e); } }
@@ -428,7 +458,9 @@ sync; echo carried`;
     dock?.refresh();
     document.body.classList.toggle("full", desk.classList.contains("fullscreen")); size();
     if (!mark.window && tiler.windows().some(w => !standby || w.ws === cur)) mark.window = Math.round(performance.now() - t0); };
-  tiler = window.tiler = createTiler({ container: desk, onChange: renderBar, superHeld: (e) => (metaSuper ? e.metaKey : e.altKey) });
+  refreshTiles = renderBar;
+  tiler ??= createDesktop();
+  window.tiler = tiler;
   const gpuStat = window.gpuStat = { commits: 0, images: 0, ms: 0 };
   const pixelScale = () => renderScale(devicePixelRatio || 1, q.get("render"));
   const scaled = pixelScale() !== (devicePixelRatio || 1) || [60, 70, 85].includes(+q.get("render"));
@@ -505,7 +537,6 @@ sync; echo carried`;
     async get(k) { try { const d = await this.open(); return await new Promise((ok) => { const r = d.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); }); } catch { return undefined; } },
     async set(k, v) { try { const d = await this.open(); d.transaction("kv", "readwrite").objectStore("kv").put(v, k); } catch {} } };
   let iconsRead = false, readIcons = async () => {}; const seenApps = seen.get("apps:" + image).then((v) => { if (!v || apps.length || iconsRead) return; allApps = v.allApps || []; apps = v.apps || []; icons = v.icons || {}; mark.seen = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); });
-  let webBrowser;
   async function scheduleBrowser() {
     if (webBrowser?.preferred === "web" && !q.has("warm")) return;
     const policy = { warm: q.get("warm"), phone: PHONE, memory: +(q.get("mem") || (PHONE ? 1024 : 2048)),
@@ -880,21 +911,10 @@ echo done`;
   setTimeout(moreFonts, 400);
   $("st").textContent = `ready in ${(mark.ready / 1000).toFixed(1)} s`; setTimeout(() => ($("st").textContent = ""), 8000);
   menu.evaluateGuards();
-  const nativeMode = q.get("native") ?? (store.get("browserChoice", "") ? "1" : "0");
-  if (["1", "open"].includes(nativeMode)) {
-    const css = document.createElement("link");
-    css.rel = "stylesheet";
-    css.href = "/fast-native.css";
-    try {
-      const loaded = new Promise((ok, no) => { css.onload = ok; css.onerror = no; });
-      document.head.append(css);
-      const [{ installNative }] = await Promise.all([import("/fast-native.mjs"), loaded]);
-      webBrowser = installNative({ tiler, store, notify: toast, bar: $("ws").parentElement, autoOpen: nativeMode === "open",
-        openLinux: () => detach("omarchy-launch-browser"),
-        openGuest: url => detach(url ? "chromium " + sq(url) : "chromium") });
-      fitBar();
-    } catch (e) { console.warn("Unomarchy Web unavailable", e); }
-  }
+  if (earlyWeb) {
+    await earlyWeb;
+    webBrowser?.linuxReady();
+  } else if (["1", "open"].includes(nativeMode)) await loadWeb();
   void scheduleBrowser(); loadApps().catch((e) => console.warn("apps", e)); fontsRead.then(() => {});
   // Omarchy's current theme and wallpaper, on the page: at start, when a script tells Hyprland or the shell
   // to reload, and (as a backstop for anything that tells nobody) when the names on disk change.

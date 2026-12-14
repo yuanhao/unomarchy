@@ -47,7 +47,7 @@ export function browserChoice(store, supported) {
   };
 }
 
-export function installNative({ tiler, bar, openGuest, openLinux, autoOpen, store, notify }) {
+export function installNative({ tiler, bar, openGuest, openLinux, autoOpen, starting = false, store, notify }) {
   const supported = "credentialless" in document.createElement("iframe");
   const choice = browserChoice(store, supported);
   const launcher = document.createElement("button");
@@ -55,6 +55,7 @@ export function installNative({ tiler, bar, openGuest, openLinux, autoOpen, stor
   launcher.title = "Choose browser";
   launcher.setAttribute("aria-label", launcher.title);
   launcher.className = "w";
+  launcher.disabled = starting;
   bar.append(launcher);
   const picker = document.createElement("dialog");
   picker.className = "web-picker";
@@ -113,6 +114,11 @@ export function installNative({ tiler, bar, openGuest, openLinux, autoOpen, stor
         <button title="Send the entered address to Linux Chromium">Chromium</button></footer>`;
     const get = selector => element.querySelector(selector);
     const input = get("input"), status = get("[role=status]"), external = get("a");
+    const guestButton = get("footer button");
+    if (starting) {
+      guestButton.disabled = true;
+      guestButton.textContent = "Linux starting…";
+    }
     const [back, forward, reload] = element.querySelectorAll("form button");
     const win = {
       key: "host-web-" + ++sequence, title: "Unomarchy Web", appId: "unomarchy-web", element,
@@ -217,5 +223,14 @@ export function installNative({ tiler, bar, openGuest, openLinux, autoOpen, stor
     tiler.mount(win);
   }
   if (autoOpen) open();
-  return { open, get preferred() { return choice.preferred; } };
+  function linuxReady() {
+    starting = false;
+    launcher.disabled = false;
+    for (const tile of previews) {
+      const button = tile.querySelector("footer button");
+      button.disabled = false;
+      button.textContent = "Chromium";
+    }
+  }
+  return { open, linuxReady, get preferred() { return choice.preferred; } };
 }

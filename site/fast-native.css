@@ -41,3 +41,10 @@
   .native-web form button {padding:6px}
   .native-web footer span {flex-basis:100%}
 }
+/* Keep boot recovery available when a tile closes or Linux fails. */
+body:not(.ready,.boot-failed):has(.native-web) #boot:not(:has(button)),
+body:not(.ready,.boot-failed):has(.native-web) #bootreset {display:none}
+body:not(.ready):has(.native-web) #boot:has(button),
+body.boot-failed:not(.ready):has(.native-web) #boot {
+  background:var(--background);opacity:1;pointer-events:auto;
+}

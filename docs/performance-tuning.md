@@ -1,5 +1,7 @@
 # Unomarchy performance tuning log
 
+[Phases 4–9 and early Web startup](browser-pipeline.md) · [Browser settings](browser-options.md)
+
 14 December 2026 · Local feature branch `feature/browser-performance-p0-p3` · baseline `5e2e44e`
 
 **Keep the adaptive JIT and automatic CPU policy.** Six virtual CPUs are

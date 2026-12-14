@@ -68,11 +68,11 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
     onChange();
   }
   function focus(key) {
-    const e = wins.get(key); if (!e || !wl) return;
+    const e = wins.get(key); if (!e || (!wl && !e.win.host)) return;
     space(e.ws).focus = key; e.stamp = ++clock;
     for (const [k, x] of wins) x.frame.classList.toggle("active", k === key);
     if (e.ws === ws) {
-      if (e.win.host) { wl.input.blur(); e.win.host.focus(); }
+      if (e.win.host) { wl?.input.blur(); e.win.host.focus(); }
       else wl.input.focus(e.win.conn, e.win.surface);
     }
     onChange();
@@ -136,9 +136,12 @@ export function createTiler({ container, onChange = () => {}, superHeld = (e) =>
   container.addEventListener("contextmenu", (e) => { if (superHeld(e) || drag) { e.preventDefault(); e.stopPropagation(); } }, true);
 
   const closeWindow = e => e.win.host ? e.win.host.close() : wl.engine.close(e.win.conn, e.win.surface);
+  // An early host tile can be mounted before Wayland connects.
+  const observer = new ResizeObserver(() => layout());
   const api = {
-    attach(w) { wl = w; new ResizeObserver(() => layout()).observe(container); },
+    attach(w) { wl = w; observer.observe(container); },
     mount(win, target = ws) {
+      if (!wl && win.host) observer.observe(container);
       const frame = document.createElement("div"); frame.className = "tile in"; frame.append(win.element); container.append(frame);
       frame.addEventListener("pointerdown", () => focus(win.key), true);
       // follow_mouse = 1, as in Omarchy's input.lua: the focus follows the pointer when the pointer moves. When a

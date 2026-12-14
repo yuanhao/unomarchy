@@ -41,6 +41,21 @@ The save checkbox changes the Browser shortcut on this device. Choose
 Linux and check Save to switch back. `native=0` bypasses the chooser for
 one visit. `native=open` opens a host tile at startup.
 
+### Browse while Linux starts
+
+Choose **Browser choice → Open Unomarchy Web while Linux starts**.
+For the earliest start choose **What is kept → This visit only**
+(`/desktop?keep=0&native=early`). Files from this visit disappear on
+reload. Use `/desktop?keep=1&native=early` to keep guest files. That
+mode waits for Linux to check whether the stored image needs an upgrade.
+
+Enter a public HTTPS address. Web uses the host connection. The Linux
+button becomes available when the desktop is ready. Closing Web during
+startup reveals the boot screen. Remove `native=early` to reset this
+choice. See [measurements and limitations](browser-pipeline.md).
+
+### Background preparation
+
 Leave warmup on its automatic policy for everyday use. `warm=0` disables
 preparation and `warm=1` requests it explicitly. Experimental standby
 (`/desktop?standby=1&keep=0&warm=1`) can prepare a window on workspace 9.

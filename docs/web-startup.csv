@@ -1,0 +1,7 @@
+host,mode,inputMs,frameEventMs,desktopMs,result
+chrome,early,139,578,39617,passed
+iab,open,6888,6996,6831,passed
+iab,early,72,186,6554,passed
+iab,early,70,180,6556,passed
+iab,open,6577,6640,6509,passed
+iab-resize-check,early,153,317,6283,passed

@@ -36,7 +36,7 @@
 <label>Render scale<select id="scale"><option value="" selected>Full resolution</option><option value="85">85%</option><option value="70">70%</option><option value="60">60%</option></select></label>
 <label>What is kept<select id="keep"><option value="" selected>Kept in this browser</option><option value="0">This visit only</option><option value="wipe">Start over: delete the stored machine</option></select></label>
 <label>Internet<select id="net"><option value="" selected>Through your relay</option><option value="0">Offline</option></select></label>
-<label>Browser choice<select id="native"><option value="">Use saved preference</option><option value="1">Show browser chooser ◎</option><option value="open">Open Unomarchy Web at startup</option><option value="0">Linux browser only</option></select></label>
+<label>Browser choice<select id="native"><option value="">Use saved preference</option><option value="1">Show browser chooser ◎</option><option value="open">Open Unomarchy Web at startup</option><option value="early">Open Unomarchy Web while Linux starts</option><option value="0">Linux browser only</option></select></label>
 <label>SUPER key<select id="super"><option value="" selected>Alt / Option</option><option value="meta">Windows / Command</option></select></label>
 <label>Text size<select id="text"><option value="12">12 (Omarchy's own)</option><option value="14" selected>14</option><option value="16">16</option><option value="18">18</option></select></label>
 <label class="ck"><input type="checkbox" id="app"> Open a terminal at start</label>
@@ -101,7 +101,7 @@ choose Automatic and Full resolution above.</p>
 <div class="scroll"><table>
 <tr><th>Option</th><th>Default</th><th>What it does</th></tr>
 <tr><td>app=foot</td><td>none</td><td>Opens a terminal as soon as the desktop is ready.</td></tr>
-<tr><td>native=1 | open | 0</td><td>saved choice</td><td>Show the ◎ chooser, open Unomarchy Web, or use Linux only. Web uses this device’s connection. Saving a choice changes the desktop Browser shortcut, even across visits.</td></tr>
+<tr><td>native=1 | open | early | 0</td><td>saved choice</td><td>Show the ◎ chooser, open Web after startup, open Web while Linux starts, or use Linux only. Early mode waits for stored disk upgrades. Web uses this device’s connection. Saving a choice changes the desktop Browser shortcut, even across visits.</td></tr>
 <tr><td>warm=0</td><td>on</td><td>Does not start Chromium quietly in the background. It saves memory; the first browser window then takes longer.</td></tr>
 <tr><td>idle=0</td><td>on</td><td>The screensaver and the lock never start by themselves.</td></tr>
 <tr><td>slow=&lt;seconds&gt;</td><td>75</td><td>How long a start may take before the page offers help.</td></tr>

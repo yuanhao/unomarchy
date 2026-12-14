@@ -13,9 +13,12 @@ async function counts(cpus,monitor) {
     if (Array.isArray(data) && data[0] === request) pages.set(data[1],data);
   };
   dispatch.postMessage({request,monitor});
-  for (let i=0; i<200 && pages.size<cpus; i++) await sleep(20);
+  const timingOnly = location.pathname.startsWith("/pipeline-");
+  const attempts = timingOnly ? 1000 : 200;
+  for (let i=0; i<attempts && pages.size<cpus; i++) await sleep(20);
   if (pages.size !== cpus) throw Error("Expected " + cpus + " counter pages, received " + pages.size);
   const snapshots = [...pages.values()];
+  if (timingOnly) return {workerGaps:snapshots.map(row=>row[3])};
   const values = {};
   const labels = __HANDLERS__;
   for (let i=0; i<256; i++) {
@@ -99,7 +102,8 @@ try {
   await window.sh("printf %s " + btoa(transitions ? transitionFixture : scrollFixture) + " | base64 -d > /tmp/uno-bench.html");
   const booted = await snapshot();
   record("launch", {ready:window.readyMs,cpus:window.vm.stats().cpus,hz:booted.profile?.hz,trace:booted.trace});
-  window.detach("chromium file:///tmp/uno-bench.html");
+  const flags=location.pathname==="/pipeline-raster" ? " --num-raster-threads=2" : "";
+  window.detach("chromium"+flags+" file:///tmp/uno-bench.html");
   if (transitions) await probeTransitions();
   else {
     await wait(() => win()?.title.includes("LOADED"));

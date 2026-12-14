@@ -28,6 +28,13 @@ test("mixed tiles never send host window IDs to Wayland", t => {
   const calls=[];
   const log = name => (...args)=>calls.push([name,...args]);
   const tiler = createTiler({container:box()});
+  let earlyFocus=0;
+  const early={key:"early",element:box(),host:{focus(){earlyFocus++;},close(){tiler.unmount(early);}}};
+  tiler.mount(early);
+  assert.equal(earlyFocus,1);
+  assert.equal(tiler.windows()[0].focused,true);
+  tiler.close();
+  assert.equal(tiler.windows().length,0);
   tiler.attach({engine:{setTiled:log("tile"),setWindowPosition:log("position"),setVisible:log("visible"),close:log("close")},
     input:{focus:log("focus"),blur:()=>{}},windows:()=>[]});
   const guest={key:"g",element:box(),conn:1,surface:7};
