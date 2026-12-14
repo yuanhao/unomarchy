@@ -989,3 +989,144 @@ environment. After applying the exact guest configuration block in a
 disposable VM, /proc command lines confirmed the browser and renderer
 received `--js-flags=--always-sparkplug`. This checks propagation only.
 The live YouTube measurements above predate this trial option.
+
+## ARM64 translation policy and Chromium scripts · 14 December 2026
+
+### What the emulator spends time on
+
+The [ARM benchmark](../tools/bench-arm-jit.mjs) uses the same
+[checked JavaScript page](../tools/v8-workload.mjs) as the V8 screen.
+Here guest Chromium always uses stock V8. Only the emulator policy
+changes. Each invocation boots a fresh four-CPU, 2 GiB arch-next VM
+in Node and launches Chromium twice with separate profiles. The second
+launch shares guest OS and emulator state. Both wall times include
+launch, script, DOM dump and process exit. Page object and integer
+timings isolate the synthetic JavaScript phases. All are in ms.
+
+Two [profiled runs](arm-jit-profile.jsonl) requested a sample every
+500,000 guest user instructions and also collected time samples.
+The rows below are differences across each Chromium command, excluding
+boot. Time tiers count user-mode observations in all guest processes.
+The last column counts instruction samples mapped to the Chromium
+binary, excluding anonymous code and libraries.
+
+| Policy | Launch | Decoded / user | Compiled / user | Chromium / instruction samples |
+| --- | --- | ---: | ---: | ---: |
+| Adaptive | First | 14,715 / 23,433 | 8,522 / 23,433 | 6,326 / 7,652 |
+| Adaptive | Second | 11,985 / 17,650 | 5,519 / 17,650 | 5,001 / 6,072 |
+| Later | First | 14,616 / 20,774 | 6,008 / 20,774 | 4,938 / 6,003 |
+| Later | Second | 12,343 / 18,065 | 5,554 / 18,065 | 4,890 / 5,983 |
+
+Decoded execution accounted for 63–70% of sampled user time. Other
+tiers account for the remainder after decoded and compiled. Sampling
+missed 5,581–11,539 ticks per command, with no records dropped. These
+are coarse observations. A decoded sample includes useful instruction
+work, so the percentage cannot be read as removable dispatch overhead.
+Different instruction counts also warn against attributing differences
+in time solely to the translator. Exclude these runs from timing results.
+
+### Screening policies
+
+The pinned engine reads its cost hints inside CPU workers. Each test
+process clears the inherited JIT overrides before VM creation. Stock
+uses adaptive cost, early requests KW_JIT_COST=1 and late requests
+KW_JIT_COST=2. The latter reports expensive compilation to the guest
+translator. Unchained sets KW_JIT_CHAIN=0. Interpreter passes jit=false
+to unkernel. None of these modifies the installed binary or guest disk.
+
+[Initial screen](arm-jit-screen.jsonl) in order, then reverse, two
+launches per VM. All checksums matched with zero failed or refused
+compilations. The first adaptive pair was unusually slow (24,652 and
+11,916 ms versus 8,888 and 6,694 in reverse). It is retained here but
+the decision uses independent matched runs. Machine-wide hostBusy
+includes background work. It was added after the first two VMs.
+
+| Setting | Median first-launch compiles | Median second-launch object ms | Median second-launch integer ms |
+| --- | ---: | ---: | ---: |
+| Stock | 959 | 1,327 | 633.5 |
+| Interpreter | 0 | 2,488 | 580 |
+| Unchained | 951.5 | 1,342.5 | 1,542.5 |
+| Late | 682.5 | 1,316 | 485.5 |
+| Early | 1,367.5 | 1,314 | 1,107.5 |
+
+These are two observations per cell. Disabling translation increased
+object time, and disabling chaining increased integer time. Forcing
+earlier translation roughly doubled first-launch compilation count
+relative to late. The screen justified a separate test of late.
+
+### Independent headless comparison
+
+[Matched trials](arm-jit-matched.jsonl) cover four adjacent VM pairs,
+alternating which policy goes first in the sequence shown below.
+Each cell is the median across four VMs, with times in ms. Script is
+the per-trial sum of object and integer work. Compile time is summed
+across CPU workers and can overlap other work.
+
+| Launch | Policy | Command wall | Page script | Compiles | Compile time |
+| --- | --- | ---: | ---: | ---: | ---: |
+| First | Adaptive | 9,529.5 | 2,799.5 | 1,019 | 751.5 |
+| First | Late | 8,507 | 2,060 | 720.5 | 490.5 |
+| Second | Adaptive | 7,130 | 1,890 | 459.5 | 294.5 |
+| Second | Late | 6,585 | 1,681.5 | 406.5 | 250 |
+
+Late reduced median first-launch wall time 10.7% and won all four
+pairs. The second launch improved 7.6% by median but won only two of
+four. Across the 36 unprofiled and four profiled launches there were
+no failed checksums, compilation failures or refusals.
+
+### Full desktop check
+
+The [Chrome trials](arm-jit-web.csv) used arch-next, 4 CPUs, DPR 2 and
+100% render scale. The fixture loads 2,000 rows and alternates scroll
+direction for four passes with 120 intervals each. Every run reached
+complete with the expected checksum, frame count and end positions.
+No failed or refused compilations were reported. Exclude the first
+control at a different viewport and the last two controls that went
+hidden. Only the middle pair at 1107 × 1052 was matched and visible.
+Load time is loaded_ms minus launch_ms. Scroll time excludes gaps.
+
+| Policy | Request to loaded title | Launch compiles | Launch compile ms | Active scroll total | Mean of four p95 intervals |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Late | 56.905 s | 1,897 | 2,867 | 30.037 s | 150.6 ms |
+| Adaptive | 55.536 s | 1,845 | 2,451 | 29.144 s | 108.8 ms |
+
+**Keep adaptive compilation.** In this single foreground pair the
+headless benefit disappeared. Late took 2.5% longer to load and 3.1%
+longer to scroll. One pair cannot establish a regression. The
+headless and graphical workloads differ in content, host runtime,
+compositing and scheduling. The next comparison should run the same
+script fixture under both hosts to isolate those differences. No live
+website speedup follows from these results.
+
+### Reproduce
+
+Run from the root with arch-next.erofs and Node 24. Use clean output
+files for each run. Profiling rows cannot enter the timing summary.
+
+```sh
+for m in stock interpreter unchained late early early late unchained interpreter stock
+do
+  node --experimental-wasm-jspi tools/bench-arm-jit.mjs "$m" || exit 1
+done >screen.jsonl
+for m in stock late late stock late stock stock late
+do
+  node --experimental-wasm-jspi tools/bench-arm-jit.mjs "$m" || exit 1
+done >matched.jsonl
+node tools/arm-jit-summary.mjs matched.jsonl
+node --experimental-wasm-jspi tools/bench-arm-jit.mjs stock --profile
+node --experimental-wasm-jspi tools/bench-arm-jit.mjs late --profile
+```
+
+For the graphical test run each server in a separate terminal.
+
+```sh
+SCROLL_PROBE=1 JIT_COST=auto PORT=19162 IMAGE=arch-next.erofs node serve.mjs
+SCROLL_PROBE=1 JIT_COST=late PORT=19163 IMAGE=arch-next.erofs node serve.mjs
+```
+
+Open `http://127.0.0.1:19162/scroll-test?cpus=4&keep=0&sw=0&net=0&warm=0&idle=0&native=0&render=100`.
+Wait for complete, then repeat with port 19163 in the same foreground
+tab. Preserve the viewport. The lab pins the cost hint in three worker
+locations in memory and rejects an unexpected layout. Omit JIT_COST
+for adaptive behavior. Stop the diagnostic servers to remove the lab
+routes. The installed kernel and ordinary desktop are unchanged.

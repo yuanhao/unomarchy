@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext, Script } from "node:vm";
 import { phaseDelta } from "../tools/scroll-profile.mjs";
-import { withWebSampler, withBaseThreshold } from "../tools/web-sampler.mjs";
+import { withWebSampler, withPinnedCost } from "../tools/web-sampler.mjs";
 import { scrollFixture, transitionFixture } from "../tools/browser-workload.mjs";
 
 test("profile snapshots remove startup work and combine repeated file names", () => {
@@ -23,7 +23,7 @@ test("profile snapshots remove startup work and combine repeated file names", ()
 
 test("development sampler and cost pin match the installed kernel and reject unknown layouts", () => {
   const src=readFileSync(new URL("../node_modules/unkernel/dist/web.mjs",import.meta.url),"utf8");
-  for (const mode of [src,withBaseThreshold(src)]) {
+  for (const mode of [src,withPinnedCost(src,"base"),withPinnedCost(src,"late")]) {
     const patched=withWebSampler(mode);
     const worker=JSON.parse(patched.match(/inlineWorkerUrl\(("(?:[^"\\]|\\.)*")\)/)[1]);
     assert.match(worker,/spawnSampler:function spawnSampler/);
@@ -31,7 +31,9 @@ test("development sampler and cost pin match the installed kernel and reject unk
     if (mode!==src) assert.doesNotMatch(patched,/KW_JIT_COST/);
     assert.throws(()=>withWebSampler(patched));
   }
-  assert.throws(()=>withBaseThreshold("different worker"));
+  assert.throws(()=>withPinnedCost("different worker","late"));
+  assert.throws(()=>withPinnedCost(src,"invalid"));
+  assert.notEqual(withPinnedCost(src,"late"),withPinnedCost(src,"base"));
 });
 
 test("scroll passes wait for a key and return to origin with 120 intervals", () => {
@@ -74,7 +76,7 @@ test("trace wraps all copies of the pinned compile path and fails closed on drif
   const { traceModules } = await import("../tools/jit-reuse.mjs");
   const source = readFileSync(new URL("../node_modules/unkernel/dist/web.mjs",import.meta.url),"utf8");
   const id = "a".repeat(32);
-  for (const mode of [source,withBaseThreshold(source)]) {
+  for (const mode of [source,withPinnedCost(source,"base"),withPinnedCost(source,"late")]) {
     const patched = traceModules(withWebSampler(mode),id);
     assert.equal(patched.split(id).length,4);
     const worker = JSON.parse(patched.match(/inlineWorkerUrl\(("(?:[^"\\]|\\.)*")\)/)[1]);

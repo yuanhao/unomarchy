@@ -1,0 +1,16 @@
+{"mode":"stock","trial":1,"wall":9324,"hostBusy":59.9,"objects":1644,"math":768,"jit":{"compileMs":750,"compiled":1045,"bytes":10464626,"failed":0,"refused":0,"freed":196}}
+{"mode":"stock","trial":2,"wall":7178,"hostBusy":61.6,"objects":1478,"math":316,"jit":{"compileMs":263,"compiled":430,"bytes":3701713,"failed":0,"refused":0,"freed":153}}
+{"mode":"late","trial":1,"wall":8614,"hostBusy":56.7,"objects":1384,"math":417,"jit":{"compileMs":476,"compiled":689,"bytes":7282212,"failed":0,"refused":0,"freed":138}}
+{"mode":"late","trial":2,"wall":7695,"hostBusy":55.3,"objects":1607,"math":901,"jit":{"compileMs":311,"compiled":497,"bytes":4813246,"failed":0,"refused":0,"freed":146}}
+{"mode":"late","trial":1,"wall":8400,"hostBusy":47.8,"objects":1404,"math":615,"jit":{"compileMs":505,"compiled":789,"bytes":8087854,"failed":0,"refused":0,"freed":122}}
+{"mode":"late","trial":2,"wall":6513,"hostBusy":46.2,"objects":1019,"math":445,"jit":{"compileMs":192,"compiled":358,"bytes":3348993,"failed":0,"refused":0,"freed":143}}
+{"mode":"stock","trial":1,"wall":9735,"hostBusy":53.7,"objects":1498,"math":1689,"jit":{"compileMs":776,"compiled":1052,"bytes":10815070,"failed":0,"refused":0,"freed":201}}
+{"mode":"stock","trial":2,"wall":7082,"hostBusy":60.6,"objects":1456,"math":530,"jit":{"compileMs":326,"compiled":533,"bytes":5187425,"failed":0,"refused":0,"freed":173}}
+{"mode":"late","trial":1,"wall":8728,"hostBusy":56.6,"objects":1747,"math":451,"jit":{"compileMs":516,"compiled":731,"bytes":7674867,"failed":0,"refused":0,"freed":116}}
+{"mode":"late","trial":2,"wall":6539,"hostBusy":52.5,"objects":1121,"math":554,"jit":{"compileMs":241,"compiled":405,"bytes":4062560,"failed":0,"refused":0,"freed":139}}
+{"mode":"stock","trial":1,"wall":10312,"hostBusy":53.8,"objects":1744,"math":1771,"jit":{"compileMs":753,"compiled":993,"bytes":10205069,"failed":0,"refused":0,"freed":220}}
+{"mode":"stock","trial":2,"wall":7270,"hostBusy":52.7,"objects":1344,"math":664,"jit":{"compileMs":350,"compiled":489,"bytes":5007721,"failed":0,"refused":0,"freed":160}}
+{"mode":"stock","trial":1,"wall":8959,"hostBusy":55.8,"objects":1567,"math":677,"jit":{"compileMs":627,"compiled":919,"bytes":9172930,"failed":0,"refused":0,"freed":178}}
+{"mode":"stock","trial":2,"wall":6421,"hostBusy":50,"objects":1066,"math":472,"jit":{"compileMs":188,"compiled":332,"bytes":2988071,"failed":0,"refused":0,"freed":130}}
+{"mode":"late","trial":1,"wall":8168,"hostBusy":52.4,"objects":1638,"math":463,"jit":{"compileMs":462,"compiled":710,"bytes":7663387,"failed":0,"refused":0,"freed":117}}
+{"mode":"late","trial":2,"wall":6631,"hostBusy":50.6,"objects":1316,"math":372,"jit":{"compileMs":259,"compiled":408,"bytes":3664766,"failed":0,"refused":0,"freed":109}}

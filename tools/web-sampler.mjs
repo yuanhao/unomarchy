@@ -44,8 +44,9 @@ export function withWebSampler(source) {
 
 // Lab comparison only. Pin the existing KW_JIT_COST knob in the main
 // kernel worker and both bundled copies of the secondary CPU worker.
-export function withBaseThreshold(source) {
+export function withPinnedCost(source, mode) {
+  if (mode !== "base" && mode !== "late") throw Error("Unknown JIT cost");
   const pattern = /\b(?:pl|d)\(`KW_JIT_COST`\)/g;
   if (source.match(pattern)?.length !== 3) throw Error("Unexpected unkernel JIT layout");
-  return source.replace(pattern, "`1`");
+  return source.replace(pattern, mode === "base" ? "`1`" : "`2`");
 }

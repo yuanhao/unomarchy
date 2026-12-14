@@ -4,11 +4,11 @@ import { traceModules } from "./jit-reuse.mjs";
 import { readFileSync } from "node:fs";
 import { buildSync } from "esbuild";
 import { fileURLToPath } from "node:url";
-import { withBaseThreshold, withWebSampler } from "./web-sampler.mjs";
+import { withPinnedCost, withWebSampler } from "./web-sampler.mjs";
 
 const read = path => readFileSync(new URL(path,import.meta.url), "utf8");
 const mode = process.env.JIT_COST ?? "auto";
-if (!["auto","base"].includes(mode)) throw Error("Use JIT_COST=auto or base");
+if (!["auto","base","late"].includes(mode)) throw Error("Use JIT_COST=auto, base or late");
 const channel = process.env.JIT_REUSE === "1" ? randomBytes(16).toString("hex") : "";
 const dispatch = process.env.JIT_DISPATCH === "1" ? randomBytes(16).toString("hex") : "";
 if (dispatch && channel) throw Error("Run dispatch and reuse probes separately");
@@ -21,7 +21,7 @@ const bundleProbe = bus => buildSync({
   bundle:true, write:false, format:"esm"
 }).outputFiles[0].text;
 const worker = read("../node_modules/unkernel/dist/web.mjs");
-const diagnostic = withWebSampler(mode === "base" ? withBaseThreshold(worker) : worker);
+const diagnostic = withWebSampler(mode === "auto" ? worker : withPinnedCost(worker,mode));
 // Start the receiver before the first CPU worker. Keep the traced module
 // private to the disposable test page, even while the server is running.
 const html = read("../site/fast.html").replace(
