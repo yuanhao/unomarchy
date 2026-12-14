@@ -1,5 +1,7 @@
 # Running selected Linux jobs as WebAssembly
 
+[Hybrid execution in Pi](hybrid-pi.md) · [Upstream performance review](upstream-performance.md)
+
 14 December 2026 · [Performance log](performance-tuning.md) · [ARM64 emitter trials](arm-emitter.md)
 
 ## Result

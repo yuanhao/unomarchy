@@ -1,5 +1,7 @@
 # Unomarchy performance tuning log
 
+[Hybrid execution in Pi](hybrid-pi.md) · [Upstream performance review](upstream-performance.md)
+
 [Running selected Linux jobs as WebAssembly](bulk-performance.md)
 
 [Direct Zig emitter build and benchmarks](arm-emitter.md)

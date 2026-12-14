@@ -18,8 +18,9 @@ const sent = {};
 const order = [];
 
 const agentLab = process.env.AGENT_LAB === "1";
-// Only the disposable lab may load a modified SMP binary.
 const wasiGzip = agentLab && process.env.WASI_GZIP && readFileSync(process.env.WASI_GZIP);
+const wasiSearch = wasiGzip && process.env.WASI_SEARCH && readFileSync(process.env.WASI_SEARCH);
+// Only the disposable lab may load a modified SMP binary.
 const armVariant = agentLab && process.env.ARM_VARIANT;
 const armKernel = armVariant && await (await import("./tools/arm-variant.mjs")).labKernel(armVariant);
 const probe = process.env.SCROLL_PROBE === "1" && await import("./tools/scroll-server.mjs");
@@ -38,6 +39,10 @@ const server = createServer((req, res) => {
       res.writeHead(200, { ...ISOLATE, "content-security-policy": "connect-src 'self' blob: data:", "content-type": TYPES[".html"], "cache-control": "no-store" });
       return res.end(readFileSync(join(HERE, "tools/snapshot-lab.html")));
     }
+    if (wasiSearch && u.pathname === "/lab-search.wasm") {
+      res.writeHead(200, { ...ISOLATE, "content-type": TYPES[".wasm"], "cache-control": "no-store" });
+      return res.end(wasiSearch);
+    }
     if (wasiGzip && u.pathname === "/lab-gzip.wasm") {
       res.writeHead(200, { ...ISOLATE, "content-type": TYPES[".wasm"], "cache-control": "no-store" });
       return res.end(wasiGzip);
@@ -48,7 +53,8 @@ const server = createServer((req, res) => {
       const html = readFileSync(join(SITE, "fast.html"), "utf8");
       res.writeHead(200, { ...ISOLATE, "content-security-policy": "connect-src 'self' blob: data:", "content-type": TYPES[".html"], "cache-control": "no-store" });
       const variant = armKernel ? `<meta name="arm-lab" content="${armVariant}">` : "";
-      return res.end(html.replace("<title>", variant + (wasiGzip ? '<meta name="wasi-gzip">' : "") + "<title>") + '<script type="module" src="/agent-lab.mjs"></script>');
+      const tools = (wasiGzip ? '<meta name="wasi-gzip">' : "") + (wasiSearch ? '<meta name="wasi-search">' : "");
+      return res.end(html.replace("<title>", variant + tools + "<title>") + '<script type="module" src="/agent-lab.mjs"></script>');
     }
     if (["/wasi-lab.mjs", "/agent-lab.mjs", "/agent-files.mjs", "/snapshot-lab.mjs", "/snapshot-session.mjs", "/snapshot-trial.mjs"].includes(u.pathname)) {
       res.writeHead(200, { ...ISOLATE, "content-type": TYPES[".mjs"], "cache-control": "no-store" });

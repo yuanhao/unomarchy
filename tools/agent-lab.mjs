@@ -39,12 +39,20 @@ const ready = setInterval(async () => {
   status.textContent = "Offline agent lab · ARM64 Linux" + (variant ? " · " + variant : "");
   if (document.querySelector?.('meta[name="wasi-gzip"]')) {
     try {
-      const {installWasiGzip}=await import("./wasi-lab.mjs");
+      const {installWasiGzip,installWasiSearch}=await import("./wasi-lab.mjs");
       const {serveWasiPrograms}=await import("/vendor/unkernel/web.mjs");
       const res=await fetch("/lab-gzip.wasm");
       if(!res.ok) throw Error("WASI filter unavailable");
       await installWasiGzip(window.vm,serveWasiPrograms,new Uint8Array(await res.arrayBuffer()));
       status.textContent+=" · /tmp/uno-gzip ready";
+      if (document.querySelector('meta[name="wasi-search"]')) {
+        try {
+          const search=await fetch("/lab-search.wasm");
+          if(!search.ok) throw Error("Search unavailable");
+          await installWasiSearch(window.vm,new Uint8Array(await search.arrayBuffer()));
+          status.textContent+=" · /tmp/uno-search ready";
+        } catch { status.textContent+=" · use grep for search"; }
+      }
     } catch { status.textContent+=" · WASI unavailable, use gzip"; }
   }
   button.disabled = false;

@@ -1,5 +1,7 @@
 # Coding agents inside ARM64 Linux
 
+[Hybrid execution in Pi](hybrid-pi.md) · [Upstream performance review](upstream-performance.md)
+
 [Runtime responsiveness, desktop redraws and live workloads](runtime-performance.md)
 
 [Resuming Pi and Python from VM snapshots](app-snapshots.md)
