@@ -65,3 +65,13 @@ standby nor warmup improves the speed of scripts already running.
 
 See the [tuning log](performance-tuning.md) for measurements and
 [benchmark guide](browser-performance.md) for repeatable tests.
+
+### If the preview is blank or says “refused to connect”
+
+Some sites refuse to appear inside another page. In a local test,
+example.com rendered and www.google.com refused the embedded view.
+Type the address and choose **New tab ↗** to use your host browser,
+or **Chromium** to stay inside Linux. Both use the typed address.
+**Preview** attempts an embedded view. The tile cannot reliably detect
+a remote site's refusal, so it leaves the choice to you. Changing the
+Linux relay does not affect the embedded view.

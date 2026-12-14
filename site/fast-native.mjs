@@ -15,6 +15,18 @@ export function previewAddress(raw, origin) {
   } catch { return null; }
 }
 
+// Cross-origin frame errors are opaque. Always offer a user-initiated
+// exit using the validated address, including before the first preview.
+export function webActions(value, entered, origin) {
+  const url = previewAddress(value, origin);
+  return {
+    url,
+    message: url && url === entered
+      ? "Blank or refused? Open the entered address in a new tab or Chromium."
+      : url ? "Preview here or open directly." : "Host network"
+  };
+}
+
 // The shell can observe only addresses submitted in its own controls.
 export function addressHistory() {
   let index = -1;
@@ -109,8 +121,8 @@ export function installNative({ tiler, bar, openGuest, openLinux, autoOpen, star
         <button type="button" aria-label="Next entered address" title="Next entered address">→</button>
         <button type="button" aria-label="Reload entered address" title="Reload entered address">↻</button>
         <input aria-label="Entered address" title="Address you entered. Links inside pages can lead elsewhere." placeholder="Enter a website…" autocomplete="off" spellcheck="false" dir="ltr">
-        <button type="submit">Go</button></form>
-      <footer><span role="status"></span><a target="_blank" rel="noopener noreferrer" hidden>New tab ↗</a>
+        <button type="submit" title="Try loading this page inside Unomarchy Web">Preview</button></form>
+      <footer><span role="status"></span><a target="_blank" rel="noopener noreferrer" title="Open the typed address in your regular browser" hidden>New tab ↗</a>
         <button title="Send the entered address to Linux Chromium">Chromium</button></footer>`;
     const get = selector => element.querySelector(selector);
     const input = get("input"), status = get("[role=status]"), external = get("a");
@@ -134,10 +146,11 @@ export function installNative({ tiler, bar, openGuest, openLinux, autoOpen, star
       back.disabled = !history.back;
       forward.disabled = !history.forward;
       reload.disabled = !history.url;
-      external.hidden = !history.url || history.url !== input.value;
-      if (!external.hidden) external.href = history.url;
+      const actions = webActions(input.value, history.url, location.origin);
+      external.hidden = !actions.url;
+      if (actions.url) external.href = actions.url;
       else external.removeAttribute("href");
-      status.textContent = history.url ? "Host network · Controls use the entered address." : "Host network";
+      status.textContent = actions.message;
     }
     function select(tab) {
       if (current) current.draft = input.value;

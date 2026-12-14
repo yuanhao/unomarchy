@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addressHistory, browserChoice, previewAddress } from "../site/fast-native.mjs";
+import { webActions, addressHistory, browserChoice, previewAddress } from "../site/fast-native.mjs";
 import { createTiler } from "../site/fast-wm.mjs";
 
 const origin = "https://unomarchy.com";
@@ -96,4 +96,13 @@ test("unavailable persistence keeps the choice for this session only", () => {
   assert.equal(choice.save("web"), false);
   assert.equal(choice.preferred, "web");
   assert.equal(browserChoice(store, true).preferred, "linux");
+});
+
+test("Web offers direct navigation before preview and drops stale or unsafe addresses", () => {
+  const entered="https://www.google.com/";
+  assert.equal(webActions("www.google.com","",origin).url,entered);
+  assert.match(webActions(entered,entered,origin).message,/Blank or refused/);
+  assert.equal(webActions("example.org",entered,origin).url,"https://example.org/");
+  for (const draft of ["", "http://example.org", "javascript:alert(1)", "https://127.0.0.1/"])
+    assert.equal(webActions(draft,entered,origin).url,null);
 });
