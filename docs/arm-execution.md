@@ -1,5 +1,7 @@
 # ARM64 execution experiments
 
+[ARM64 translation reuse and generated code measurements](arm-stack.md)
+
 [ARM64 register addressing and agent profiles](arm-registers.md)
 
 14 December 2026 · [Application baseline](app-performance.md) · [Coding agents](agent-performance.md)

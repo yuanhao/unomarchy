@@ -14,5 +14,7 @@ try {
   if(r.exitCode) throw Error(String(r.stderr).slice(-600));
   const rows=String(r.stdout).trim().split("\n").map(line=>JSON.parse(line));
   if(rows.length!==48) throw Error("Incomplete family run");
+  const jitStats=vm.stats().jit;
+  if(jitStats.failed || jitStats.refused) throw Error("Guest translation failed or refused");
   for(const row of rows) console.log(JSON.stringify({jit,vector,registers,...row}));
 } finally {vm.stop();}

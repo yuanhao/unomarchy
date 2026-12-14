@@ -1,5 +1,7 @@
 # Runtime responsiveness after boot
 
+[ARM64 translation reuse and generated code measurements](arm-stack.md)
+
 14 December 2026 · feature/browser-performance-p0-p3 · baseline e3fa563
 
 ## Decision

@@ -52,5 +52,7 @@ cat report`));
       throw Error("Invalid shell benchmark");
   }else if(data.frames.length!==2 || data.frames.some((f,i)=>f.y!==[2904,0][i] || f.frame.count!==120 || f.sum!==59628255)
     || data.js.length!==3 || data.js.some(j=>j.check!==reference)) throw Error("Invalid browser result");
+  const jitStats=vm.stats().jit;
+  if(jitStats.failed || jitStats.refused) throw Error("Guest translation failed or refused");
   console.log(JSON.stringify({interval,...data}));
 }finally{await vm.stop()}

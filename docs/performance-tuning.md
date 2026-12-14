@@ -1,5 +1,7 @@
 # Unomarchy performance tuning log
 
+[ARM64 translation reuse and generated code measurements](arm-stack.md)
+
 [Runtime responsiveness, desktop redraws and live workloads](runtime-performance.md)
 
 [Resuming Pi and Python from VM snapshots](app-snapshots.md)

@@ -1,0 +1,42 @@
+--- a/src/emu/jitcore.zig
++++ b/src/emu/jitcore.zig
+@@ -1094,4 +1094,7 @@
+             buf: *[buf_size]u8,
+             pos: usize = 0,
++            // Only set() records this position. Never infer an opcode from an
++            // arbitrary byte preceding get(): it may be an immediate.
++            last_short_set_end: usize = 0,
+             ok: bool = true,
+             mem32: bool,
+@@ -1207,4 +1210,11 @@
+             pub fn get(e: *Emit, l: u32) void {
+                 if (l > e.top) e.top = l;
++                if (e.ok and l < 128 and e.pos >= 2 and e.pos == e.last_short_set_end and
++                    e.buf[e.pos - 1] == l)
++                {
++                    e.buf[e.pos - 2] = W.local_tee;
++                    e.last_short_set_end = 0;
++                    return;
++                }
+                 e.op(W.local_get);
+                 e.uleb(l);
+@@ -1214,4 +1224,5 @@
+                 e.op(W.local_set);
+                 e.uleb(l);
++                if (l < 128) e.last_short_set_end = e.pos;
+             }
+             pub fn tee(e: *Emit, l: u32) void {
+@@ -1313,5 +1324,6 @@
+             /// `tlb_off`: tlb_r_off or tlb_w_off.
+             pub fn tlbCheck(e: *Emit, k: usize, pc: u64, tlb_off: u64, size: u64) void {
+-                e.get(l_cpu);
++                // Consume a just-computed VA directly. The index and CPU
++                // base are independent inputs to the wrapping sum.
+                 e.get(I.l_va);
+                 e.k64(8);
+@@ -1319,4 +1331,5 @@
+                 e.k64(dtlb_mask);
+                 e.op(W.i64_and);
++                e.get(l_cpu);
+                 e.op(W.i64_add);
+                 e.tee(I.l_e);
