@@ -1,0 +1,73 @@
+{
+  "commit": "57ec557d3d55b4c59cde392bec02949a0eae32de",
+  "files": {
+    "LICENSE": [
+      "LICENSE",
+      "275f18944ac7ba41acabbb468387c1c9e8e2f81f7d49e6442dafe37c25ffeea7"
+    ],
+    "Libraries/LibWeb/HTML/TagNames.h": [
+      "Libraries/LibWeb/HTML/TagNames.h",
+      "be4c691c692d54c53f41a4d35de10ecbc36031021f6aef373a033bee1069f5f6"
+    ],
+    "Libraries/LibWeb/HTML/AttributeNames.h": [
+      "Libraries/LibWeb/HTML/AttributeNames.h",
+      "c72f374f1172cf1c2bcc094e7dc3c278a964ccc3dd4f7b0a56e7bbbca13961d5"
+    ],
+    "Libraries/LibWeb/SVG/TagNames.h": [
+      "Libraries/LibWeb/SVG/TagNames.h",
+      "47978ce2f3973035aa38a0faaee2958354f90d4149f69da56b21660a0fdcae1d"
+    ],
+    "Libraries/LibWeb/MathML/TagNames.h": [
+      "Libraries/LibWeb/MathML/TagNames.h",
+      "35b824585dce6d91f4411d8722cbd0dbd0d766da966b112b285ff8028a25d9cb"
+    ],
+    "AK/Rust/src/utf16_view.rs": [
+      "AK/Rust/src/utf16_view.rs",
+      "a40f5362e030dfc75ae389abd648cdc32e51253f870a318e83f31820ed94b8f0"
+    ],
+    "AK/Rust/src/character_types.rs": [
+      "AK/Rust/src/character_types.rs",
+      "f623e3bf58550eccd0a399457c706af7739c71d64c2767c688453f86f333001e"
+    ],
+    "AK/Rust/src/unicode_utils.rs": [
+      "AK/Rust/src/unicode_utils.rs",
+      "d7974e69f148feb9335e8f766853efd70bb73dc4efa9cce4e27a74b1ba97f1c2"
+    ],
+    "AK/Rust/src/slice.rs": [
+      "AK/Rust/src/slice.rs",
+      "0acb6b7fe3fb8920ad05358254898c0b8180ffa3177a0a3d55b698bfe6379151"
+    ],
+    "Libraries/LibWeb/HTML/Parser/Rust/src/code_units.rs": [
+      "code_units.rs",
+      "504b094880140ff7be70ec2a8a29693837fe33bb936ec2f2acf3ebb017b437fc"
+    ],
+    "Libraries/LibWeb/HTML/Parser/Rust/src/entities.rs": [
+      "entities.rs",
+      "12f11e934a2e4192d4b326a9e8eb5cd849043f197dcfa4f3c656616c1db4b6ff"
+    ],
+    "Libraries/LibWeb/HTML/Parser/Rust/src/known_names.rs": [
+      "known_names.rs",
+      "8a27886ed290983974b35e2358ea33c3c12a035090309c2e9743748a5b441945"
+    ],
+    "Libraries/LibWeb/HTML/Parser/Rust/src/scan.rs": [
+      "scan.rs",
+      "49119ee0b8afd82192c513e3536990b049fb6f4b4ce2fdd16d07fb5a77b76eba"
+    ],
+    "Libraries/LibWeb/HTML/Parser/Rust/src/token.rs": [
+      "token.rs",
+      "16d092ab8fccb338d6447ba34c68b430dc93a39feb48ead80ff75861dd1ab3b3"
+    ],
+    "Libraries/LibWeb/HTML/Parser/Rust/src/tokenizer.rs": [
+      "tokenizer.rs",
+      "800e3d95a6e5b9db1de936af636a0fffaf3e1a2b60e6eea45362521af59dfad3"
+    ],
+    "Libraries/LibWeb/HTML/Parser/Rust/build.rs": [
+      "build.rs",
+      "78fb984f1da300d2f013a50697446b6bc121bf01fe1ff2c05a5bb12014d9c195"
+    ],
+    "Libraries/LibWeb/HTML/Parser/Entities.json": [
+      "Libraries/LibWeb/HTML/Parser/Entities.json",
+      "d741d877ac77c4194c4ad526b5b4a19aef8dfe411ab840a466891cdbb9f362e6"
+    ]
+  }
+}

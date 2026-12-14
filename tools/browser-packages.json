@@ -45,5 +45,8 @@
     "https://arm-stable-mirror.omarchy.org/aarch64/extra/xdg-dbus-proxy-0.1.9-1-aarch64.pkg.tar.xz": "e757b530b6a388c94c4b1e249c9a57e2914a25dc08e3196fa0404aa73e278cdf",
     "https://arm-stable-mirror.omarchy.org/aarch64/extra/webkitgtk-6.0-2.54.3-1-aarch64.pkg.tar.xz": "955e35d752cba141ea1ce370f3ca85a1ddeb31f57b2b6f83e318137cbf6ac3c4",
     "https://arm-stable-mirror.omarchy.org/aarch64/extra/epiphany-51.3-1-aarch64.pkg.tar.xz": "37bbc0453c01111e7cc0f06d2de576d85e99189268f65bbce598e3ebbcc766d7"
+  },
+  "ladybird-50.2": {
+    "https://pkgs.omarchy.org/stable/aarch64/ladybird-bin-2026.50.2-1-aarch64.pkg.tar.zst": "724d722973141e0b6900c6c3e63612ad479db524499bb7f3b330697a62fe7f78"
   }
 }

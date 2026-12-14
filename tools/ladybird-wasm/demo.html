@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ladybird HTML tokenizer · Unomarchy lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;width:min(890px,92%);background:#14161f;color:#dee5f9;font:16px/1.55 system-ui}
+header{margin:8vh 0 2em}small,button,textarea,dt{font:14px/1.55 ui-monospace,monospace}
+small{color:#81daca;letter-spacing:1.5px}h1{font-size:clamp(28px,5vw,47px);letter-spacing:-.04em;margin:.3em 0}
+p,dt,details{color:#adb8d4}textarea{display:block;width:100%;margin:12px 0;background:#0d0f17;border:1px solid #48516e;color:#b8d2ff;padding:18px;border-radius:8px;resize:vertical}
+button{cursor:pointer;border:none;background:#80dacc;color:#0d1521;padding:10px 20px;font-weight:bold;border-radius:6px}
+button:disabled{opacity:.5}button+button{background:#293044;color:#cfdaef}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}dl div{padding:16px;background:#1f2332;border-radius:8px}
+dd{font:600 23px/1.8 ui-monospace,monospace;margin:0}pre{white-space:pre-wrap}summary{cursor:pointer}details{margin:3em 0}
+</style>
+<header><small>UNOMARCHY / WASM LAB</small>
+<h1>Ladybird HTML tokenizer</h1>
+<p>Run Ladybird’s Rust tokenizer directly in this tab. The input stays local. This experiment reads markup without rendering it or executing scripts.</p></header>
+<label for="source">HTML input</label>
+<textarea id="source" rows="8" spellcheck="false" maxlength="4194304"><!doctype html>
+<html lang="en">
+  <title>Unomarchy</title>
+  <body>
+    <h1>Linux &amp; WebAssembly</h1>
+    <p>你好, Omarchy!</p>
+  </body>
+</html></textarea>
+<button id="run" disabled>Tokenize</button> <button id="sample">Load 5,000 rows</button>
+<dl aria-live="polite">
+<div><dt>UTF-16 units</dt><dd id="units">—</dd></div><div><dt>Tokens incl. EOF</dt><dd id="count">—</dd></div>
+<div><dt>Median of 5</dt><dd id="time">—</dd></div><div><dt>Checksum</dt><dd id="hash">—</dd></div>
+</dl>
+<p id="status">Loading the embedded Wasm module…</p>
+<details><summary>Source &amp; license</summary><pre>Ladybird 2026.50.0 · 57ec557d3d55b4c59cde392bec02949a0eae32de
+@@LICENSE@@</pre></details>
+<script type="module">
+const el=id=>document.getElementById(id);
+try {
+  const bytes=Uint8Array.from(atob("@@WASM@@"),c=>c.charCodeAt(0));
+  const {instance:{exports:e}}=await WebAssembly.instantiate(bytes);
+  const once=text=>{
+    const ptr=e.reserve(text.length);
+    const dst=new Uint16Array(e.memory.buffer,ptr,text.length);
+    for(let i=0;i<text.length;i++)dst[i]=text.charCodeAt(i);
+    return BigInt.asUintN(64,e.tokenize());
+  };
+  if(once("A&amp;B")!==once("A&B")||(once("<b>Hi</b>")>>32n)!==5n)throw Error("Self-test failed");
+  const run=()=>{
+    const text=el("source").value;
+    if(text.length>4194304)return;
+    const value=once(text);
+    const times=Array.from({length:5},()=>{
+      const start=performance.now();
+      if(once(text)!==value)throw Error("Inconsistent result");
+      return performance.now()-start;
+    }).sort((a,b)=>a-b);
+    el("units").textContent=text.length.toLocaleString();
+    el("count").textContent=Number(value>>32n).toLocaleString();
+    el("hash").textContent=(value&0xffffffffn).toString(16).padStart(8,"0");
+    el("time").textContent=times[2]<0.1?"<0.1 ms":times[2].toFixed(2)+" ms";
+    el("status").textContent="Local run complete · "+Math.round(bytes.length/1024)+" KiB module · Includes copying the input. No DOM, layout or page JavaScript.";
+  };
+  el("run").disabled=false;
+  el("run").onclick=run;
+  el("sample").onclick=()=>{
+    el("source").value=Array.from({length:5000},(_,i)=>'<p class="item">Row '+i+' &amp; Unicode 你好</p>').join("\n");
+    run();
+  };
+  run();
+}catch(error){el("status").textContent=String(error)}
+</script></html>

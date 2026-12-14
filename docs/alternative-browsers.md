@@ -2,6 +2,8 @@
 
 2026-12-14 · Research branch only
 
+[Follow-up with live websites and the Wasm tokenizer](ladybird-live.md)
+
 **Try Ladybird as an optional guest browser. Keep Chromium as the default.** Ladybird ran inside ARM64 Linux, showed the local document and responded to input. It merits a real-site trial before investing in a Wasm port or changing the shipped image.
 
 ## Results

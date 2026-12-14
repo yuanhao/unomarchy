@@ -2,7 +2,7 @@
 
 [Performance roadmap and acceptance criteria](performance-roadmap.md)
 
-[ARM64 browser trials](alternative-browsers.md)
+[ARM64 browser trials](alternative-browsers.md) · [Live sites and Ladybird Wasm](ladybird-live.md)
 
 [Interaction measurements](interaction-performance.md) · [Engine comparison](engine-comparison.md)
 
