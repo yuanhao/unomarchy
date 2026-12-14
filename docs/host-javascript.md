@@ -1,5 +1,7 @@
 # Host JavaScript execution in Unomarchy
 
+[Adaptive host execution, DOM reuse and isolation results](host-js-adaptive.md)
+
 2026-12-14 · Research lab only · [Code](../tools/host-js) · [Browser medians](benchmarks/host-js-browser.csv) · [Node samples](benchmarks/host-js-node.jsonl)
 
 **Use the host for expensive, self-contained operations when the application can cooperate. Keep the data near the computation.** A guest browser can ask the outer tab's JavaScript engine to do work, receive the result, and render it inside Linux. No additional browser tab opens for the requested work. No website code, cookies, or guest files are forwarded. The experiment uses one local page and two known functions.
@@ -50,7 +52,7 @@ The most useful next target is an existing asynchronous operation with a large i
 
 ## Reproduction
 
-From the repository root with installed dependencies and arch-next.erofs, run the browser lab using the local development server. Open /host-js/index.html and choose Run comparison. Uncheck the fuzzy mode to test numeric sorting. The lab is available only with AGENT_LAB enabled.
+From the repository root with installed dependencies and arch-next.erofs, run the browser lab using the local development server. Open /host-js/index.html and choose Compare fixed paths. Uncheck the fuzzy mode to test numeric sorting. The lab is available only with AGENT_LAB enabled.
 
 ```sh
 PORT=19181 AGENT_LAB=1 IMAGE=arch-next.erofs node serve.mjs

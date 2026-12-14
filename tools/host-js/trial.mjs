@@ -1,6 +1,7 @@
+import {router,adaptiveTrial} from "./adaptive.mjs";
 import {makeRows,search,fuzzy} from "./task.mjs";
 
-async function guest(persistent,heavy){
+async function guest(persistent,heavy,adaptive){
   const run=heavy?fuzzy:search;
   const output=document.getElementById("results");
   const post=async(path,data)=>{
@@ -10,8 +11,13 @@ async function guest(persistent,heavy){
   };
   let ws;
   const query=data=>!ws?post("query",data):new Promise((resolve,reject)=>{
-    ws.onmessage=e=>resolve(JSON.parse(e.data));
-    ws.onclose=()=>reject(Error("socket closed"));
+    if(ws.readyState!==WebSocket.OPEN)return reject(Error("socket unavailable"));
+    const timer=setTimeout(()=>{ws.close();reject(Error("response timeout"))},adaptive?1800:10000);
+    ws.onmessage=e=>{
+      clearTimeout(timer);
+      try{resolve(JSON.parse(e.data))}catch(e){reject(e)}
+    };
+    ws.onclose=()=>{clearTimeout(timer);reject(Error("socket closed"))};
     ws.send(JSON.stringify(data));
   });
   const measure=async f=>{
@@ -19,9 +25,24 @@ async function guest(persistent,heavy){
     return [performance.now()-t,value];
   };
   try{
-    if(persistent){
+    const connect=async()=>{
+      if(ws)return;
       ws=new WebSocket("ws://127.0.0.1:8765/query");
-      await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=()=>reject(Error("connection failed"))});
+      try{
+        await new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>reject(Error("connection timeout")),1800);
+          ws.onopen=()=>{clearTimeout(timer);resolve()};
+          ws.onerror=()=>{clearTimeout(timer);reject(Error("connection failed"))};
+        });
+      }catch(e){ws.close();throw e}
+    };
+    if(persistent&&!adaptive)await connect();
+    if(adaptive){
+      const report=await adaptiveTrial({heavy,run,output,
+        query:async data=>{await connect();return query(data)},
+        disconnect:async()=>{try{await connect()}catch{}ws?.close()}
+      });
+      return await post("report",report);
     }
     const runs=[];
     for(const size of [80,4000,16000]){
@@ -160,7 +181,8 @@ async function serve(conn,worker){
   }
 }
 
-export async function trial({createKernel,distro,Worker,app="chromium",mounts,createHeadless,persistent=true,heavy=false}){
+export async function trial({createKernel,distro,Worker,app="chromium",mounts,createHeadless,persistent=true,heavy=false,adaptive=false}){
+  if(adaptive&&!persistent)throw Error("Adaptive benchmark requires a persistent socket");
   const worker=new Worker(new URL("./worker.mjs",import.meta.url),{type:"module"});
   let vm,wl,stopped=false;
   try{
@@ -172,11 +194,19 @@ export async function trial({createKernel,distro,Worker,app="chromium",mounts,cr
     };
     let failed;
     const failure=new Promise((_,reject)=>{failed=reject});
-    if(worker.on)worker.on("error",failed);
-    else worker.addEventListener("error",e=>failed(Error(e.message)));
+    let bridge;
+    const workerFailed=e=>{
+      if(!adaptive)failed(Error(e.message));
+      else bridge?.close();
+    };
+    if(worker.on)worker.on("error",workerFailed);
+    else worker.addEventListener("error",workerFailed);
     const main=async()=>{
-      vm.vsock.listen(5070,conn=>serve(conn,worker).catch(e=>{if(!stopped)failed(e)}));
-      await sh("mkdir -m700 xdg;cat >index.html",'<meta charset=utf-8><ol id="results"></ol><script>'+makeRows+';'+search+';'+fuzzy+';('+guest+')('+persistent+','+heavy+')</script>');
+      vm.vsock.listen(5070,conn=>{
+        bridge=conn;
+        serve(conn,worker).catch(e=>{if(!stopped)workerFailed(e)});
+      });
+      await sh("mkdir -m700 xdg;cat >index.html",'<meta charset=utf-8><ol id="results"></ol><script>'+makeRows+';'+search+';'+fuzzy+';'+router+';'+adaptiveTrial+';('+guest+')('+persistent+','+heavy+','+adaptive+')</script>');
       await sh("cat >gate.py",server);
       let launch="chromium --headless=new --disable-background-networking --disable-gpu --password-store=basic --user-data-dir=/tmp/test-profile";
       if(app==="ladybird"){
@@ -193,8 +223,8 @@ ${launch} http://127.0.0.1:8765/ </dev/null >app.log 2>&1 &
 for i in {1..1000}; do test -s report && break;sleep .1;done
 if ! test -s report;then tail -c 130 app.log >&2;tail -c 290 gate.log >&2;exit 1;fi
 cat report`));
-      if(result.error||result.runs?.length!==3||result.runs.some(r=>r.samples.length!==6))throw Error(result.error||"Incomplete guest data");
-      return {app,persistent,heavy,runs:result.runs};
+      if(result.error||result.runs?.length!==3||result.runs.some(r=>r.samples.length!==(adaptive?9:6)))throw Error(result.error||"Incomplete guest data");
+      return {app,persistent,heavy,adaptive,...result};
     };
     return await Promise.race([main(),failure]);
   }finally{stopped=true;wl?.dispose();await worker.terminate();await vm?.stop()}

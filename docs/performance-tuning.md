@@ -1,5 +1,7 @@
 # Unomarchy performance tuning log
 
+[Adaptive host execution, DOM reuse and isolation results](host-js-adaptive.md)
+
 [Performance roadmap and acceptance criteria](performance-roadmap.md)
 
 [Running selected JavaScript work on the host](host-javascript.md)
