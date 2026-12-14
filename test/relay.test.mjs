@@ -91,3 +91,16 @@ test("desktop relay precedence preserves offline and explicit overrides", () => 
     assert.equal(resolve("",false),saved);
   }
 });
+
+test("QUIC experiment requires an explicit disposable desktop and a relay", () => {
+  const page = readFileSync(new URL("../site/fast.mjs",import.meta.url),"utf8");
+  const selection = page.match(/const tcpOnly = [^;]+;/)[0];
+  const active = (query, relay="/wisp/") => runInNewContext(selection+"\nBoolean(tcpOnly)", {
+    q:new URLSearchParams(query),relay
+  });
+  assert.equal(active("keep=0&quic=0"),true);
+  assert.equal(active("keep=0&quic=0","ws://127.0.0.1:19082/"),true);
+  assert.equal(active("keep=0&quic=0",null),false);
+  for (const query of ["","quic=0","keep=1&quic=0","keep=0","keep=0&quic=1"])
+    assert.equal(active(query),false);
+});

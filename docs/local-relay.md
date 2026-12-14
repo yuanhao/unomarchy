@@ -79,3 +79,26 @@ connection directly, and sites can block embedded pages.
 
 Run `node --test test/relay.test.mjs` for the local policy and selection
 checks. They do not require external network access.
+
+## Repeated port 443 refusals
+
+The bundled relay carries TCP. A page advertising HTTP/3 can cause Linux
+Chromium to attempt QUIC over UDP. The relay rejects that stream. Data
+already on its way can then arrive after the stream has been removed.
+A refusal followed by an unknown-stream warning can therefore accompany
+a successful HTTPS page load. The warning by itself does not identify
+the protocol. A blocked destination address can produce a refusal too.
+
+To compare on a desktop with the local standalone relay on 19082, start
+a disposable session with
+`/desktop?keep=0&relay=ws://127.0.0.1:19082/&quic=0`. Remove `quic=0` for
+a control. For the built-in development relay omit the relay parameter.
+Save work before changing sessions. These sessions lose guest files
+on reload. The switch affects Linux Chromium on the page-drawn desktop
+only. It requires an explicit `keep=0` and an active relay selection.
+It does not enable UDP, change address restrictions or modify saved
+profiles. If a page still fails, check the relay host's DNS and whether
+HTTPS works from inside Linux. Do not enable LAN access to fix QUIC.
+
+See the [controlled test](performance-tuning.md#tcp-only-relay-and-chromium-quic)
+for results and limitations.

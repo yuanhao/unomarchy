@@ -311,6 +311,10 @@ sudo -n find /var/cache/pacman/pkg -mindepth 1 -delete 2>/dev/null || true
 # Chromium asks a keyring for its passwords and shows a prompt when there is none: it keeps them itself here.
 # Omarchy's flags name gnome-libsecret, so the line is rewritten, not only added. While the prompt waits, no page loads.
 mkdir -p ~/.config; touch ~/.config/chromium-flags.conf; sed -i '/^--password-store=/d' ~/.config/chromium-flags.conf; echo "--password-store=basic" >> ~/.config/chromium-flags.conf
+# Only requested for disposable sessions on a relay.
+if [ "${UNOMARCHY_TCP_ONLY:-0}" = 1 ]; then
+  grep -qxF -- --disable-quic ~/.config/chromium-flags.conf || echo --disable-quic >> ~/.config/chromium-flags.conf
+fi
 # A phone-page extension for heavy sites was tried behind ?light=1 and taken out (docs/measurements.md). A stored
 # machine that was started with it still has it in Chromium's flags: taken out here.
 LX=~/.local/share/unomarchy/light-sites; sed -i "s#,$LX##g; \\#^--load-extension=$LX\$#d" ~/.config/chromium-flags.conf; rm -rf ~/.local/share/unomarchy/light-sites

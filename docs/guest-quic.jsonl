@@ -1,0 +1,12 @@
+{"run": "cli", "trial": 1, "mode": "stock", "tcp": 8, "udp": 4, "scripts": 6, "ms": 8416, "pageMs": 499}
+{"run": "cli", "trial": 2, "mode": "off", "tcp": 8, "udp": 0, "scripts": 6, "ms": 5489, "pageMs": 364}
+{"run": "cli", "trial": 3, "mode": "off", "tcp": 8, "udp": 0, "scripts": 6, "ms": 5350, "pageMs": 322}
+{"run": "cli", "trial": 4, "mode": "stock", "tcp": 8, "udp": 4, "scripts": 6, "ms": 4927, "pageMs": 328}
+{"run": "cli", "trial": 5, "mode": "stock", "tcp": 8, "udp": 3, "scripts": 6, "ms": 5151, "pageMs": 448}
+{"run": "cli", "trial": 6, "mode": "off", "tcp": 8, "udp": 0, "scripts": 6, "ms": 4970, "pageMs": 297}
+{"run": "config", "trial": 1, "mode": "off", "tcp": 8, "udp": 0, "scripts": 6, "ms": 7890, "pageMs": 443}
+{"run": "config", "trial": 2, "mode": "stock", "tcp": 8, "udp": 4, "scripts": 6, "ms": 5696, "pageMs": 414}
+{"run": "config", "trial": 3, "mode": "stock", "tcp": 8, "udp": 4, "scripts": 6, "ms": 5552, "pageMs": 387}
+{"run": "config", "trial": 4, "mode": "off", "tcp": 8, "udp": 0, "scripts": 6, "ms": 5090, "pageMs": 314}
+{"run": "config", "trial": 5, "mode": "off", "tcp": 8, "udp": 0, "scripts": 6, "ms": 5045, "pageMs": 274}
+{"run": "config", "trial": 6, "mode": "stock", "tcp": 8, "udp": 5, "scripts": 6, "ms": 5295, "pageMs": 394}

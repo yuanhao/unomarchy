@@ -527,3 +527,46 @@ node --experimental-wasm-jspi --import ./tools/pair-worker.mjs tools/bench-pairs
 node --experimental-wasm-jspi tools/bench-history.mjs > /tmp/guest-history.jsonl
 node --experimental-wasm-jspi tools/bench-prerender.mjs > /tmp/guest-prerender.jsonl
 ```
+
+## TCP-only relay and Chromium QUIC
+
+On 14 December 2026 the [local HTTPS benchmark](../tools/bench-quic.mjs)
+reproduced both reported warnings. Stock Chromium generated 24 UDP
+attempts, 24 refusals and 29 subsequent unknown-stream DATA warnings.
+Disabling QUIC eliminated all three in this fixture. Every run opened
+eight TCP streams and executed all six scripts. The original Google
+requests could not be verified because the test environment could not
+resolve accounts.google.com.
+
+| Across six trials per mode | Stock | QUIC off |
+|---|---:|---:|
+| Total UDP attempts | 24 | 0 |
+| Median six-script interval | 404 ms | 318 ms |
+| Median command including launch and exit | 5,423.5 ms | 5,220 ms |
+
+[Raw trials](guest-quic.jsonl) include one four-vCPU, 2 GiB arch-next
+guest per sequence and a fresh Chromium profile per command. The first
+sequence used a command-line switch. The second reversed order and
+executed the flags-file block from guest-fast.sh. The first launch
+in each guest was slower. These small samples support the warning
+diagnosis more strongly than a general speed claim.
+
+Run with Node 24.7.0, OpenSSL and the pinned dependencies. Collect JSON
+lines separately from diagnostic messages.
+
+```sh
+node --experimental-wasm-jspi tools/bench-quic.mjs
+node --experimental-wasm-jspi tools/bench-quic.mjs --config
+```
+
+The benchmark uses a loopback-only Wisp relay with a random allowed
+origin and a throwaway TLS key pinned in the disposable browser.
+An address token identifies the fixture. The benchmark process routes
+all accepted TCP connections only to the loopback HTTPS server. The
+page advertises HTTP/3 via Alt-Svc and closes each connection to
+exercise retries. The script interval begins after the main response
+starts parsing and ends once six sequential external scripts execute.
+It excludes first connection setup, paint, input and video playback.
+This deliberate connection churn differs from a typical HTTP/2 site.
+Keep the [desktop switch](local-relay.md#repeated-port-443-refusals)
+experimental. No change to relay restrictions or browser defaults.
