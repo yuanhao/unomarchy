@@ -17,12 +17,27 @@ const sent = {};
 // The image ranges asked for, in order (/stats?order=1): what tools/make-pack.mjs builds the boot pack from.
 const order = [];
 
+const agentLab = process.env.AGENT_LAB === "1";
 const probe = process.env.SCROLL_PROBE === "1" && await import("./tools/scroll-server.mjs");
 const watchId = process.env.WATCH_VIDEO_ID;
 if (watchId && !/^[\w-]{11}$/.test(watchId)) throw Error("Invalid WATCH_VIDEO_ID");
 const server = createServer((req, res) => {
   if (!HOSTS.has(req.headers.host)) { res.writeHead(403).end("this server answers on localhost only"); return; }
   const u = new URL(req.url, "http://x");
+  if (agentLab) {
+    if (u.pathname === "/geo") return res.writeHead(503).end("{}");
+    if (u.pathname === "/agent-lab") {
+      const query = "?keep=0&net=0";
+      if (u.search !== query) return res.writeHead(302, { location: "/agent-lab" + query }).end();
+      const html = readFileSync(join(SITE, "fast.html"), "utf8");
+      res.writeHead(200, { ...ISOLATE, "content-security-policy": "connect-src 'self' blob: data:", "content-type": TYPES[".html"], "cache-control": "no-store" });
+      return res.end(html + '<script type="module" src="/agent-lab.mjs"></script>');
+    }
+    if (u.pathname === "/agent-lab.mjs" || u.pathname === "/agent-files.mjs") {
+      res.writeHead(200, { ...ISOLATE, "content-type": TYPES[".mjs"], "cache-control": "no-store" });
+      return res.end(readFileSync(join(HERE, "tools", u.pathname.slice(1))));
+    }
+  }
   if (watchId && u.pathname === "/watch-probe") {
     const script = readFileSync(join(HERE, "tools/watch-probe.mjs"), "utf8").replace("VIDEO_ID_HERE", watchId)
       .replace("METRICS_PY_BASE64", readFileSync(join(HERE,"tools/renderer-metrics.py")).toString("base64"));
@@ -33,7 +48,7 @@ const server = createServer((req, res) => {
   if (probe && probe.serveProbe(u.pathname, res, ISOLATE)) return;
   // Where the visitor is, for the weather. The public Worker reads it off the request; here Omarchy's own lookup is asked.
   if (u.pathname === "/geo") { fetch("https://geo.omarchy.org/", { signal: AbortSignal.timeout(6000) }).then((r) => r.text()).then((t) => { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", ...ISOLATE }); res.end(t); }, () => { res.writeHead(502, ISOLATE).end("{}"); }); return; }
-  if (u.pathname === "/config.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE }); return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(process.env.IMAGE || "arch.erofs")};window.UNOMARCHY_LOCAL_RELAY="/wisp/";`); }
+  if (u.pathname === "/config.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE }); return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(process.env.IMAGE || "arch.erofs")};window.UNOMARCHY_LOCAL_RELAY=${agentLab ? "null" : '"/wisp/"'};`); }
   if (u.pathname === "/stats" && u.searchParams.has("order")) { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(order)); }
   if (u.pathname === "/stats") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(sent)); }
   let p; try { p = normalize(decodeURIComponent(u.pathname)); } catch { res.writeHead(400).end("bad path"); return; }
@@ -53,7 +68,7 @@ const server = createServer((req, res) => {
 // relay/relay.mjs themselves; this is the same code, answering this server's own pages only.
 const relay = createRelay({ origins: [...ORIGINS] });
 server.on("upgrade", (req, socket, head) => {
-  if (!req.url.startsWith("/wisp/") || !HOSTS.has(req.headers.host) || req.headers.origin !== `http://${req.headers.host}`) { socket.end("HTTP/1.1 403 Forbidden\r\n\r\n"); return; }
+  if (agentLab || !req.url.startsWith("/wisp/") || !HOSTS.has(req.headers.host) || req.headers.origin !== `http://${req.headers.host}`) { socket.end("HTTP/1.1 403 Forbidden\r\n\r\n"); return; }
   relay.upgrade(req, socket, head);
 });
 server.listen(PORT, "127.0.0.1", () => console.log(`unomarchy on http://localhost:${PORT}`));

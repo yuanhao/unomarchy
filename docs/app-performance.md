@@ -1,5 +1,7 @@
 # Linux application performance and ARM64 execution
 
+[Coding agents, local trial and startup measurements](agent-performance.md)
+
 14 December 2026 · Apple M2 · Node 24 with JSPI · unkernel e33fa0c ·
 arch-next.erofs · four virtual CPUs · 2 GiB · disposable offline VMs
 

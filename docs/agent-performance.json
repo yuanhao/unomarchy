@@ -1,0 +1,555 @@
+{
+  "copy": [
+    {
+      "name": "yoyo",
+      "mode": "image",
+      "pass": "first",
+      "prepMs": 0,
+      "ms": 75,
+      "bytes": 0,
+      "reads": 0,
+      "version": "yoyo v0.7.1 (2026-12-08) linux-aarch64"
+    },
+    {
+      "name": "yoyo",
+      "mode": "image",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 66,
+      "bytes": 0,
+      "reads": 0,
+      "version": "yoyo v0.7.1 (2026-12-08) linux-aarch64"
+    },
+    {
+      "name": "codex",
+      "mode": "copy",
+      "pass": "first",
+      "prepMs": 1566,
+      "ms": 75,
+      "bytes": 296758304,
+      "reads": 2338,
+      "version": "codex-cli 0.177.4"
+    },
+    {
+      "name": "codex",
+      "mode": "copy",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 42,
+      "bytes": 0,
+      "reads": 0,
+      "version": "codex-cli 0.177.4"
+    },
+    {
+      "name": "pi",
+      "mode": "copy",
+      "pass": "first",
+      "prepMs": 525,
+      "ms": 11675,
+      "bytes": 123587667,
+      "reads": 975,
+      "version": "1.8.0"
+    },
+    {
+      "name": "pi",
+      "mode": "copy",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 10835,
+      "bytes": 0,
+      "reads": 0,
+      "version": "1.8.0"
+    },
+    {
+      "name": "claude",
+      "mode": "copy",
+      "pass": "first",
+      "prepMs": 1558,
+      "ms": 107,
+      "bytes": 327739136,
+      "reads": 2582,
+      "version": "2.1.346 (Claude Code)"
+    },
+    {
+      "name": "claude",
+      "mode": "copy",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 80,
+      "bytes": 0,
+      "reads": 0,
+      "version": "2.1.346 (Claude Code)"
+    },
+    {
+      "name": "opencode",
+      "mode": "copy",
+      "pass": "first",
+      "prepMs": 1046,
+      "ms": 16587,
+      "bytes": 212651000,
+      "reads": 1675,
+      "version": "1.19.6"
+    },
+    {
+      "name": "opencode",
+      "mode": "copy",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 16066,
+      "bytes": 0,
+      "reads": 0,
+      "version": "1.19.6"
+    }
+  ],
+  "mount": [
+    {
+      "name": "yoyo",
+      "mode": "image",
+      "pass": "first",
+      "prepMs": 0,
+      "ms": 74,
+      "bytes": 0,
+      "reads": 0,
+      "version": "yoyo v0.7.1 (2026-12-08) linux-aarch64"
+    },
+    {
+      "name": "yoyo",
+      "mode": "image",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 17,
+      "bytes": 0,
+      "reads": 0,
+      "version": "yoyo v0.7.1 (2026-12-08) linux-aarch64"
+    },
+    {
+      "name": "codex",
+      "mode": "mount",
+      "pass": "first",
+      "prepMs": 0,
+      "ms": 208,
+      "bytes": 18578464,
+      "reads": 200,
+      "version": "codex-cli 0.177.4"
+    },
+    {
+      "name": "codex",
+      "mode": "mount",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 54,
+      "bytes": 0,
+      "reads": 0,
+      "version": "codex-cli 0.177.4"
+    },
+    {
+      "name": "pi",
+      "mode": "mount",
+      "pass": "first",
+      "prepMs": 0,
+      "ms": 12142,
+      "bytes": 46243931,
+      "reads": 613,
+      "version": "1.8.0"
+    },
+    {
+      "name": "pi",
+      "mode": "mount",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 11426,
+      "bytes": 46239835,
+      "reads": 607,
+      "version": "1.8.0"
+    },
+    {
+      "name": "claude",
+      "mode": "mount",
+      "pass": "first",
+      "prepMs": 0,
+      "ms": 589,
+      "bytes": 96366592,
+      "reads": 891,
+      "version": "2.1.346 (Claude Code)"
+    },
+    {
+      "name": "claude",
+      "mode": "mount",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 101,
+      "bytes": 0,
+      "reads": 0,
+      "version": "2.1.346 (Claude Code)"
+    },
+    {
+      "name": "opencode",
+      "mode": "mount",
+      "pass": "first",
+      "prepMs": 0,
+      "ms": 16820,
+      "bytes": 56286200,
+      "reads": 759,
+      "version": "1.19.6"
+    },
+    {
+      "name": "opencode",
+      "mode": "mount",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 16845,
+      "bytes": 56286200,
+      "reads": 757,
+      "version": "1.19.6"
+    }
+  ],
+  "pty": [
+    {
+      "name": "yoyo",
+      "mode": "image",
+      "pass": "pty",
+      "prepMs": 0,
+      "ms": 980,
+      "bytes": 0,
+      "reads": 0,
+      "firstMs": 411,
+      "markerMs": 411,
+      "status": "provider",
+      "exited": false
+    },
+    {
+      "name": "codex",
+      "mode": "mount",
+      "pass": "pty",
+      "prepMs": 0,
+      "ms": 3326,
+      "bytes": 109157408,
+      "reads": 1404,
+      "firstMs": 2780,
+      "markerMs": 2780,
+      "status": "sign-in",
+      "exited": false
+    },
+    {
+      "name": "pi",
+      "mode": "mount",
+      "pass": "pty",
+      "prepMs": 0,
+      "ms": 15363,
+      "bytes": 50286683,
+      "reads": 680,
+      "firstMs": 13500,
+      "markerMs": 14834,
+      "status": "no-model",
+      "exited": false
+    },
+    {
+      "name": "claude",
+      "mode": "mount",
+      "pass": "pty",
+      "prepMs": 0,
+      "ms": 3406,
+      "bytes": 131497984,
+      "reads": 1510,
+      "firstMs": 3087,
+      "markerMs": 3151,
+      "status": "offline-error",
+      "exited": true
+    },
+    {
+      "name": "opencode",
+      "mode": "mount",
+      "pass": "pty",
+      "prepMs": 0,
+      "ms": 90062,
+      "bytes": 87972856,
+      "reads": 1104,
+      "firstMs": 23955,
+      "markerMs": null,
+      "status": "timeout",
+      "exited": false
+    }
+  ],
+  "profile": [
+    {
+      "name": "opencode",
+      "mode": "mount",
+      "pass": "first",
+      "prepMs": 0,
+      "ms": 20253,
+      "compiled": 1250,
+      "compileMs": 1094,
+      "bytes": 56286200,
+      "reads": 759,
+      "version": "1.19.6",
+      "totals": {
+        "user": 23743,
+        "kernel": 1298,
+        "idle": 6145,
+        "insns": 5946,
+        "dropped": 0,
+        "ticks": 81088,
+        "missed": 49901
+      },
+      "tiers": {
+        "decoded": 10182,
+        "compiled": 13408,
+        "reference": 90,
+        "entry": 27,
+        "budget": 36
+      }
+    },
+    {
+      "name": "opencode",
+      "mode": "mount",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 20760,
+      "compiled": 785,
+      "compileMs": 756,
+      "bytes": 56323064,
+      "reads": 758,
+      "version": "1.19.6",
+      "totals": {
+        "user": 23777,
+        "kernel": 976,
+        "idle": 6243,
+        "insns": 5902,
+        "dropped": 0,
+        "ticks": 82540,
+        "missed": 51543
+      },
+      "tiers": {
+        "decoded": 11890,
+        "compiled": 11720,
+        "reference": 85,
+        "budget": 49,
+        "entry": 33
+      }
+    },
+    {
+      "name": "claude",
+      "mode": "mount",
+      "pass": "first",
+      "prepMs": 0,
+      "ms": 1888,
+      "compiled": 5,
+      "compileMs": 4,
+      "bytes": 116736000,
+      "reads": 1080,
+      "version": "2.1.346 (Claude Code)",
+      "totals": {
+        "user": 126,
+        "kernel": 362,
+        "idle": 2899,
+        "insns": 15,
+        "dropped": 0,
+        "ticks": 8436,
+        "missed": 5049
+      },
+      "tiers": {
+        "decoded": 110,
+        "compiled": 16,
+        "reference": 0,
+        "entry": 0,
+        "budget": 0
+      }
+    },
+    {
+      "name": "claude",
+      "mode": "mount",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 973,
+      "compiled": 1,
+      "compileMs": 0,
+      "bytes": 96366592,
+      "reads": 891,
+      "version": "2.1.346 (Claude Code)",
+      "totals": {
+        "user": 92,
+        "kernel": 232,
+        "idle": 1806,
+        "insns": 14,
+        "dropped": 0,
+        "ticks": 4708,
+        "missed": 2579
+      },
+      "tiers": {
+        "decoded": 85,
+        "compiled": 7,
+        "reference": 0,
+        "entry": 0,
+        "budget": 0
+      }
+    },
+    {
+      "name": "pi",
+      "mode": "mount",
+      "pass": "first",
+      "prepMs": 0,
+      "ms": 21979,
+      "compiled": 550,
+      "compileMs": 841,
+      "bytes": 46190683,
+      "reads": 600,
+      "version": "1.8.0",
+      "totals": {
+        "user": 19674,
+        "kernel": 1176,
+        "idle": 5534,
+        "insns": 4140,
+        "dropped": 0,
+        "ticks": 88312,
+        "missed": 61927
+      },
+      "tiers": {
+        "decoded": 8435,
+        "compiled": 11084,
+        "reference": 83,
+        "entry": 37,
+        "budget": 35
+      }
+    },
+    {
+      "name": "pi",
+      "mode": "mount",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 12590,
+      "compiled": 490,
+      "compileMs": 371,
+      "bytes": 46198875,
+      "reads": 607,
+      "version": "1.8.0",
+      "totals": {
+        "user": 14623,
+        "kernel": 353,
+        "idle": 3984,
+        "insns": 4123,
+        "dropped": 0,
+        "ticks": 51404,
+        "missed": 32445
+      },
+      "tiers": {
+        "decoded": 6540,
+        "compiled": 7940,
+        "reference": 79,
+        "entry": 11,
+        "budget": 53
+      }
+    },
+    {
+      "name": "codex",
+      "mode": "mount",
+      "pass": "first",
+      "prepMs": 0,
+      "ms": 196,
+      "compiled": 0,
+      "compileMs": 0,
+      "bytes": 18578464,
+      "reads": 200,
+      "version": "codex-cli 0.177.4",
+      "totals": {
+        "user": 44,
+        "kernel": 55,
+        "idle": 505,
+        "insns": 7,
+        "dropped": 0,
+        "ticks": 2028,
+        "missed": 1421
+      },
+      "tiers": {
+        "decoded": 34,
+        "compiled": 10,
+        "reference": 0,
+        "entry": 0,
+        "budget": 0
+      }
+    },
+    {
+      "name": "codex",
+      "mode": "mount",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 53,
+      "compiled": 0,
+      "compileMs": 0,
+      "bytes": 0,
+      "reads": 0,
+      "version": "codex-cli 0.177.4",
+      "totals": {
+        "user": 32,
+        "kernel": 22,
+        "idle": 39,
+        "insns": 8,
+        "dropped": 0,
+        "ticks": 1304,
+        "missed": 1211
+      },
+      "tiers": {
+        "decoded": 27,
+        "compiled": 4,
+        "reference": 1,
+        "entry": 0,
+        "budget": 0
+      }
+    },
+    {
+      "name": "yoyo",
+      "mode": "image",
+      "pass": "first",
+      "prepMs": 0,
+      "ms": 66,
+      "compiled": 0,
+      "compileMs": 0,
+      "bytes": 0,
+      "reads": 0,
+      "version": "yoyo v0.7.1 (2026-12-08) linux-aarch64",
+      "totals": {
+        "user": 13,
+        "kernel": 48,
+        "idle": 105,
+        "insns": 3,
+        "dropped": 0,
+        "ticks": 1280,
+        "missed": 1116
+      },
+      "tiers": {
+        "decoded": 7,
+        "compiled": 5,
+        "reference": 0,
+        "entry": 0,
+        "budget": 1
+      }
+    },
+    {
+      "name": "yoyo",
+      "mode": "image",
+      "pass": "repeat",
+      "prepMs": 0,
+      "ms": 26,
+      "compiled": 0,
+      "compileMs": 0,
+      "bytes": 0,
+      "reads": 0,
+      "version": "yoyo v0.7.1 (2026-12-08) linux-aarch64",
+      "totals": {
+        "user": 10,
+        "kernel": 8,
+        "idle": 33,
+        "insns": 4,
+        "dropped": 0,
+        "ticks": 1124,
+        "missed": 1077
+      },
+      "tiers": {
+        "decoded": 9,
+        "compiled": 1,
+        "reference": 0,
+        "entry": 0,
+        "budget": 0
+      }
+    }
+  ]
+}
