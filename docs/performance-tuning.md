@@ -439,3 +439,91 @@ sequences where a fused handler could skip an entire dispatch. Check
 fault state and instruction accounting against the original before
 timing any such change. Single-handler counts cannot predict how
 often a particular pair occurs.
+
+## Testing the 100× target · 14 December 2026
+
+**No 100× improvement in general Linux Chromium execution.** The one
+operation with evidence above that threshold is switching focus to a
+window prepared in the background. [Earlier foreground tests](browser-performance.md#chromium-standby-on-an-unused-workspace)
+measured 30.60 s vs 52 ms from demand to focus, approximately 588×.
+The same tests measured 42.16 s vs 9.40 s to observe the version page
+title, about 4.5×. The tests allowed 65 seconds for preparation. The
+window could still take 43.75 seconds to show its target title if the
+request arrived too soon.
+
+The [options page](browser-options.md#background-preparation) now
+exposes standby. An underline on workspace 9 identifies an unclaimed
+Chromium new tab. This reuses the same eligibility check as the
+shortcut. The control leaves storage choices intact and clears if the
+user selects Quiet, persistent storage, wipe or less than 2 GB. No new
+browser flag or network request is enabled by default. The timing data
+predate the UI change. New tests cover the options logic and workspace
+state, without an end-to-end graphical rerun.
+
+### How many dispatches could fusion remove?
+
+[Pair counts](arm-pairs.csv) span a single headless guest Chromium
+launch, load of the 2,000-row local fixture and process exit. The
+[Node profiler](../tools/bench-pairs.mjs) snapshots separate 64-bit
+counters for all four CPU workers before and after the command. Each
+worker exposes just its diagnostic memory to the profiler. Rows index
+the previous handler and columns the next, with a stride of 128.
+The first edge per CPU can include a predecessor outside the measured
+phase. Sampling the CPUs is not simultaneous. The profiling overhead
+makes this run unsuitable for comparing wall times.
+
+Of 1,613,627,034 transitions, adds_i → bcond_x represented 42,845,647
+and adds_rr → bcond_x represented 41,283,843. Fusing both could remove
+at most 5.21% of observed dispatches. Even the ten most frequent pairs
+covered only 15.39%. These are optimistic counts because pairs can
+overlap and cross block, process, interrupt or compiled-code boundaries.
+Fusion still needs to perform both operations correctly. Counts do not
+measure time. Defer a general-purpose fusion rewrite.
+
+### Chromium history and speculative navigation
+
+Both tests use Linux Chromium running inside unkernel on an M2 with
+four virtual CPUs, 2 GiB and arch-next. A Python server listens only
+on the guest loopback interface. Each trial starts a fresh Chromium
+profile. The page computes checksum 59628255 and builds text rows.
+The tests exclude relay, physical display and desktop input delays.
+The samples are exploratory. Some trials overlapped other local work.
+
+[History trials](guest-history.jsonl) compare stock Chromium with a
+control that explicitly disables BackForwardCache. Each page navigates
+away and then calls history.back(). All four stock returns reported
+pageshow.persisted, all four controls rebuilt. These are means of two
+trials per cell. The two callback measurements begin at the same Back
+request as the pageshow measurements.
+
+| Rows | Rebuild to pageshow | Stock to pageshow | Ratio | Rebuild to two callbacks | Stock to two callbacks | Ratio |
+|---|---:|---:|---:|---:|---:|---:|
+| 2,000 | 1,429.5 ms | 72.5 ms | 19.7× | 1,847 ms | 99 ms | 18.7× |
+| 10,000 | 6,374 ms | 70 ms | 91.1× | 7,381.5 ms | 111 ms | 66.5× |
+
+This benefit already exists on cache-eligible pages. Memory pressure,
+site behavior and navigation type can affect eligibility. No reason
+to modify Chromium's memory policy emerged.
+
+[Speculative navigation trials](guest-prerender.jsonl) used a same-origin
+link with 12 seconds of dwell time. A page-authored speculation rule
+prepared the destination in two of four trials. The two normal loads
+took 2,168 and 2,390 ms from navigation start to two animation callbacks.
+The prepared pages took 600 and 1,224 ms from activationStart. These
+intervals exclude lead time and any delay before activation. They are
+not click-to-paint measurements. Both modes executed the original
+workload. An arbitrary external site may not support speculation.
+Avoid automatic preloading of unrelated links.
+
+### Reproduce independently
+
+Run each command separately from the repository root with arch-next.erofs,
+the pinned dependencies and Node 24.7.0. Use the profiler hook only
+with the pair benchmark. The history test changes the cache flag only
+inside disposable control profiles.
+
+```sh
+node --experimental-wasm-jspi --import ./tools/pair-worker.mjs tools/bench-pairs.mjs > /tmp/arm-pairs.csv
+node --experimental-wasm-jspi tools/bench-history.mjs > /tmp/guest-history.jsonl
+node --experimental-wasm-jspi tools/bench-prerender.mjs > /tmp/guest-prerender.jsonl
+```

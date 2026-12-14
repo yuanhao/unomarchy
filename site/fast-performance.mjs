@@ -155,8 +155,13 @@ export function standbyBrowser(options) {
   }
   const available = () => options.tiler.workspace() !== workspace && !options.tiler.occupied().includes(workspace);
   const blank = w => w?.appId === "chromium" && /^(New Tab|Neuer Tab|新标签页) - Chromium$/.test(w.title);
+  function preparedWorkspace() {
+    if (parked == null) return null;
+    const windows = options.tiler.windows().filter(w => w.ws === workspace);
+    return windows.length === 1 && windows[0].key === parked && blank(windows[0]) ? workspace : null;
+  }
   return {
-    available,
+    available, preparedWorkspace,
     async start(out) {
       if (!available()) return false;
       pending = true;
@@ -203,11 +208,9 @@ export function standbyBrowser(options) {
         stamp("standbyEarly");
         return true;
       }
-      const key = parked;
+      const ready = preparedWorkspace();
       parked = null;
-      if (key == null) return false;
-      const windows = options.tiler.windows().filter(w => w.ws === workspace);
-      if (windows.length !== 1 || windows[0].key !== key || !blank(windows[0])) return false;
+      if (ready == null) return false;
       options.tiler.go(workspace);
       stamp("standbyShown");
       return true;

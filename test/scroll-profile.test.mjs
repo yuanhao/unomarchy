@@ -99,6 +99,8 @@ test("test server leaves the ordinary desktop and vendor worker alone", async ()
 test("SMP counter build validates and replaces only the diagnostic worker URL", async () => {
   const { countedKernel, countedWorker, handlers } = await import("../tools/dispatch-counters.mjs");
   const kernel = new WebAssembly.Module(await countedKernel());
+  const pairs = new WebAssembly.Module(await countedKernel({ pairs:true }));
+  assert.ok(WebAssembly.Module.exports(pairs).some(e=>e.name==="opCounts" && e.kind==="memory"));
   assert.equal(handlers.length,90);
   assert.equal(new Set(handlers).size,90);
   assert.equal(handlers[36],"ldr64_i");

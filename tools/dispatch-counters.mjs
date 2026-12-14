@@ -20,7 +20,7 @@ const leb = n => Buffer.from(n < 128 ? [n] : [128 | (n & 127), ...leb(n >>> 7)])
 const sized = b => Buffer.concat([leb(b.length),b]);
 const digest = "eb96c54d2a0bc77cf40681dd35ba35fab7f95b76a37b3678c8702f0ef27b05ea";
 
-export async function countedKernel() {
+export async function countedKernel({ pairs = false } = {}) {
   const bundle = readFileSync(new URL("../node_modules/unkernel/dist/unkernel.wasm",import.meta.url));
   const smp = Buffer.from(await smpKernelFromBundle(bundle));
   if (createHash("sha256").update(smp).digest("hex") !== digest)
@@ -38,7 +38,8 @@ export async function countedKernel() {
     if (id===6) {
       // The kernel imports memory 0. Give each CPU instance a distinct
       // counter page. Each worker returns only snapshots to the tab.
-      output.push(Buffer.from([5,4,1,3,1,1]));
+      const pages = pairs ? 2 : 1;
+      output.push(Buffer.from([5,4,1,3,pages,pages]));
     }
     if (id===7) {
       const n=read();
@@ -60,10 +61,17 @@ export async function countedKernel() {
       // Each immediate-offset scalar load branches past ldSlow on a
       // readFast hit. On a miss local 2 still holds the decoded word.
       // Count by that word instead of assuming compiler case order.
-      const pieces=[body.subarray(0,at),increment];
+      // First word stores the previous handler shifted by 10. A row is
+      // 128 counters wide. These are dispatch neighbours, including
+      // transitions across block boundaries. One initial edge per CPU.
+      const prev = [0x41,0,0x28,0x42,1,0];
+      const edge = [...prev,...addr,0x6a];
+      const pairIncrement = Buffer.from([...edge,...edge,0x29,0x43,1,8,
+        0x42,1,0x7c,0x37,0x43,1,8,0x41,0,...addr,0x41,7,0x74,0x36,0x42,1,0]);
+      const pieces=[body.subarray(0,at),pairs ? pairIncrement : increment];
       let cursor=at;
       const slowAddr=[...addr,0x41,0x80,0x08,0x6a]; // byte offset +1024
-      for (const [i,call] of [25176,25256,25336,25416].entries()) {
+      for (const [i,call] of (pairs ? [] : [25176,25256,25336,25416]).entries()) {
         const pattern=Buffer.from([0x20,3,0x20,1,0x10,0xa7+i,0x85,1]);
         if (!body.subarray(call-4,call+4).equals(pattern)) throw Error("Load helper moved");
         pieces.push(body.subarray(cursor,call),Buffer.from([...slowAddr,...slowAddr,...increment.subarray(2*addr.length)]));

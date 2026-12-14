@@ -114,3 +114,53 @@ test("a workspace that fills during startup is not reused", async () => {
   assert.equal(standby.mount(w),undefined);
   assert.ok(!browser.launch("chromium"));
 });
+
+test("workspace hint tracks the original, untouched Chromium window", async () => {
+  const { standby, browser, tiler, park, w } = setup();
+  await browser.warm();
+  assert.equal(standby.preparedWorkspace(), null);
+  park();
+  assert.equal(standby.preparedWorkspace(), 9);
+  tiler.list.push({ws:9});
+  assert.equal(standby.preparedWorkspace(), null);
+  tiler.list.pop();
+  w.title = "My work - Chromium";
+  assert.equal(standby.preparedWorkspace(), null);
+  w.title = "New Tab - Chromium";
+  tiler.go(9);
+  standby.visited();
+  tiler.go(1);
+  assert.equal(standby.preparedWorkspace(), null);
+});
+
+test("options never silently switch storage or override quiet mode", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { runInNewContext } = await import("node:vm");
+  const html = readFileSync(new URL("../site/options.html",import.meta.url),"utf8");
+  const script = html.split('track("$pageview");')[1].split("</script>")[0];
+  const fields = {};
+  const document = {
+    createElement:()=>({}),
+    getElementById:id=>fields[id] ??= {append(){},addEventListener(_,fn){this.update=fn;}}
+  };
+  runInNewContext(script,{document,location:{origin:"http://localhost"}});
+  const f = fields;
+  assert.ok(f.standby.disabled);
+  f.keep.value = "0";
+  f.keep.update();
+  assert.ok(!f.standby.disabled);
+  f.standby.checked = true;
+  f.standby.update();
+  assert.match(f.go.href,/keep=0&standby=1&warm=1/);
+  for (const [field,key,value] of [["quiet","checked",true],["mem","value","1024"],["keep","value","wipe"],["keep","value",""]]) {
+    const before = f[field][key];
+    f.standby.checked = true;
+    f[field][key] = value;
+    f[field].update();
+    assert.ok(f.standby.disabled && !f.standby.checked);
+    assert.doesNotMatch(f.go.href,/standby=|warm=1/);
+    f[field][key] = before;
+    f[field].update();
+    assert.ok(!f.standby.checked);
+  }
+});

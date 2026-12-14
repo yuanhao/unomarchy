@@ -59,8 +59,14 @@ choice. See [measurements and limitations](browser-pipeline.md).
 Leave warmup on its automatic policy for everyday use. `warm=0` disables
 preparation and `warm=1` requests it explicitly. Experimental standby
 (`/desktop?standby=1&keep=0&warm=1`) can prepare a window on workspace 9.
-It needs a desktop with at least 2 GiB of guest RAM and uses a disposable
-session. **Files created with keep=0 disappear on reload.** Neither
+On Options choose **This visit only**, at least 2 GB of memory and
+leave Quiet off. Check **Prepare Linux Chromium on workspace 9**.
+When 9 is underlined, click it to switch directly to the waiting
+window. The usual Linux browser shortcut also claims it. The underline
+indicates a mounted new tab. It cannot confirm that a page has painted.
+Opening early may still take tens of seconds. Preparation uses CPU
+and memory in the background. This mode requires a desktop and uses
+a disposable session. **Files created with keep=0 disappear on reload.** Neither
 standby nor warmup improves the speed of scripts already running.
 
 See the [tuning log](performance-tuning.md) for measurements and

@@ -452,7 +452,19 @@ sync; echo carried`;
   // ---- windows ----
   // Workspaces as Omarchy's bar draws them (Workspaces.qml): the one shown is a glyph, the others their number, the empty ones dimmed.
   const renderBar = () => { standby?.visited(); const cur = tiler.workspace(), occ = new Set(tiler.occupied()), show = new Set([1, 2, 3, 4, 5, cur, ...occ]);
-    $("ws").replaceChildren(...[...show].sort((a, b) => a - b).map((n) => { const b = document.createElement("button"); b.textContent = n === cur ? "\u{f14fb}" : n === 10 ? "0" : n; b.className = (n === cur ? "cur " : "") + (occ.has(n) ? "occ" : ""); b.onclick = () => tiler.go(n); return b; }));
+    const prepared = standby?.preparedWorkspace();
+    $("ws").replaceChildren(...[...show].sort((a, b) => a - b).map((n) => {
+      const b = document.createElement("button");
+      b.textContent = n === cur ? "\u{f14fb}" : n === 10 ? "0" : n;
+      b.className = (n === cur ? "cur " : "") + (occ.has(n) ? "occ" : "");
+      if (n === prepared) {
+        b.title = "Workspace 9 · Linux Chromium prepared";
+        b.setAttribute("aria-label", b.title);
+        b.style.textDecoration = "underline";
+      }
+      b.onclick = () => tiler.go(n);
+      return b;
+    }));
     dock?.refresh();
     document.body.classList.toggle("full", desk.classList.contains("fullscreen")); size();
     if (!mark.window && tiler.windows().some(w => !standby || w.ws === cur)) mark.window = Math.round(performance.now() - t0); };

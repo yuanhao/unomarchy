@@ -40,6 +40,7 @@
 <label>SUPER key<select id="super"><option value="" selected>Alt / Option</option><option value="meta">Windows / Command</option></select></label>
 <label>Text size<select id="text"><option value="12">12 (Omarchy's own)</option><option value="14" selected>14</option><option value="16">16</option><option value="18">18</option></select></label>
 <label class="ck"><input type="checkbox" id="app"> Open a terminal at start</label>
+<label class="ck"><input type="checkbox" id="standby" disabled> Prepare Linux Chromium on workspace 9 (experimental)</label>
 <label class="ck"><input type="checkbox" id="quiet"> Quiet: no wallpaper, no screensaver, no browser warm-up</label>
 </div>
 <div class="out" aria-live="polite">
@@ -50,6 +51,8 @@
 </div>
 </div>
 
+<h2>Prepare a browser window</h2>
+<p>On desktop, select <strong>This visit only</strong>, at least 2 GB of memory and leave Quiet off to enable preparation. Files from this visit disappear on reload. Chromium uses CPU and memory while it starts. When 9 is underlined, click it to switch to the prepared window. An early launch still has to wait.</p>
 <h2>Comparing Chromium settings</h2>
 <p>Save your work first. Try the same page at the same window size with
 <a href="/desktop">defaults</a>, then
@@ -133,6 +136,7 @@ function query() {
   if (v("super")) p.push("super=meta");
   if (v("text") !== "14") p.push("text=" + v("text"));
   if ($("app").checked) p.push("app=foot");
+  if ($("standby").checked && !$("standby").disabled) p.push("standby=1", "warm=1");
   if ($("quiet").checked) p.push("wallpaper=0", "idle=0", "warm=0");
   return p.length ? "?" + p.join("&") : "";
 }
@@ -154,16 +158,20 @@ function naming() {
   return { name: [quiet, size, who === "Resident" && craft ? "" : who, craft].filter(Boolean).join(" "), why };
 }
 function render() {
+  const box = $("standby");
+  box.disabled = $("keep").value !== "0" || +$("mem").value < 2048 || $("quiet").checked;
+  if (box.disabled) box.checked = false;
   const url = location.origin + "/desktop" + query(), n = naming();
   $("name").textContent = n.name; $("why").textContent = n.why; $("link").textContent = url; $("go").href = url; $("go").textContent = "Start " + n.name; $("copy").textContent = "Copy link";
 }
 function apply(set) {
   for (const id of ids) $(id).value = set[id] ?? ({ mem: "2048", text: "14" }[id] || "");
+  $("standby").checked = false;
   $("app").checked = !!set.app; $("quiet").checked = !!set.quiet; render();
 }
 for (const set of presets) { apply(set); const b = document.createElement("button"); b.type = "button"; b.textContent = naming().name; b.onclick = () => apply(set); $("presets").append(b); }
 apply({});
-for (const id of [...ids, "app", "quiet"]) $(id).addEventListener("change", render);
+for (const id of [...ids, "app", "quiet", "standby"]) $(id).addEventListener("change", render);
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText($("link").textContent); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Select the link above to copy"; } };
 render();
 </script>
