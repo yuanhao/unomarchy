@@ -180,11 +180,28 @@ async function fromPack(p, i) {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url), range = /^bytes=(\d+)-(\d+)$/.exec(e.request.headers.get("range") || "");
   if (url.origin !== location.origin || e.request.method !== "GET" || !range || !/^\/[\w.-]+\.erofs$/.test(url.pathname)) return;
-  e.respondWith(serve(e.request, url.pathname.slice(1), +range[1], +range[2], url.searchParams.get("pack") === "fast").catch(() => fetch(e.request)));
+  e.respondWith(serve(e.request, url.pathname.slice(1), +range[1], +range[2], url.searchParams.get("pack") === "fast").catch(() => directRange(e.request)));
 });
+// A failed guest disk read can terminate a process. Give the original
+// range a short recovery window after a cache or aligned fetch failure.
+async function directRange(request) {
+  const delays = [250, 750, 1500];
+  for (let attempt = 0; ; attempt++) {
+    request.signal.throwIfAborted();
+    try {
+      const response = await fetch(request);
+      if (![408, 502, 503, 504].includes(response.status) ||
+          response.headers.has("retry-after") || attempt === delays.length) return response;
+      await response.body?.cancel();
+    } catch (error) {
+      if (request.signal.aborted || error.name !== "TypeError" || attempt === delays.length) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+  }
+}
 async function serve(request, image, a, b, fast) {
   const p = pack(image, fast); if (!p.index && p.state !== "failed") await new Promise((r) => p.waiters.push(r));
-  if (!p.index) return fetch(request);
+  if (!p.index) throw new Error("pack unavailable");
   const first = Math.floor(a / CHUNK), last = Math.floor(b / CHUNK), out = new Array(last - first + 1); let total = 0;
   // Chunks this request covers: from the pack, from chunks kept earlier, else from the network in runs.
   const missing = [];

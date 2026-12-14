@@ -570,3 +570,25 @@ It excludes first connection setup, paint, input and video playback.
 This deliberate connection churn differs from a typical HTTP/2 site.
 Keep the [desktop switch](local-relay.md#repeated-port-443-refusals)
 experimental. No change to relay restrictions or browser defaults.
+
+## Short image server interruptions
+
+After a Chromium crash the local image server was unreachable while
+the separate relay still responded. The outer console contained failed
+wda reads. After restarting the server three requested ranges matched
+the local image byte for byte. Log collection could replay earlier
+events. We have no crash dump tying those reads to the crash or the
+slow YouTube interface.
+
+The service worker now retries the original image range after a failed
+fallback fetch on a network TypeError or HTTP 408, 502, 503 or 504.
+Scheduled delays total 2.5 seconds (250, 750 and 1500 ms) plus fetch
+time. Abort, permanent HTTP errors and Retry-After stop retries. This
+covers connection establishment and response headers. A body interrupted
+after the direct response is returned, a longer outage or a disabled
+service worker can still expose a disk error to Linux. No YouTube
+traffic passes through this retry logic.
+
+Run `PACK_PREFIX=arch-next node --test test/{disk-retry,sw-stream,relay}.test.mjs`.
+The retry tests simulate failures with a virtual timer. The stream
+test uses local pack bytes. A live video session was left undisturbed.
