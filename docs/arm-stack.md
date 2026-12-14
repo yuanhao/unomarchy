@@ -1,5 +1,7 @@
 # ARM64 translation reuse and generated code measurements
 
+[Direct Zig emitter build and benchmarks](arm-emitter.md)
+
 14 December 2026 · [Runtime measurements](runtime-performance.md) · [Earlier engine work](arm-execution.md)
 
 ## Decision
@@ -86,7 +88,7 @@ Mean warm script time fell from 1110 to 1015.5 ms (8.5%) with a lower mean in ea
 
 [arm-stack-emitter.patch](../tools/arm-stack-emitter.patch) targets unkernel e33fa0cd7c874eda0f3d586eb58832b14ccea7b1. It generates shorter sequences directly from Zig without a JavaScript decoder or module copy. The emitter records the end of the last one-byte local write and can replace its opcode only at an immediately adjacent matching read. Reading the CPU base after the index exposes that opportunity for virtual addresses. This version can affect other module formats and the size budget for region formation. Its performance and correctness require separate testing.
 
-The patch passed git apply --check against the pinned source extracted into a temporary directory. No Zig toolchain was available here, so it remains unbuilt. None of the timing data uses that patch. Before adoption, run the upstream JIT differential tests, rebuild the pinned SMP kernel, compare translated regions, and repeat app, agent and visible desktop tests. Watch for changes in region growth, translation counts and tail latency. Reject a default change if Python or gzip continues to regress.
+The patch passed git apply --check against the pinned source extracted into a temporary directory. The initial experiment lacked Zig. See the subsequent [direct build and results](arm-emitter.md). None of the timing data uses that patch. Before adoption, run the upstream JIT differential tests, rebuild the pinned SMP kernel, compare translated regions, and repeat app, agent and visible desktop tests. Watch for changes in region growth, translation counts and tail latency. Reject a default change if Python or gzip continues to regress.
 
 ## Reproduction
 

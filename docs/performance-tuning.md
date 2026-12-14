@@ -1,5 +1,7 @@
 # Unomarchy performance tuning log
 
+[Direct Zig emitter build and benchmarks](arm-emitter.md)
+
 [ARM64 translation reuse and generated code measurements](arm-stack.md)
 
 [Runtime responsiveness, desktop redraws and live workloads](runtime-performance.md)

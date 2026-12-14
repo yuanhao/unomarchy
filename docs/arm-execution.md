@@ -1,5 +1,7 @@
 # ARM64 execution experiments
 
+[Direct Zig emitter build and benchmarks](arm-emitter.md)
+
 [ARM64 translation reuse and generated code measurements](arm-stack.md)
 
 [ARM64 register addressing and agent profiles](arm-registers.md)

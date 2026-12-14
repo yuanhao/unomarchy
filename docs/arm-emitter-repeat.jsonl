@@ -1,0 +1,84 @@
+{"round":0,"name":"sieve","variant":"stock","ms":168.385,"compiles":7,"bytes":32720,"compileMs":2.281668,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":0,"name":"sieve","variant":"patched","ms":163.666,"compiles":7,"bytes":32260,"compileMs":4.652249,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":0,"name":"mem","variant":"stock","ms":83.005,"compiles":4,"bytes":2197,"compileMs":2.406748,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":0,"name":"mem","variant":"patched","ms":80.484,"compiles":4,"bytes":2175,"compileMs":2.99325,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":0,"name":"fib","variant":"stock","ms":40.204,"compiles":4,"bytes":6760,"compileMs":3.628416,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":0,"name":"fib","variant":"patched","ms":37.546,"compiles":4,"bytes":6674,"compileMs":2.63746,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":0,"name":"fp","variant":"stock","ms":531.662,"compiles":12,"bytes":213682,"compileMs":12.579248,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":0,"name":"fp","variant":"patched","ms":572.44,"compiles":12,"bytes":210634,"compileMs":13.195789,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":0,"name":"sha","variant":"stock","ms":110.341,"compiles":5,"bytes":19201,"compileMs":4.535833,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":0,"name":"sha","variant":"patched","ms":108.037,"compiles":5,"bytes":18945,"compileMs":3.319333,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":0,"name":"interp","variant":"stock","ms":149.486,"compiles":1,"bytes":7776,"compileMs":2.23125,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"round":0,"name":"interp","variant":"patched","ms":139.271,"compiles":1,"bytes":7646,"compileMs":2.282625,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"round":1,"name":"interp","variant":"patched","ms":140.621,"compiles":1,"bytes":7646,"compileMs":1.775958,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"round":1,"name":"interp","variant":"stock","ms":139.025,"compiles":1,"bytes":7776,"compileMs":1.658167,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"round":1,"name":"sha","variant":"patched","ms":101.658,"compiles":5,"bytes":18945,"compileMs":3.763876,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":1,"name":"sha","variant":"stock","ms":118.285,"compiles":5,"bytes":19201,"compileMs":6.045417,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":1,"name":"fp","variant":"patched","ms":605.669,"compiles":12,"bytes":210634,"compileMs":27.263209,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":1,"name":"fp","variant":"stock","ms":498.943,"compiles":12,"bytes":213682,"compileMs":13.576874,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":1,"name":"fib","variant":"patched","ms":39.404,"compiles":4,"bytes":6674,"compileMs":3.159166,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":1,"name":"fib","variant":"stock","ms":34.848,"compiles":4,"bytes":6760,"compileMs":2.4185,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":1,"name":"mem","variant":"patched","ms":106.829,"compiles":4,"bytes":2175,"compileMs":2.868793,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":1,"name":"mem","variant":"stock","ms":77.976,"compiles":4,"bytes":2197,"compileMs":4.0035,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":1,"name":"sieve","variant":"patched","ms":118.655,"compiles":7,"bytes":32260,"compileMs":5.563835,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":1,"name":"sieve","variant":"stock","ms":144.356,"compiles":7,"bytes":32720,"compileMs":5.724041,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":2,"name":"sieve","variant":"stock","ms":121.196,"compiles":7,"bytes":32720,"compileMs":5.316377,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":2,"name":"sieve","variant":"patched","ms":116.562,"compiles":7,"bytes":32260,"compileMs":6.274041,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":2,"name":"mem","variant":"stock","ms":71.09,"compiles":4,"bytes":2197,"compileMs":3.175917,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":2,"name":"mem","variant":"patched","ms":76.689,"compiles":4,"bytes":2175,"compileMs":3.533584,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":2,"name":"fib","variant":"stock","ms":41.934,"compiles":4,"bytes":6760,"compileMs":3.720499,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":2,"name":"fib","variant":"patched","ms":40.718,"compiles":4,"bytes":6674,"compileMs":3.793832,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":2,"name":"fp","variant":"stock","ms":524.811,"compiles":12,"bytes":213682,"compileMs":13.94771,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":2,"name":"fp","variant":"patched","ms":516.679,"compiles":12,"bytes":210634,"compileMs":14.452628,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":2,"name":"sha","variant":"stock","ms":99.852,"compiles":5,"bytes":19201,"compileMs":5.136458,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":2,"name":"sha","variant":"patched","ms":98.19,"compiles":5,"bytes":18945,"compileMs":3.891625,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":2,"name":"interp","variant":"stock","ms":144.11,"compiles":1,"bytes":7776,"compileMs":2.131792,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"round":2,"name":"interp","variant":"patched","ms":153.794,"compiles":1,"bytes":7646,"compileMs":2.774458,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"round":3,"name":"interp","variant":"patched","ms":153.302,"compiles":1,"bytes":7646,"compileMs":2.282,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"round":3,"name":"interp","variant":"stock","ms":141.671,"compiles":1,"bytes":7776,"compileMs":1.967125,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"round":3,"name":"sha","variant":"patched","ms":100.28,"compiles":5,"bytes":18945,"compileMs":4.29825,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":3,"name":"sha","variant":"stock","ms":96.522,"compiles":5,"bytes":19201,"compileMs":3.308125,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":3,"name":"fp","variant":"patched","ms":490.425,"compiles":12,"bytes":210634,"compileMs":12.315499,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":3,"name":"fp","variant":"stock","ms":498.175,"compiles":12,"bytes":213682,"compileMs":12.090666,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":3,"name":"fib","variant":"patched","ms":41.43,"compiles":4,"bytes":6674,"compileMs":3.870125,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":3,"name":"fib","variant":"stock","ms":36.86,"compiles":4,"bytes":6760,"compileMs":2.757126,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":3,"name":"mem","variant":"patched","ms":78.233,"compiles":4,"bytes":2175,"compileMs":5.146542,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":3,"name":"mem","variant":"stock","ms":74.14,"compiles":4,"bytes":2197,"compileMs":4.379625,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":3,"name":"sieve","variant":"patched","ms":112.843,"compiles":7,"bytes":32260,"compileMs":4.240208,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":3,"name":"sieve","variant":"stock","ms":110.548,"compiles":7,"bytes":32720,"compileMs":5.744791,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":4,"name":"sieve","variant":"stock","ms":110.49,"compiles":7,"bytes":32720,"compileMs":5.345624,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":4,"name":"sieve","variant":"patched","ms":104.362,"compiles":7,"bytes":32260,"compileMs":4.035416,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":4,"name":"mem","variant":"stock","ms":68.759,"compiles":4,"bytes":2197,"compileMs":3.174666,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":4,"name":"mem","variant":"patched","ms":75.081,"compiles":4,"bytes":2175,"compileMs":3.699791,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":4,"name":"fib","variant":"stock","ms":35.645,"compiles":4,"bytes":6760,"compileMs":3.463917,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":4,"name":"fib","variant":"patched","ms":37.366,"compiles":4,"bytes":6674,"compileMs":3.241751,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":4,"name":"fp","variant":"stock","ms":500.377,"compiles":12,"bytes":213682,"compileMs":11.499124,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":4,"name":"fp","variant":"patched","ms":487.249,"compiles":12,"bytes":210634,"compileMs":11.560249,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":4,"name":"sha","variant":"stock","ms":105.519,"compiles":5,"bytes":19201,"compileMs":4.137376,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":4,"name":"sha","variant":"patched","ms":99.74,"compiles":5,"bytes":18945,"compileMs":3.148833,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":4,"name":"interp","variant":"stock","ms":145.764,"compiles":1,"bytes":7776,"compileMs":2.129083,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"round":4,"name":"interp","variant":"patched","ms":145.427,"compiles":1,"bytes":7646,"compileMs":5.478083,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"round":5,"name":"interp","variant":"patched","ms":142.789,"compiles":1,"bytes":7646,"compileMs":3.033416,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"round":5,"name":"interp","variant":"stock","ms":138.881,"compiles":1,"bytes":7776,"compileMs":1.973959,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"round":5,"name":"sha","variant":"patched","ms":97.378,"compiles":5,"bytes":18945,"compileMs":3.52921,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":5,"name":"sha","variant":"stock","ms":96.898,"compiles":5,"bytes":19201,"compileMs":3.466,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":5,"name":"fp","variant":"patched","ms":473.773,"compiles":12,"bytes":210634,"compileMs":10.822041,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":5,"name":"fp","variant":"stock","ms":473.766,"compiles":12,"bytes":213682,"compileMs":12.657499,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":5,"name":"fib","variant":"patched","ms":43.07,"compiles":4,"bytes":6674,"compileMs":7.143376,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":5,"name":"fib","variant":"stock","ms":36.411,"compiles":4,"bytes":6760,"compileMs":2.441625,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":5,"name":"mem","variant":"patched","ms":69.95,"compiles":4,"bytes":2175,"compileMs":2.479958,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":5,"name":"mem","variant":"stock","ms":68.153,"compiles":4,"bytes":2197,"compileMs":2.845834,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":5,"name":"sieve","variant":"patched","ms":114.834,"compiles":7,"bytes":32260,"compileMs":8.330626,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":5,"name":"sieve","variant":"stock","ms":106.962,"compiles":7,"bytes":32720,"compileMs":4.330959,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":6,"name":"sieve","variant":"stock","ms":106.287,"compiles":7,"bytes":32720,"compileMs":3.983708,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":6,"name":"sieve","variant":"patched","ms":105.863,"compiles":7,"bytes":32260,"compileMs":3.461251,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"round":6,"name":"mem","variant":"stock","ms":72.152,"compiles":4,"bytes":2197,"compileMs":2.638793,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":6,"name":"mem","variant":"patched","ms":71.701,"compiles":4,"bytes":2175,"compileMs":2.729625,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"round":6,"name":"fib","variant":"stock","ms":36.818,"compiles":4,"bytes":6760,"compileMs":3.008209,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":6,"name":"fib","variant":"patched","ms":38.542,"compiles":4,"bytes":6674,"compileMs":2.887624,"instructions":25582111,"checksum":"fib: cb228"}
+{"round":6,"name":"fp","variant":"stock","ms":483.51,"compiles":12,"bytes":213682,"compileMs":10.016418,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":6,"name":"fp","variant":"patched","ms":486.606,"compiles":12,"bytes":210634,"compileMs":10.752583,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"round":6,"name":"sha","variant":"stock","ms":101.334,"compiles":5,"bytes":19201,"compileMs":4.370833,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":6,"name":"sha","variant":"patched","ms":98.632,"compiles":5,"bytes":18945,"compileMs":4.071916,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"round":6,"name":"interp","variant":"stock","ms":156.073,"compiles":1,"bytes":7776,"compileMs":2.153458,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"round":6,"name":"interp","variant":"patched","ms":147.59,"compiles":1,"bytes":7646,"compileMs":2.503208,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}

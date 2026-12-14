@@ -1,0 +1,20 @@
+--- a/src/a64/jit/vec.zig
++++ b/src/a64/jit/vec.zig
+@@ -5068,6 +5068,15 @@
+     e.set(b);
+     e.get(a);
+-    e.get(b);
+-    vop(e, op_extmul[v.size][v.code]);
++    // Keep signed widening and multiplication separate for halfword inputs.
++    // The combined operation failed the saturation test on Node 24.7 arm64.
++    if (v.size == 1) {
++        vop(e, op_ext[1][v.code]);
++        e.get(b);
++        vop(e, op_ext[1][v.code]);
++        vop(e, op_mul[2]);
++    } else {
++        e.get(b);
++        vop(e, op_extmul[v.size][v.code]);
++    }
+     e.set(p);
+     e.get(p);

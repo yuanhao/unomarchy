@@ -1,0 +1,62 @@
+[stock-focus]
+a64-nosimd unit (wasm64+jit): 3 passed, 0 skipped, 0 failed; host: 900 compiles, 900 frees, 0 compile failures, 0 left installed, 707 ms compiling 9913 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64-chain unit (wasm64+jit): 2 passed, 0 skipped, 1 failed; host: 22 compiles, 22 frees, 0 compile failures, 0 left installed, 21 ms compiling 214 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64-v2 unit (wasm64+jit): 2 passed, 0 skipped, 1 failed; host: 22 compiles, 22 frees, 0 compile failures, 0 left installed, 20 ms compiling 214 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64-nofma unit (wasm64+jit): 2 passed, 0 skipped, 1 failed; host: 22 compiles, 22 frees, 0 compile failures, 0 left installed, 23 ms compiling 205 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64 unit (wasm64+jit): 2 passed, 0 skipped, 1 failed; host: 22 compiles, 22 frees, 0 compile failures, 0 left installed, 21 ms compiling 205 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64-v2-notail unit (wasm64+jit): 2 passed, 0 skipped, 1 failed; host: 22 compiles, 22 frees, 0 compile failures, 0 left installed, 18 ms compiling 205 KiB
+Build Summary: 4/10 steps succeeded (5 failed)
+[engine-focus]
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64-v2 unit (wasm64+jit): 2 passed, 0 skipped, 1 failed; host: 22 compiles, 22 frees, 0 compile failures, 0 left installed, 18 ms compiling 213 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64-nofma unit (wasm64+jit): 2 passed, 0 skipped, 1 failed; host: 22 compiles, 22 frees, 0 compile failures, 0 left installed, 23 ms compiling 203 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64-v2-notail unit (wasm64+jit): 2 passed, 0 skipped, 1 failed; host: 22 compiles, 22 frees, 0 compile failures, 0 left installed, 22 ms compiling 203 KiB
+a64-nosimd unit (wasm64+jit): 3 passed, 0 skipped, 0 failed; host: 900 compiles, 900 frees, 0 compile failures, 0 left installed, 634 ms compiling 9857 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64-chain unit (wasm64+jit): 2 passed, 0 skipped, 1 failed; host: 22 compiles, 22 frees, 0 compile failures, 0 left installed, 19 ms compiling 213 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64 unit (wasm64+jit): 2 passed, 0 skipped, 1 failed; host: 22 compiles, 22 frees, 0 compile failures, 0 left installed, 18 ms compiling 203 KiB
+Build Summary: 4/10 steps succeeded (5 failed)
+[normal]
+a64-nosimd unit (wasm64+jit): 183 passed, 1 skipped, 0 failed; host: 74972 compiles, 74972 frees, 0 compile failures, 0 left installed, 25592 ms compiling 249824 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64-v2 unit (wasm64+jit): 182 passed, 1 skipped, 1 failed; host: 73807 compiles, 73807 frees, 0 compile failures, 0 left installed, 26464 ms compiling 222962 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64-v2-notail unit (wasm64+jit): 182 passed, 1 skipped, 1 failed; host: 73929 compiles, 73929 frees, 0 compile failures, 0 left installed, 29421 ms compiling 226709 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64-nofma unit (wasm64+jit): 182 passed, 1 skipped, 1 failed; host: 73943 compiles, 73943 frees, 0 compile failures, 0 left installed, 26873 ms compiling 223413 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64-chain unit (wasm64+jit): 182 passed, 1 skipped, 1 failed; host: 73827 compiles, 73827 frees, 0 compile failures, 0 left installed, 24777 ms compiling 218624 KiB
+  x27: 0x0 vs 0x8000000
+FAIL TestUnexpectedResult wasm64+jit a64.jit.vec.test.a64 jit vec: saturating forms and SHA3
+a64 unit (wasm64+jit): 182 passed, 1 skipped, 1 failed; host: 73943 compiles, 73943 frees, 0 compile failures, 0 left installed, 22121 ms compiling 223413 KiB
+Build Summary: 55/61 steps succeeded (5 failed); 241/251 tests passed (10 skipped)
+[fixed]
+a64 unit (wasm64+jit): 183 passed, 1 skipped, 0 failed; host: 74821 compiles, 74821 frees, 0 compile failures, 0 left installed, 22348 ms compiling 231439 KiB
+a64-nofma unit (wasm64+jit): 183 passed, 1 skipped, 0 failed; host: 74821 compiles, 74821 frees, 0 compile failures, 0 left installed, 20578 ms compiling 231439 KiB
+a64-chain unit (wasm64+jit): 183 passed, 1 skipped, 0 failed; host: 74705 compiles, 74705 frees, 0 compile failures, 0 left installed, 22073 ms compiling 227029 KiB
+a64-v2-notail unit (wasm64+jit): 183 passed, 1 skipped, 0 failed; host: 74807 compiles, 74807 frees, 0 compile failures, 0 left installed, 23926 ms compiling 234735 KiB
+a64-v2 unit (wasm64+jit): 183 passed, 1 skipped, 0 failed; host: 74685 compiles, 74685 frees, 0 compile failures, 0 left installed, 22320 ms compiling 231368 KiB
+a64-nosimd unit (wasm64+jit): 183 passed, 1 skipped, 0 failed; host: 74972 compiles, 74972 frees, 0 compile failures, 0 left installed, 21381 ms compiling 249824 KiB
+Build Summary: 61/61 steps succeeded; 241/251 tests passed (10 skipped)
