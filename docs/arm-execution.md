@@ -1,5 +1,7 @@
 # ARM64 execution experiments
 
+[ARM64 register addressing and agent profiles](arm-registers.md)
+
 14 December 2026 · [Application baseline](app-performance.md) · [Coding agents](agent-performance.md)
 
 Two separate experiments use the ARM64 emulator shipped in unkernel

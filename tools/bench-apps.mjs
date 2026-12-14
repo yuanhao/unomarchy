@@ -1,9 +1,10 @@
+import {registerKernel} from "./arm-registers.mjs";
 // Disposable arch-next VM. Time, profile and count in separate processes.
 import {vectorKernel} from "./arm-vector.mjs";
 import {thresholdKernel} from "./arm-threshold.mjs";
 import {createKernel} from "unkernel/node";
 import {resolve} from "node:path";
-import {countedKernel,handlers} from "./dispatch-counters.mjs";
+import {dispatchSession} from "./dispatch-session.mjs";
 import {workload,reference} from "./v8-workload.mjs";
 import {cpus} from "node:os";
 import {hostBusyPercent} from "./cpu-sweep.mjs";
@@ -14,9 +15,8 @@ const cost=process.argv.includes("--late")?"late":"auto";
 for(const k of ["KW_JIT_CHAIN","KW_JIT_COST","KW_JIT_V2","KW_JIT_TAIL"]) delete process.env[k];
 if(cost==="late") process.env.KW_JIT_COST="2";
 const reverse=process.argv.includes("--reverse");
-const counters=new Map();
 const threshold=Number(process.env.ARM_THRESHOLD ?? 131072);
-let bus,kernel;
+let kernel;
 if(process.env.ARM_THRESHOLD!==undefined){
   if(mode==="counts") throw Error("Use an unmodified kernel for counts");
   kernel=await thresholdKernel(threshold);
@@ -26,11 +26,13 @@ if(vector){
   if(kernel || mode==="counts") throw Error("Run the vector variant separately");
   kernel=await vectorKernel();
 }
-if(mode==="counts"){
-  bus=new BroadcastChannel(process.env.UNO_PAIRS=crypto.randomUUID());
-  bus.onmessage=({data})=>counters.set(data.id,new BigUint64Array(data.buffer,0,257));
-  kernel=Uint8Array.from(await countedKernel({vector:true}));
+const registers=process.argv.includes("--registers");
+if(registers){
+  if(kernel || mode==="counts") throw Error("Run register narrowing separately");
+  kernel=await registerKernel();
 }
+const counts=mode==="counts"?await dispatchSession():null;
+if(counts) kernel=counts.kernel;
 const vm=await createKernel({kernel,distro:resolve("arch-next.erofs"),worker:true,shm:true,cpus:4,memoryMiB:2048,
   profile:mode==="profile"?{insns:500000}:undefined});
 async function sh(cmd,input){
@@ -39,33 +41,24 @@ async function sh(cmd,input){
   if(r.exitCode) throw Error(String(r.stderr).slice(-600)+" "+cmd.slice(0,120));
   return String(r.stdout).trim();
 }
-function snapshot(){
-  if(counters.size!==4) throw Error("Run counts with --import ./tools/pair-worker.mjs");
-  const values=Array(257).fill(0);
-  for(const mem of counters.values()) for(let i=0;i<257;i++) values[i]+=Number(Atomics.load(mem,i));
-  return values;
-}
 async function phase(name,cmd,expected){
-  const before=mode==="profile"?await vm.profile():bus?snapshot():null;
-  const host=cpus(),a=vm.stats().jit,start=performance.now();
+  const before=mode==="profile"?await vm.profile():counts?.snapshot();
+  const host=cpus(),a=vm.stats().jit,cpu=process.cpuUsage(),start=performance.now();
   const out=await sh(cmd);
-  const ms=Math.round(performance.now()-start),b=vm.stats().jit;
+  const ms=Math.round(performance.now()-start),usage=process.cpuUsage(cpu),b=vm.stats().jit;
   if(out!==String(expected)) throw Error(name+" got "+out.slice(-200)+" expected "+expected);
   if(b.failed!==a.failed||b.refused!==a.refused) throw Error("Translation failure");
   const row={mode,cost,reverse,name,threshold};
   if(vector) row.vector=true;
-  if(bus){
-    const ops=snapshot().map((n,i)=>n-before[i]);
-    row.ops=Object.fromEntries(handlers.map((h,i)=>[h,ops[i]]));
-    row.vectorAddSub=ops[256];
-    row.slowLoads=ops.slice(128,256).reduce((a,b)=>a+b,0);
-  } else if(before){
+  if(registers) row.registers=true;
+  if(counts) Object.assign(row,counts.delta(before));
+  else if(before){
     const after=await vm.profile();
     row.totals=Object.fromEntries(Object.keys(after.totals).map(k=>[k,after.totals[k]-before.totals[k]]));
     row.tiers={};
     for(const [snap,sign] of [[before,-1],[after,1]]) for(const sample of snap.rows)
       for(const [tier,n] of Object.entries(sample.tiers??{})) row.tiers[tier]=(row.tiers[tier]??0)+sign*n;
-  } else Object.assign(row,{ms,busy:hostBusyPercent(host,cpus()),compiled:b.compiled-a.compiled,compileMs:Math.round(b.compileMs-a.compileMs)});
+  } else Object.assign(row,{ms,cpuMs:Math.round((usage.user+usage.system)/1000),busy:hostBusyPercent(host,cpus()),compiled:b.compiled-a.compiled,compileMs:Math.round(b.compileMs-a.compileMs)});
   console.log(JSON.stringify(row));
 }
 
@@ -118,4 +111,4 @@ server.serve_forever()`);
   await sh("python3 gate.py </dev/null >/tmp/gate.log 2>&1 & "+wait("listening"));
   await phase("chromium-start","chromium --headless=new --user-data-dir=/tmp/app http://127.0.0.1:8765/ </dev/null >/tmp/chrome.log 2>&1 & "+wait("ready"),"");
   await phase("chromium-script","touch go; "+wait("ok2")+"; test -f ok0 && test -f ok1","");
-}finally{bus?.close();vm.stop();}
+}finally{counts?.close();vm.stop();}

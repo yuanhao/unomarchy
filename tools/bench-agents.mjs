@@ -1,3 +1,5 @@
+import {registerKernel} from "./arm-registers.mjs";
+import {dispatchSession} from "./dispatch-session.mjs";
 import {thresholdKernel} from "./arm-threshold.mjs";
 import {cpus} from "node:os";
 import {hostBusyPercent} from "./cpu-sweep.mjs";
@@ -10,8 +12,8 @@ import {setTimeout as delay} from "node:timers/promises";
 import {agents,agentFiles} from "./agent-files.mjs";
 
 const [dir,...flags]=process.argv.slice(2);
-if(!dir || flags.some(f=>!["--copy","--pty","--reverse","--profile","--first"].includes(f))) {
-  throw Error("Usage: bench-agents.mjs DIR [--copy] [--pty] [--reverse] [--profile] [--first]");
+if(!dir || flags.some(f=>!["--copy","--pty","--reverse","--profile","--first","--counts","--registers"].includes(f))) {
+  throw Error("Usage: bench-agents.mjs DIR [--copy] [--pty] [--reverse] [--profile] [--first] [--counts] [--registers]");
 }
 const entries=[];
 for(const [name,[size,digest]] of Object.entries(agents)){
@@ -27,7 +29,11 @@ if(flags.includes("--reverse")) order.reverse();
 const profile=flags.includes("--profile");
 const threshold=Number(process.env.ARM_THRESHOLD ?? 131072);
 for(const k of ["KW_JIT_CHAIN","KW_JIT_COST","KW_JIT_V2","KW_JIT_TAIL"]) delete process.env[k];
-const kernel=process.env.ARM_THRESHOLD===undefined?undefined:await thresholdKernel(threshold);
+if(flags.includes("--counts") && (profile || process.env.ARM_THRESHOLD!==undefined)) throw Error("Count separately");
+const registers=flags.includes("--registers");
+if(registers && (flags.includes("--counts") || process.env.ARM_THRESHOLD!==undefined)) throw Error("Run register narrowing separately");
+const counts=flags.includes("--counts")?await dispatchSession():null;
+const kernel=registers?await registerKernel():process.env.ARM_THRESHOLD===undefined?counts?.kernel:await thresholdKernel(threshold);
 const vm=await createKernel({kernel,profile:profile?{insns:500000}:undefined,distro:resolve("arch-next.erofs"),worker:true,shm:true,cpus:4,memoryMiB:2048});
 const elapsed=t=>Math.round(performance.now()-t);
 async function run(command){
@@ -54,13 +60,14 @@ try {
         path=home+"/"+name;
         prepMs=elapsed(start);
       }
-      const before=profile?await vm.profile():null;
-      const host=cpus(),jit=vm.stats().jit;
+      const before=profile?await vm.profile():counts?.snapshot();
+      const host=cpus(),jit=vm.stats().jit,cpu=process.cpuUsage();
       const start=performance.now();
       const result=pass==="pty"?await interactive(name,cmd+path,start):{version:await run(cmd+path+" --version")};
-      const ms=elapsed(start),busy=hostBusyPercent(host,cpus());
+      const ms=elapsed(start),usage=process.cpuUsage(cpu),busy=hostBusyPercent(host,cpus());
       const after=vm.stats().jit;
       if(after.failed!==jit.failed || after.refused!==jit.refused) throw Error("Translation failure");
+      if(counts) Object.assign(result,counts.delta(before));
       if(profile){
         const end=await vm.profile();
         result.totals=Object.fromEntries(Object.keys(end.totals).map(k=>[k,end.totals[k]-before.totals[k]]));
@@ -68,12 +75,12 @@ try {
         for(const [snap,sign] of [[before,-1],[end,1]]) for(const sample of snap.rows)
           for(const [tier,n] of Object.entries(sample.tiers??{})) result.tiers[tier]=(result.tiers[tier]??0)+sign*n;
       }
-      console.log(JSON.stringify({name,mode,pass,threshold,prepMs,ms,busy,compiled:after.compiled-jit.compiled,compileMs:Math.round(after.compileMs-jit.compileMs),bytes:stats.bytes-bytes,reads:stats.reads-reads,...result}));
+      console.log(JSON.stringify({name,mode,pass,threshold,registers,prepMs,ms,cpuMs:Math.round((usage.user+usage.system)/1000),busy,compiled:after.compiled-jit.compiled,compileMs:Math.round(after.compileMs-jit.compileMs),bytes:stats.bytes-bytes,reads:stats.reads-reads,...result}));
       if(result.version!==undefined && !result.version.includes(agents[name]?.[2]??"yoyo")) throw Error("Unexpected "+name+" version");
     }
     if(mode==="copy") await run("rm "+path);
   }
-}finally{vm.stop()}
+}finally{counts?.close();vm.stop()}
 
 async function interactive(name,cmd,start){
   const markers={

@@ -1,5 +1,7 @@
 # Unomarchy performance tuning log
 
+[ARM64 register addressing and agent profiles](arm-registers.md)
+
 [ARM64 compilation thresholds and vector execution](arm-execution.md)
 
 [Coding agents, local trial and startup measurements](agent-performance.md)
