@@ -1,4 +1,4 @@
-function workload() {
+export function workload() {
   const rows=Array.from({length:4000},(_,i)=>({id:i,title:"Item "+i,rank:(i*173)%4093}));
   const payload=JSON.stringify(rows);
   const rounds=[];

@@ -17,6 +17,14 @@ a deployed release.
 
 ## Where to start
 
+For **system-wide performance**, start with the [Linux app comparison](app-performance.md).
+It covers shell pipelines, Git, Vim, SQLite, Python, gzip, ImageMagick,
+Chromium launch and sustained renderer work. Use it alongside the
+desktop tests before changing an emulator default. It includes
+[ARM instruction timings](app-performance.md#arm-instruction-family-timings)
+and [commands to repeat the suite](app-performance.md#reproduction).
+
+
 Use [browser options](browser-options.md) to choose settings and
 [local relay setup](local-relay.md) to reproduce an online guest.
 The sections below retain the original experiments in sequence.
@@ -80,6 +88,10 @@ For the latest ARM work see [reproduction commands](#repeat-the-arm-tests).
    startup, loses compatibility or disappears on repeat.
 
 ## Regression checks
+
+For changes to ARM execution, run the [application suite](app-performance.md#reproduction)
+in addition to graphical tests. `node --test test/app-performance.test.mjs`
+validates the recorded data. It does not rerun the VMs.
 
 Run from the project root with Node 24, dependencies and the arch-next
 pack files installed.
