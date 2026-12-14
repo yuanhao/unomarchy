@@ -592,3 +592,79 @@ traffic passes through this retry logic.
 Run `PACK_PREFIX=arch-next node --test test/{disk-retry,sw-stream,relay}.test.mjs`.
 The retry tests simulate failures with a virtual timer. The stream
 test uses local pack bytes. A live video session was left undisturbed.
+
+## YouTube inside Linux Chromium · 14 December 2026
+
+**Keep the current CPU, RAM and scale defaults.** In the repeat control,
+the first YouTube title arrived after 17.25 seconds. The video image
+changed between the 49, 60 and 71 second observations while Chromium
+still showed a loading indicator. The spinner was gone at 92 seconds.
+At 97 seconds, recommendations and the consent dialog were visible.
+These are visual checkpoints after the launch request, not exact paint
+times. A title alone substantially understates the wait for the page.
+This test cannot establish smoothness, dropped frames or input latency.
+
+[Selected samples](watch-trials.csv) from six fresh disposable sessions
+on a 16 GiB Apple M2, host Chrome at DPR 2, arch-next, standalone
+loopback relay on 19082. The same public watch URL was used throughout.
+The original session was left open. The pilot reached the desktop in
+7.39 s, showed the no-password screen and had a gap in observation.
+At 185 s there were zero guest OOM kills. Dismissing that screen
+showed YouTube's consent dialog. Optional cookies were rejected in
+that disposable pilot only. Subsequent sessions were observed without
+interacting with the site. No authentication or extra extension was used.
+
+### One change per trial
+
+All five subsequent trials still showed loading near 40 seconds.
+The table reports the first sample after 40 seconds in each trial.
+Each row except the control changes one option relative to 2 GiB,
+four vCPUs, full scale and QUIC disabled. Boot precedes launch.
+Mount and title are relative to the launch request, polled every 250 ms.
+
+| Trial | Boot s | Mount s | First YouTube title s | Available MiB | TCP / UDP flows |
+|---|---:|---:|---:|---:|---:|
+| 4 GiB | 38.54 | 14.34 | 15.50 | 3,161 | 27 / 0 |
+| Six vCPUs | 30.16 | 13.25 | 14.50 | 1,228 | 30 / 0 |
+| 70% render | 38.46 | 13.77 | 15.00 | 1,344 | 29 / 0 |
+| Stock QUIC | 30.46 | 15.25 | 16.25 | 1,287 | 30 / 61 |
+| Repeat control | 33.68 | 15.64 | 17.25 | 1,236 | 27 / 0 |
+
+Stock Chromium opened 61 UDP flows and unkernel logged a Wisp UDP
+refusal. The other trials opened zero. The flow count is not a count
+of rejected requests. Disabling QUIC reduced attempts without clearly
+improving title timing. No Linux OOM kill was recorded. Even with over
+3 GiB available the page was still loading. This does not rule out a
+later OOM, a host failure or a renderer crash in the original session.
+
+The results are a screening pass. There was one run per alternate
+setting, in fixed order. Network, ads, consent and content varied.
+Traffic and CPU cover the whole guest. CPU is the busy fraction across
+all assigned CPUs since the previous sample. Commits are desktop
+graphics commits. None of those counters measure decoded video frames.
+A missing field in the original positional sampler made process RSS
+unreliable, so it was excluded and ambiguous RX samples were omitted.
+The checked-in probe uses keyed counters and drops the process scan.
+It was checked with simulated samples and local HTTP routing. The live
+runs used the earlier sampler temporarily appended on the local server.
+
+### Reproduce the local probe
+
+Set WATCH_VIDEO_ID to an 11-character public video ID in your shell.
+Start a separate development server from the repo root.
+
+```sh
+WATCH_VIDEO_ID="${WATCH_VIDEO_ID:?set a public video ID}" PORT=19154 IMAGE=arch-next.erofs node serve.mjs
+```
+
+Open `http://127.0.0.1:19154/watch-probe?keep=0&native=0&idle=0&warm=0&mem=2048&cpus=4&render=100&quic=0`.
+Use the built-in relay where outbound connections work. For a separate
+relay follow [local setup](local-relay.md) with the matching origin.
+The route is absent without the environment variable. It launches
+the video on startup and writes WATCH samples to the local console.
+Keep the tab visible. Omit quic=0 for stock, or vary a single option.
+Use soak=1 to extend sampling from three to thirty minutes. This pass
+did not verify 30-minute stability. A disappearing window can also
+mean a normal close. The next measurement should distinguish time in
+the renderer main thread from waits for resources at the same consent
+stage before changing the emulator or compositor.

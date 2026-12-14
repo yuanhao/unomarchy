@@ -1,7 +1,7 @@
 // The local server: the page, unkernel, the image (by byte range) and a relay for tests, on this
 // computer only. The public deployment is the Worker in deploy/; this is for development and tests.
 import { createServer } from "node:http";
-import { createReadStream, statSync } from "node:fs";
+import { createReadStream, statSync, readFileSync } from "node:fs";
 import { join, extname, normalize } from "node:path";
 import { createRelay } from "./relay/relay.mjs";   // the relay a visitor runs on their own computer, shared with both development desktops
 
@@ -18,9 +18,17 @@ const sent = {};
 const order = [];
 
 const probe = process.env.SCROLL_PROBE === "1" && await import("./tools/scroll-server.mjs");
+const watchId = process.env.WATCH_VIDEO_ID;
+if (watchId && !/^[\w-]{11}$/.test(watchId)) throw Error("Invalid WATCH_VIDEO_ID");
 const server = createServer((req, res) => {
   if (!HOSTS.has(req.headers.host)) { res.writeHead(403).end("this server answers on localhost only"); return; }
   const u = new URL(req.url, "http://x");
+  if (watchId && u.pathname === "/watch-probe") {
+    const script = readFileSync(join(HERE, "tools/watch-probe.mjs"), "utf8").replace("VIDEO_ID_HERE", watchId);
+    const html = readFileSync(join(SITE, "fast.html"), "utf8");
+    res.writeHead(200, { ...ISOLATE, "content-type": TYPES[".html"], "cache-control": "no-store" });
+    return res.end(html + `<script type="module">${script}</script>`);
+  }
   if (probe && probe.serveProbe(u.pathname, res, ISOLATE)) return;
   // Where the visitor is, for the weather. The public Worker reads it off the request; here Omarchy's own lookup is asked.
   if (u.pathname === "/geo") { fetch("https://geo.omarchy.org/", { signal: AbortSignal.timeout(6000) }).then((r) => r.text()).then((t) => { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", ...ISOLATE }); res.end(t); }, () => { res.writeHead(502, ISOLATE).end("{}"); }); return; }
