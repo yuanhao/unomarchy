@@ -50,7 +50,8 @@ function arm() {
     requestAnimationFrame(function tick(t){
       if(prev) gaps.push(t-prev);
       prev=t;
-      scrollBy(0,phase%2?24:-24);
+      // Absolute targets avoid accumulating rounding at fractional DPR.
+      scrollTo(0,24*(phase%2 ? gaps.length+1 : 120-gaps.length));
       if(gaps.length<120) return requestAnimationFrame(tick);
       result.frame=summary(gaps);
       result.y=scrollY;

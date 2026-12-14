@@ -1,3 +1,4 @@
+import { workerTiming } from "./scroll-timing.mjs";
 // Laboratory instrument for the e33fa0c SMP bundle only. No disk changes.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -10,6 +11,10 @@ ldr8_i ldr16_i ldr32_i ldr64_i ldr8_w ldr16_w ldr32_w ldr64_w ldr8_r ldr16_r ldr
 str8_i str16_i str32_i str64_i str8_w str16_w str32_w str64_w str8_r str16_r str32_r str64_r
 ldp32 ldp64 ldp32_w ldp64_w stp32 stp64 stp32_w stp64_w ldr_v ldr_q_i ldr_q_w ldr_q_r str_q_i str_q_w str_q_r ldp_q ldp_q_w stp_q stp_q_w
 bcond_x cbz_x tbz_x b_f bl_f bcond cbz tbz b bl br blr goto generic`.split(/\s+/);
+
+// Slots 128..217 record calls to slow load helpers by original handler.
+export const counterNames = Array.from({length:256},(_,i) =>
+  i < handlers.length ? handlers[i] : handlers[i-128] ? "slow_"+handlers[i-128] : null);
 
 const leb = n => Buffer.from(n < 128 ? [n] : [128 | (n & 127), ...leb(n >>> 7)]);
 const sized = b => Buffer.concat([leb(b.length),b]);
@@ -52,7 +57,19 @@ export async function countedKernel() {
       const at=index+7;
       const addr=[0x20,2,0xa7,0x41,0xff,1,0x71,0x41,3,0x74];
       const increment=Buffer.from([...addr,...addr,0x29,0x43,1,0,0x42,1,0x7c,0x37,0x43,1,0]);
-      const patched=Buffer.concat([body.subarray(0,at),increment,body.subarray(at)]);
+      // Each immediate-offset scalar load branches past ldSlow on a
+      // readFast hit. On a miss local 2 still holds the decoded word.
+      // Count by that word instead of assuming compiler case order.
+      const pieces=[body.subarray(0,at),increment];
+      let cursor=at;
+      const slowAddr=[...addr,0x41,0x80,0x08,0x6a]; // byte offset +1024
+      for (const [i,call] of [25176,25256,25336,25416].entries()) {
+        const pattern=Buffer.from([0x20,3,0x20,1,0x10,0xa7+i,0x85,1]);
+        if (!body.subarray(call-4,call+4).equals(pattern)) throw Error("Load helper moved");
+        pieces.push(body.subarray(cursor,call),Buffer.from([...slowAddr,...slowAddr,...increment.subarray(2*addr.length)]));
+        cursor=call;
+      }
+      const patched=Buffer.concat([...pieces,body.subarray(cursor)]);
       data=Buffer.concat([smp.subarray(end-len,start),sized(patched),smp.subarray(p+size,end)]);
     }
     output.push(Buffer.from([id]),sized(data));
@@ -66,9 +83,10 @@ export async function countedKernel() {
 export function countedWorker(src, channel) {
   if (!/^[a-f0-9]{32}$/.test(channel)) throw Error("Invalid channel");
   const hooks = ["M.attach(I)","this.jit.attach(d)"];
-  const publish = name =>
-    "((mem)=>{const bus=new BroadcastChannel(`"+channel+"`),id=crypto.randomUUID();"+
-    "bus.onmessage=({data})=>{if(typeof data===`string`)bus.postMessage([data,id,Array.from(new BigUint64Array(mem.buffer,0,256),Number)])}})("+name+".opCounts)";
+  // The secondary CPU script is itself nested in a JS string. Keep
+  // the injected expression on one line and free of quotes and escapes.
+  const fn=workerTiming.toString().replace(/\s+/g," ").replaceAll('"',"`");
+  const publish = name => "("+fn+")(new BroadcastChannel(`"+channel+"`),crypto.randomUUID(),"+name+".opCounts)";
   if (!src.includes('new URL("./unkernel.wasm"') || src.split(hooks[0]).length!==3 || src.split(hooks[1]).length!==2) throw Error("Worker hooks changed");
   return src.replaceAll(hooks[0],hooks[0]+","+publish("I")).replace(hooks[1],hooks[1]+","+publish("d"))
     .replace('new URL("./unkernel.wasm"', 'new URL("./scroll-counted.wasm"');

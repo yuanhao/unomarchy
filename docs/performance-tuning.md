@@ -199,3 +199,107 @@ location before changing any pinned values.
 **Decision.** Leave the engine unchanged. Next measure time in the load
 handler's fast and slow memory paths alongside scheduling gaps and exits
 from compiled execution. This counter build cannot measure those exits.
+
+## Immediate loads and CPU worker delays · 14 December 2026
+
+**Finding.** Of 93 million decoded 64-bit loads with immediate offsets,
+98.66% used the existing fast path. Worker delays coincided with some
+long gaps in image delivery. Neither result identifies a single cause.
+
+[Load and timing data](load-paths.csv) from one foreground run in Chrome
+on the M2, host 1391 × 1057 at DPR 2, four virtual CPUs, 2 GiB RAM,
+arch-next. Use the same JIT_DISPATCH command and URL as above. The
+instrumentation adds four counters immediately before the scalar load
+helpers in user_mode_loop. The guard checks each call signature in the
+pinned binary. An unsuccessful readFast check can mean a missing read
+translation or a page boundary. It does not imply a Linux page fault.
+
+| Load width | Decoded immediate loads during scrolling | Slow calls | Slow share |
+|---|---:|---:|---:|
+| 8 | 21,826,837 | 250,674 | 1.15% |
+| 16 | 3,407,846 | 30,456 | 0.89% |
+| 32 | 31,956,007 | 339,043 | 1.06% |
+| 64 | 93,036,400 | 1,249,760 | 1.34% |
+
+Only immediate scalar loads were counted here. The other addressing
+modes, pair loads, stores and JIT machine code have separate paths. A
+low incidence does not establish a low total time cost. The next step
+for memory profiling would be measuring time spent inside the helper.
+
+### Timing method and limits
+
+During each active pass, a 25 ms timer in every virtual CPU worker records
+service gaps of at least 100 ms. The host timestamps resolved desktop GPU
+images with the same monotonic time origin. For each interval between
+images we count workers with a service gap overlapping by at least 50 ms.
+The CSV splits image intervals at 100 ms. Any means at least one worker
+matched and All means every worker matched somewhere in the interval.
+These events need not be simultaneous.
+
+- 35 of 69 long intervals overlapped at least one worker delay and 10
+  overlapped delays on all four workers.
+- 12 of 439 shorter intervals overlapped at least one delay. Intervals
+  shorter than 50 ms cannot match, so this is not a causal comparison.
+- A busy worker, a suspended worker and host scheduling can all delay
+  timers. Image deliveries include the entire desktop and may precede
+  presentation. The four passes had 120 guest intervals each, checksum
+  59628255, and the expected alternating scroll endpoints.
+- Excluded one earlier backgrounded attempt. Guest wall-clock callbacks
+  did not consistently align with the host in that attempt, so the final
+  probe compares host image timestamps against host worker timers only.
+
+Keep the existing load handler. There is no measured benefit from
+changing the TLB or the guest scheduler in these observations.
+
+## Rendering fewer pixels on high-DPI screens · 14 December 2026
+
+**Decision.** Offer Render scale in Options. Keep Full resolution as
+the default. On a high-DPI desktop try 70% for scrolling and return to
+Full resolution if text looks soft or controls misalign. This changes
+the requested output density for Linux applications, including Chromium.
+It does not change ARM translation or accelerate the host Web tile.
+A 1× floor applies. Apps may ignore the request.
+
+[All foreground passes](render-scale.csv) used the same local M2,
+host Chrome at 1391 × 1057 and DPR 2, four virtual CPUs, arch-next,
+2 GiB RAM and fresh disposable guests. Run the scroll server without
+JIT_DISPATCH, JIT_REUSE or profile. Append each render value in order
+and reload for a repeated value.
+
+```sh
+SCROLL_PROBE=1 PORT=19067 IMAGE=arch-next.erofs node serve.mjs
+```
+
+```text
+http://127.0.0.1:19067/scroll-test?cpus=4&keep=0&sw=0&net=0&warm=0&idle=0&native=0&render=70
+```
+
+| Run order | Render scale | Request to loaded title | Four active scroll passes |
+|---|---:|---:|---:|
+| 1 | 70% | 46.13 s | 22.50 s |
+| 2 | 100% | 45.11 s | 34.93 s |
+| 3 | 100% | 50.11 s | 44.30 s |
+| 4 | 70% | 46.68 s | 30.13 s |
+
+Mean total active scroll time fell from 39.615 to 26.311 seconds (33.6%).
+The median of the eight per-pass median intervals changed only from
+34.1 to 33.3 ms. The median of per-pass p95 values fell from 133.45
+to 106.45 ms. One pass in each full-resolution run exceeded 16 seconds.
+These stalls strongly influence the overall result. Two runs per arm
+cannot establish a general speedup or a change in startup latency.
+
+The initial relative-scroll control and a 70% attempt that failed the
+endpoint assertion were excluded. The gated fixture now uses absolute
+positions to avoid cumulative fractional rounding. The earlier load-path
+trace used the original relative fixture at full resolution. A subsequent
+70% attempt was backgrounded and replaced. All 16 retained passes had
+120 intervals, checksum 59628255, and endpoints within one CSS pixel of
+2904 or zero. Chromium reported DPR 2.375 vs 1.6625 and document height
+37053 vs 37293. The text layout therefore differed slightly. Treat this
+as a comparison of two user-facing settings. The CSV's imageMs column
+sums host image resolution durations and may include overlapping work.
+
+Verified all three reduced-scale choices produce matching desktop links.
+Selecting Full resolution removes the override. Only 70% and full
+resolution were timed in this comparison. Test other devices and apps
+before considering a different default.

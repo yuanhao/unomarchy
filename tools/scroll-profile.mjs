@@ -8,6 +8,7 @@ export function phaseDelta(before, after) {
     gpu: subtract(before.gpu, after.gpu),
     jit: subtract(before.jit, after.jit)
   };
+  if (after.slow) metrics.slow = subtract(before.slow,after.slow);
   if (after.ops) metrics.ops = subtract(before.ops,after.ops);
   if (after.trace) metrics.trace = after.trace;
   if (!before.profile || !after.profile) return metrics;

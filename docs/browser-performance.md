@@ -439,3 +439,11 @@ an instrumented verification run excluded from the timing comparison.
 The [exact module reuse study](performance-tuning.md#exact-jit-module-reuse--14-december-2026)
 checked repeated bytes within and across CPU workers. See the [trace counters](jit-reuse.csv)
 and the tuning log for the decision to defer caching.
+
+## Follow-up measurements
+
+See the [tuning log](performance-tuning.md) for the immediate-load counters,
+host image and worker timing method, and the 70% vs full-resolution test.
+Raw data are in [load-paths.csv](load-paths.csv) and [render-scale.csv](render-scale.csv).
+The gated scroll fixture now uses absolute positions. Keep earlier relative
+runs separate. Select Render scale in Options to reproduce the setting.

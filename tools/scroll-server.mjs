@@ -15,7 +15,7 @@ if (dispatch && channel) throw Error("Run dispatch and reuse probes separately")
 const counters = dispatch && await import("./dispatch-counters.mjs");
 const probe = buildSync({
   entryPoints:[fileURLToPath(new URL("./scroll-probe.mjs", import.meta.url))],
-  define:{__DISPATCH__:JSON.stringify(dispatch),__HANDLERS__:JSON.stringify(counters.handlers || []),__CENSUS__:JSON.stringify(channel),__JIT_COST__:JSON.stringify(mode)},
+  define:{__DISPATCH__:JSON.stringify(dispatch),__HANDLERS__:JSON.stringify(counters.counterNames || []),__CENSUS__:JSON.stringify(channel),__JIT_COST__:JSON.stringify(mode)},
   bundle:true, write:false, format:"esm"
 }).outputFiles[0].text;
 const worker = read("../node_modules/unkernel/dist/web.mjs");
@@ -28,8 +28,9 @@ const html = read("../site/fast.html").replace(
 );
 const shell = read("../site/fast.mjs")
   .replaceAll("/vendor/unkernel/web.mjs","/vendor/unkernel/scroll-web.mjs")
+  .replace("if (img) gpuStat.images++;", "if (img) {gpuStat.images++; window.scrollImages?.push(performance.timeOrigin + performance.now());}")
   .replace("profile: { insns:", "profile: { hz: 250, insns:");
-if (!html.includes("/scroll-fast.mjs") || !shell.includes("scroll-web.mjs"))
+if (!html.includes("/scroll-fast.mjs") || !shell.includes("scroll-web.mjs") || !shell.includes("scrollImages"))
   throw Error("Scroll probe entry point changed");
 const routes = new Map([
   ["/scroll-test", ["text/html", html]],

@@ -1,3 +1,4 @@
+import { timingSummary } from "./scroll-timing.mjs";
 import { moduleCensus } from "./jit-reuse.mjs";
 import { scrollFixture } from "./browser-workload.mjs";
 import { phaseDelta } from "./scroll-profile.mjs";
@@ -6,23 +7,30 @@ const params = new URLSearchParams(location.search);
 if (location.hostname !== "127.0.0.1" || ["keep","net","sw","warm","idle","native"].some(k => params.get(k) !== "0"))
   throw Error("Use a disposable local desktop with the documented scroll-test options");
 const dispatch = __DISPATCH__ && new BroadcastChannel(__DISPATCH__);
-async function counts(cpus) {
+async function counts(cpus,monitor) {
   const pages = new Map(), request = crypto.randomUUID();
   dispatch.onmessage = ({ data }) => {
-    if (Array.isArray(data) && data[0] === request) pages.set(data[1],data[2]);
+    if (Array.isArray(data) && data[0] === request) pages.set(data[1],data);
   };
-  dispatch.postMessage(request);
+  dispatch.postMessage({request,monitor});
   for (let i=0; i<200 && pages.size<cpus; i++) await sleep(20);
   if (pages.size !== cpus) throw Error("Expected " + cpus + " counter pages, received " + pages.size);
   const snapshots = [...pages.values()];
   const values = {};
   const labels = __HANDLERS__;
   for (let i=0; i<256; i++) {
-    const n = snapshots.reduce((sum,page)=>sum+page[i],0);
-    if (i>=labels.length && n) throw Error("Unrecognized handler");
+    const n = snapshots.reduce((sum,page)=>sum+page[2][i],0);
+    if (!labels[i] && n) throw Error("Unrecognized handler");
     if (n) values[labels[i]]=n;
   }
-  return values;
+  const slow = {};
+  for (const [key,n] of Object.entries(values)) if (key.startsWith("slow_")) {
+    const op=key.slice(5);
+    if (!/^ldr(8|16|32|64)_i$/.test(op) || n>(values[op] ?? 0)) throw Error("Invalid load count "+key);
+    slow[op]=n;
+    delete values[key];
+  }
+  return {ops:values,slow,workerGaps:snapshots.map(row=>row[3])};
 }
 const census = moduleCensus();
 const bus = __CENSUS__ && new BroadcastChannel(__CENSUS__);
@@ -52,7 +60,7 @@ async function wait(read) {
   }
   throw Error("Missing milestone");
 }
-async function snapshot() {
+async function snapshot(monitor=false) {
   const profile = params.has("profile") ? await window.vm.profile() : null;
   if (profile && !profile.timeSampling) throw Error("No time sampler");
   if (bus) {
@@ -66,7 +74,7 @@ async function snapshot() {
     }
     throw Error("Census differs from kernel counters. Use a fresh server and one tab.");
   }
-  return { ops:dispatch ? await counts(window.vm.stats().cpus) : null, profile, jit:{...window.vm.stats().jit}, gpu:{...window.gpuStat} };
+  return { ...(dispatch ? await counts(window.vm.stats().cpus,monitor) : {}), profile, jit:{...window.vm.stats().jit}, gpu:{...window.gpuStat} };
 }
 const win = () => window.tiler?.windows().find(w => /chrom/i.test(w.appId));
 try {
@@ -80,22 +88,33 @@ try {
   record("loaded",phaseDelta(booted,await snapshot()));
   for (let i=1; i<=4; i++) {
     await sleep(900);
-    const before = await snapshot();
+    const before = await snapshot(true);
     if (!win()?.focused) throw Error("Lost focus");
-    const start = now();
+    if (dispatch) window.scrollImages=[];
+    const start = now(), wall = performance.timeOrigin + performance.now();
     for (const type of ["keydown","keyup"])
       document.activeElement.dispatchEvent(new KeyboardEvent(type,{bubbles:true,cancelable:true,key:"a",code:"KeyA"}));
     const match = await wait(() => win()?.title.match(new RegExp("END"+i+" (\\{.*\\})")));
     const ms = now()-start, guest = JSON.parse(match[1]);
-    if (guest.sum !== 59628255 || guest.frame.count !== 120 || Math.abs(guest.y - (i%2 ? 2904 : 0)) > 1)
-      throw Error("Unexpected scroll result");
-    record("scroll"+i,{ms,guest,...phaseDelta(before,await snapshot())});
+    if (!Number.isFinite(guest.y) || guest.sum !== 59628255 || guest.frame.count !== 120 || Math.abs(guest.y - (i%2 ? 2904 : 0)) > 1)
+      throw Error("Unexpected scroll result "+ JSON.stringify(guest));
+    const end = performance.timeOrigin + performance.now(), images=window.scrollImages;
+    delete window.scrollImages;
+    const after=await snapshot();
+    if (dispatch) {
+      guest.timing=timingSummary(wall,end,images,after.workerGaps);
+    }
+    record("scroll"+i,{ms,guest,...phaseDelta(before,after)});
   }
   record("complete");
 } catch (error) {
   record("failed",{error:error.message});
 }
-if (dispatch) dispatch.close();
+if (dispatch) {
+  delete window.scrollImages;
+  dispatch.postMessage({request:"stop"});
+  dispatch.close();
+}
 if (bus) bus.close();
 panel.style.cssText += ";max-height:70vh;max-width:95vw;overflow:auto;user-select:text;white-space:pre-wrap";
 panel.textContent = results.map(row => JSON.stringify(row)).join("\n");
