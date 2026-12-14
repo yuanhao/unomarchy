@@ -315,6 +315,10 @@ mkdir -p ~/.config; touch ~/.config/chromium-flags.conf; sed -i '/^--password-st
 if [ "${UNOMARCHY_TCP_ONLY:-0}" = 1 ]; then
   grep -qxF -- --disable-quic ~/.config/chromium-flags.conf || echo --disable-quic >> ~/.config/chromium-flags.conf
 fi
+# Local disposable V8 trial. Preserve any pre-existing JS flag selection.
+if [ "${UNOMARCHY_EAGER_V8:-0}" = 1 ]; then
+  grep -q '^--js-flags' ~/.config/chromium-flags.conf || echo --js-flags=--always-sparkplug >> ~/.config/chromium-flags.conf
+fi
 # A phone-page extension for heavy sites was tried behind ?light=1 and taken out (docs/measurements.md). A stored
 # machine that was started with it still has it in Chromium's flags: taken out here.
 LX=~/.local/share/unomarchy/light-sites; sed -i "s#,$LX##g; \\#^--load-extension=$LX\$#d" ~/.config/chromium-flags.conf; rm -rf ~/.local/share/unomarchy/light-sites

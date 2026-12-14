@@ -1,0 +1,14 @@
+{"run":1,"state":"tick","ms":1339,"played":29,"frames":5,"drops":0,"waits":1,"detail":"ok","requests":1,"clipBytes":424622}
+{"run":1,"state":"tick","ms":14260,"played":12226,"frames":374,"drops":7,"waits":4,"detail":"ok","requests":6,"clipBytes":424622}
+{"run":1,"state":"tick","ms":34333,"played":32169,"frames":974,"drops":22,"waits":5,"detail":"ok","requests":11,"clipBytes":424622}
+{"run":1,"state":"tick","ms":54272,"played":52109,"frames":1572,"drops":28,"waits":5,"detail":"ok","requests":16,"clipBytes":424622}
+{"run":1,"state":"tick","ms":74497,"played":72333,"frames":2179,"drops":37,"waits":5,"detail":"ok","requests":21,"clipBytes":424622}
+{"run":1,"state":"tick","ms":94409,"played":92245,"frames":2776,"drops":37,"waits":5,"detail":"ok","requests":26,"clipBytes":424622}
+{"run":1,"state":"ended","ms":122183,"played":120000,"frames":3600,"drops":44,"waits":5,"detail":"ok","requests":30,"clipBytes":424622}
+{"run":2,"state":"tick","ms":1436,"played":19,"frames":5,"drops":0,"waits":1,"detail":"ok","requests":1,"clipBytes":424622}
+{"run":2,"state":"tick","ms":13872,"played":12196,"frames":372,"drops":4,"waits":3,"detail":"ok","requests":6,"clipBytes":424622}
+{"run":2,"state":"tick","ms":33842,"played":32167,"frames":970,"drops":4,"waits":3,"detail":"ok","requests":11,"clipBytes":424622}
+{"run":2,"state":"tick","ms":53991,"played":52315,"frames":1576,"drops":6,"waits":3,"detail":"ok","requests":16,"clipBytes":424622}
+{"run":2,"state":"tick","ms":73921,"played":72245,"frames":2173,"drops":7,"waits":3,"detail":"ok","requests":21,"clipBytes":424622}
+{"run":2,"state":"tick","ms":93835,"played":92159,"frames":2770,"drops":8,"waits":3,"detail":"ok","requests":26,"clipBytes":424622}
+{"run":2,"state":"ended","ms":121693,"played":120000,"frames":3600,"drops":9,"waits":3,"detail":"ok","requests":30,"clipBytes":424622}

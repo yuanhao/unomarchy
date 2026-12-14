@@ -872,3 +872,120 @@ startup, prioritize a repeatable script-heavy fixture and compare
 guest V8 time against emulator dispatch and translation costs before
 changing defaults. A faster compositor alone cannot remove the
 measured script work or supply missing stream data.
+
+## Media controls and V8 tiering · 14 December 2026
+
+### Can playback continue after the first minute?
+
+Yes in two controls. The original guest YouTube problem remains open.
+
+| Path | Playhead | Dropped / total | Observation |
+| --- | ---: | ---: | --- |
+| Native macOS Chrome, same public YouTube video | 133.21 s | 3 / 4,001 | 1080p30 AV1 and Opus, 32.35 s buffer health |
+| Linux Chromium, controlled AV1 over Wisp | 120.00 s | 44 / 3,600 | Reached ended after 122.183 s, 30 requests |
+| Earlier Linux Chromium, YouTube at 360p | 47.77 s checkpoint | 31 / 1,438 | Buffered to 60.001 s, subsequently showed an error |
+
+The native trial ran in a temporary tab of the existing Chrome profile
+on the same Mac. At 28.92 s the buffered range already extended to
+64 s. At 88.91 s it reached 122.667 s. Native traffic did not use the
+relay. Profile state, consent, ads, browser build, resolution and
+transport were uncontrolled. Do not compare the frame percentages as
+a matched performance benchmark. This does show the same video could
+continue on this connection.
+
+The controlled run used a separate Node-hosted unkernel VM with four
+CPUs and 2 GiB and headless Linux Chromium. An isolated instance of
+the repository's TCP relay reached a single ephemeral HTTPS fixture.
+FFmpeg generated a four-second 640×360 30 fps AV1 test pattern without
+audio. MediaSource appended thirty separately fetched, uncached copies
+at four-second offsets, 424,622 bytes each (12,738,660 total). Fetches
+were paced by the playhead with up to twelve seconds ahead. Five
+waiting events including startup were recorded, all by 32.169 s of
+playback. The trial overlapped the native test. It measures media
+pipeline progress, excluding the full desktop presentation path.
+It exercises neither external CDN behavior nor YouTube's adaptive
+protocol. It rules out a universal one-minute limit in this tested
+relay and decoder combination. It does not clear every relay path.
+
+Reproduce in a dedicated process with the same image, Node 24, OpenSSL
+and FFmpeg with libsvtav1. The test inherits the QUIC fixture's
+destination restrictions and never requires LAN access.
+
+```sh
+node --experimental-wasm-jspi tools/bench-quic.mjs --media
+```
+
+The test fails if the player errors or times out, requests a different
+number of clips, misses the end or reports no surviving frames. Inspect
+waiting events and drops separately. The [recorded samples](media-control.jsonl)
+contain guest page elapsed time and playhead in milliseconds.
+A second run after cleaning up event listeners, without the native
+video playing, finished in 121.693 s with 30 clip requests, three
+waiting events and 9 of 3,600 frames dropped. The different host load
+means the drop-count change cannot be attributed to the cleanup.
+
+### V8 tiering screen
+
+```sh
+node --experimental-wasm-jspi tools/bench-v8.mjs
+node --experimental-wasm-jspi tools/bench-v8.mjs --reverse
+```
+
+Each command boots an offline four-CPU, 2 GiB VM and launches nine
+fresh-profile Chromium processes. Each setting appears once per group
+of three and once in each position across the three groups. The
+second invocation reverses the order. The VM's translation cache can
+warm between launches. Each page verifies its result against a host
+checksum. The object phase parses, filters, sorts and lowercases
+strings from 4,000 rows ten times per round. The integer phase runs a
+million multiply and XOR iterations. There are four rounds per page.
+
+The baseline trial requests `--js-flags=--max-opt=1`. The eager trial
+requests `--js-flags=--always-sparkplug`. These flags apply only to
+each test process. We check stderr for invalid flags but do not trace
+the exact tier selected per function. In the [trial records](v8-trials.jsonl),
+wall is host time for launching Chromium through the end of the DOM
+dump. Compile is the change in the emulator's JIT compilation counter
+across the same command. It includes all guest processes and is not a
+direct measurement of page V8 compilation. Objects and math sum the
+individual rounded page times. All times are milliseconds.
+
+| Median, six launches per variant | Command wall | Emulator compile | Objects | Integer | Objects + integer |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stock | 6,990 | 148 | 1,134 | 758 | 1,933.5 |
+| Eager Sparkplug | 6,376 | 176 | 1,103 | 447 | 1,599 |
+| Baseline cap | 9,703 | 215 | 1,662.5 | 3,329.5 | 5,031.5 |
+
+Compute each column's median separately, including the sum per trial.
+Eager compilation had lower command wall time in five of six groups.
+It reduced the pooled median by 8.8%, with a 17.3% drop in the combined
+script median but only 2.7% in object work. The integer phase was highly
+variable. Eager compilation did not reduce the median emulator compile
+counter. The baseline cap regressed wall time by 38.8%. Keep normal
+tiering as the default. These measurements do not show that a live
+YouTube page loads 8.8% faster or that a playback error will disappear.
+
+### Trying the local option
+
+Compare two separate launches on the same origin. Close each test
+guest before starting the next. Both are disposable. Do not save
+important work in them. Append the same standalone relay parameter
+to both if needed, as described in [local setup](local-relay.md).
+
+* Control — `/desktop?keep=0&native=0&warm=0&idle=0`
+* Eager — `/desktop?keep=0&native=0&warm=0&idle=0&sparkplug=1`
+
+Only localhost and 127.0.0.1 with explicit keep=0 accept the option.
+It does not replace existing JS flags. To verify inside Linux Chromium
+look for the Sparkplug flag under Command Line at chrome://version.
+Remove sparkplug=1 on the next boot to revert. The local watch probe
+also accepts this setting. Compare time to working controls and sidebar
+at matched consent stages. Record first video frame separately. Do
+not adopt the option globally without several real-page comparisons.
+
+Verification used 83 targeted Node tests and two Python tests. The
+headless chrome://version DOM dump did not expose the flag in this
+environment. After applying the exact guest configuration block in a
+disposable VM, /proc command lines confirmed the browser and renderer
+received `--js-flags=--always-sparkplug`. This checks propagation only.
+The live YouTube measurements above predate this trial option.
