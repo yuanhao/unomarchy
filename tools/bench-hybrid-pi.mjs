@@ -34,21 +34,25 @@ with open("project.ts","w") as f:
         f.write("export const item_%05d = { hash: '%08x', status: '%s' };\\n" % (i, i*2654435761 & 0xffffffff, 'pending' if i%1024==0 else 'complete'))
 PY
 git add project.ts && wc -l <project.ts`,"65536");
-  const candidate=process.argv.includes("--mixed")?"mixed":"wasi";
-  const order=process.argv.includes("--reverse")?[candidate,"stock"]:["stock",candidate];
+  const control=process.argv.includes("--against-mixed")?"mixed":"stock";
+  const dual=control==="mixed"||process.argv.includes("--dual");
+  const candidate=dual?"dual":process.argv.includes("--mixed")?"mixed":"wasi";
+  const order=process.argv.includes("--reverse")?[candidate,control]:[control,candidate];
   for(let turn=0;turn<=4;turn++)for(const mode of turn%2?order.toReversed():order){
     const search=mode==="wasi"?"/tmp/uno-search -c":"LC_ALL=C grep -aFc";
     const zip=mode!=="stock"?"/tmp/uno-gzip":"gzip -n -6 -c";
+    const decode=mode==="dual"?"/tmp/uno-gzip -d":"gzip -dc";
     const row={turn,mode};
     for(const [key,command,expected] of [
       ["search",search+" pending < project.ts","64"],
       ["archive",zip+" < project.ts > project.gz",""],
+      ...(dual?[["decode",`set -o pipefail; ${decode} < project.gz | cmp - project.ts`,""]]:[]),
       ["workflow",`set -eo pipefail
 test "$(${search} pending < project.ts)" = 64
 sed -i '1s/pending/revised/' project.ts
 test "$(${search} pending < project.ts)" = 63
 ${zip} < project.ts > revised.gz
-gzip -dc revised.gz | cmp - project.ts
+${dual?decode+" <":"gzip -dc"} revised.gz | cmp - project.ts
 git diff --numstat
 git checkout -- project.ts`,"1\t1\tproject.ts"]]){
       const start=performance.now();

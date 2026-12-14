@@ -48,7 +48,7 @@ The log and random cases include staging source bytes and retrieving output into
 
 ## Try the local lab
 
-Use only a trusted build. Starting the experimental service enables WASI execution for the disposable guest, including other compatible modules. The web service is opt-in on the local agent lab. The public deployment and default server do not load the binary. The standard gzip command remains available. The lab installs /tmp/uno-gzip only after a pipeline self-test. It is a stdin-to-stdout filter with no command-line options.
+Use only a trusted build. Starting the experimental service enables WASI execution for the disposable guest, including other compatible modules. The web service is opt-in on the local agent lab. The public deployment and default server do not load the binary. The standard gzip command remains available. The lab installs /tmp/uno-gzip only after a pipeline self-test. The original stdin-to-stdout build only encoded. Rebuild for the optional -d decoder and see the [Pi comparisons](hybrid-pi.md).
 
 ```sh
 printf '%s\n' 'Hello from Omarchy' | /tmp/uno-gzip | gzip -dc

@@ -1,6 +1,6 @@
 # Unomarchy performance tuning log
 
-[Hybrid execution in Pi](hybrid-pi.md) · [Upstream performance review](upstream-performance.md)
+[Desktop runtime](desktop-runtime.md) · [Hybrid execution in Pi](hybrid-pi.md) · [Upstream performance review](upstream-performance.md)
 
 [Running selected Linux jobs as WebAssembly](bulk-performance.md)
 

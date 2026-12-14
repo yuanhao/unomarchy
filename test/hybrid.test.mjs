@@ -10,10 +10,10 @@ test("reject invalid search module and unsuccessful guest self-test",async()=>{
   assert.equal(called,1);
 });
 test("paired live Pi trials exclude warm-up and reject missing or duplicate modes",()=>{
-  for(const name of ["mixed","wasi"]){
+  for(const name of ["mixed","wasi","dual","decode"]){
     const rows=readTrials(name);
-    assert.equal(rows[0].mode,"stock");
-    assert.equal(rows[10].mode,name);
+    assert.equal(rows[0].mode,name==="decode"?"mixed":"stock");
+    assert.equal(rows[10].mode,name==="decode"?"dual":name);
     const result=summarize(rows,name);
     const altered=structuredClone(rows);
     altered[0].workflow=1e6;

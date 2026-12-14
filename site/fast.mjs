@@ -458,10 +458,11 @@ sync; echo carried`;
   // Workspaces as Omarchy's bar draws them (Workspaces.qml): the one shown is a glyph, the others their number, the empty ones dimmed.
   const updateWorkspaces = workspaceBar($("ws"), n => tiler.go(n));
   const renderBar = () => { standby?.visited(); const cur = tiler.workspace();
-    updateWorkspaces(cur, tiler.occupied(), standby?.preparedWorkspace());
-    dock?.refreshWindows();
-    document.body.classList.toggle("full", desk.classList.contains("fullscreen")); size();
-    if (!mark.window && tiler.windows().some(w => !standby || w.ws === cur)) mark.window = Math.round(performance.now() - t0); };
+    const occupied = tiler.occupied();
+    updateWorkspaces(cur, occupied, standby?.preparedWorkspace());
+    document.body.classList.toggle("full", desk.classList.contains("fullscreen"));
+    dock?.refreshWindows(); size();
+    if (!mark.window && (standby ? occupied.includes(cur) : occupied.length)) mark.window = Math.round(performance.now() - t0); };
   refreshTiles = renderBar;
   tiler ??= createDesktop();
   window.tiler = tiler;
@@ -665,7 +666,7 @@ sync; echo carried`;
   // ---- the dock ----
   let pinned = cfg.dock?.pinned || [];
   dock = window.dock = createDock({ el: $("dock"), host: { t: tr, hint: (el, t) => pops.hint(el, t), pinned: () => pinned, setPinned: (l) => { pinned = l; out(`python3 - <<'PY'\nimport json,os\np=os.path.expanduser("~/.config/omarchy/shell.json")\ntry: d=json.load(open(p))\nexcept Exception: d={}\nd.setdefault("dock",{})["pinned"]=${JSON.stringify(JSON.stringify(l))}\nd["dock"]["pinned"]=json.loads(d["dock"]["pinned"])\njson.dump(d,open(p,"w"),indent=2)\nPY`).catch(() => {}); },
-    apps: () => allApps, iconMap: () => icons, iconUrl: (n) => icons[n] || "", iconsRead: () => iconsRead, windows: () => tiler.windows(), occupied: () => tiler.windows().some((w) => w.ws === tiler.workspace()), fullscreen: () => document.body.classList.contains("full"), appGrid: () => shellCall(["omarchy.dock", "apps"]),
+    apps: () => allApps, iconMap: () => icons, iconUrl: (n) => icons[n] || "", iconsRead: () => iconsRead, windows: () => tiler.windows(), occupied: () => tiler.hasWindows(), fullscreen: () => document.body.classList.contains("full"), appGrid: () => shellCall(["omarchy.dock", "apps"]),
     closeWindow: (k) => { tiler.focusKey(k); tiler.close?.(); }, focus: (k) => { const w = tiler.windows().find((x) => x.key === k); if (w) { tiler.go(w.ws); tiler.focusKey(k); } }, launch: (id, name) => launchApp(id, name) } }); dock.refresh();
   // Appearance > Top Bar and Dock: Omarchy's scripts write shell.json and say reloadConfig; the page reads it again and
   // applies it: the bar's position and background, the dock's position, visibility and background, the pinned apps. Hide Bar is a toggle file.
