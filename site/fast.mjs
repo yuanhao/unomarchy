@@ -1,5 +1,7 @@
 // The page-drawn shell (fast.html). See the comment at the top of fast.html for what this is and is not.
 import { createKernel, createAudioOut } from "/vendor/unkernel/web.mjs";
+import { readFonts, readWallpaper, decodeBytes, quietGate, coalesce, commitProbe } from "/fast-runtime.mjs";
+import { desktopFilters, enableFilters, archiveDemo } from "/fast-filters.mjs";
 import { track } from "/track.mjs";
 import { createStreamLink, createWland } from "/vendor/wland/client.mjs";
 import { createTiler, parseBindings, workspaceBindings, matches } from "/fast-wm.mjs";
@@ -185,6 +187,7 @@ async function main() {
   // 1 (the usual address), a path on this site (local development) or a ws:// address on this computer. ?net=0: never.
   const relayOf = (v) => (!v ? null : v === "1" ? "ws://127.0.0.1:7878/" : /^\/[\w./-]*$/.test(v) || /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/$/.test(v) ? v : null);
   const relay = q.get("net") === "0" ? null : relayOf(q.get("relay")) || relayOf(store.get("relay", ""));
+  const filters = enableFilters(q, keep) ? desktopFilters() : {};
   const image = /^[\w.-]+\.erofs$/.test(q.get("image") || "") ? q.get("image") : (window.UNOMARCHY_IMAGE || "arch.erofs");
 
   // ---- what the machine asks of the page: Omarchy's shell (omarchy-shell) and Hyprland (hyprctl) ----
@@ -330,7 +333,7 @@ async function main() {
       // On an iPhone or iPad the tab was ended and loaded again, over and over, with the GPU on (also with a 768 MB machine) and not with
       // ?gpu=0 (seen on one iPhone, 2026-12-12; which part of the GPU path is too much there is not known). Off there unless ?gpu=1.
       ...((q.get("gpu") ? q.get("gpu") !== "0" : !IOS) ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}), ...(q.get("vk") === "1" ? { vk: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
-      commands: { "shell-page": (c) => called("shell", c.args, shellCall(c.args)), "hypr-page": (c) => called("hypr", c.args, hyprCall(c.args)),
+      commands: { ...filters, "shell-page": (c) => called("shell", c.args, shellCall(c.args)), "hypr-page": (c) => called("hypr", c.args, hyprCall(c.args)),
         // An add-on the image lacks, fetched on first use and unpacked over / (tools/make-addon.sh NAME; the guest's ffmpeg stand-in asks).
         "addon-page": async (c) => { const name = c.args[0]; if (!["ffmpeg", "capture", "mise"].includes(name)) return 1; try { const parts = [];
             for (let i = 0; i < 9; i++) { const r = await fetch(`/addon-${name}.txz.${i}`); if (!r.ok || /html/.test(r.headers.get("content-type") || "")) break; parts.push(new Uint8Array(await r.arrayBuffer())); }
@@ -381,12 +384,12 @@ sync; echo carried`;
   if (kept && !window.chrome) { const look = async () => { const mb = await room(); if (window.diskFull || roomWarned || mb > 500) return; roomWarned = true; (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "disk-room", summary: "Little browser storage left", body: `About ${Math.max(0, mb)} MB remain for this machine. When it runs out, changes stop being saved. Free disk space on your computer.`, urgency: 1, timeout: 15000 }); }; setTimeout(look, 15000); setInterval(look, 60000); }
   // The internet, said once the desktop has settled: how to go online when the machine is offline, and whether the relay answers.
   { const how = { label: "How to connect", run: () => window.open("/internet.html", "_blank") };
-    const say = (summary, body, actions = [how]) => (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "net", summary, body, actions, timeout: summary === "Online" ? 5000 : 20000 });
+    const say = (summary, body, actions = [how]) => (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "net", summary, body, actions, timeout: summary === "Relay connected" ? 5000 : 20000 });
     if (!relay && q.get("net") !== "0" && store.get("netquiet", "0") !== "1") setTimeout(() => say("This machine is offline", "It goes online through a small relay you run on your own computer.", [how, { label: "Don't remind me", run: () => store.set("netquiet", "1") }]), 9000);
     // The bar's network icon is Omarchy's (panels/network/Model.js, connectionIcon): wired when the relay answers, wired with
     // a mark when it is set but not running, and "no connection" without one.
     window.netGlyph = () => (!relay ? "\u{f092e}" : up ? "\u{f0200}" : up === false ? "\u{f0202}" : "\u{f092e}");
-    let up = null; window.onRelay = (now) => { if (now === up) return; up = now; try { barButtons["omarchy.network"].textContent = window.netGlyph(); } catch {} setTimeout(() => say(now ? "Online" : "The relay is not running", now ? "Through the relay on your computer." : "Start it on your computer and the machine goes online by itself."), document.body.classList.contains("ready") ? 0 : 9000); };
+    let up = null; window.onRelay = (now) => { if (now === up) return; up = now; try { barButtons["omarchy.network"].textContent = window.netGlyph(); } catch {} setTimeout(() => { if (up === now) say(now ? "Relay connected" : "Relay unavailable", now ? "Website access depends on this computer’s network." : "Check the relay address and start the relay on this computer."); }, document.body.classList.contains("ready") ? 0 : 9000); };
     addEventListener("storage", (e) => { if (e.key === "unomarchy.relay" && e.newValue && !relay) say("The relay is connected", "Reload this page to go online.", [{ label: "Reload", run: () => { window.leaving = true; location.reload(); } }]); }); }
   window.kept = () => ({ kept, why: keptWhy }); if (keptWhy) setTimeout(() => toast(keptWhy, 8000), 6000);
   // out(cmd): a command's standard output. sh(cmd): output and errors together, for tests.
@@ -398,10 +401,26 @@ sync; echo carried`;
   // The browser inside reads about 190 MB more of the image when it first opens: that comes as one stream too (sw.js), when it is first asked for.
   let moreAsked = false; const moreFor = (cmd) => { if (!moreAsked && /chrom|browser|webapp/i.test(cmd)) { moreAsked = true; navigator.serviceWorker?.controller?.postMessage({ type: "more", image }); } };
   const detach = window.detach = (cmd) => (moreFor(cmd), vm.exec("bash", ["-c", `${ENV}cd ~; setsid -f env -u MALLOC_CONF bash -lc ${sq(cmd)} >>/tmp/fast-run.log 2>&1 </dev/null`], { signal: AbortSignal.timeout(30000) }).catch((e) => console.warn("detach", cmd, e)));
-  const put = (path, content) => out(`mkdir -p "$(dirname ${path})"; echo ${btoa(unescape(encodeURIComponent(content)))} | base64 -d > ${path}`);
+  const direct = q.get("assets") !== "legacy";
+  const gate = q.get("pace") === "input" ? quietGate() : null;
+  const background = (job, budget) => gate ? gate.run(job, budget) : job();
+  const stats = !keep && q.get("keep") === "0" && q.get("perf") === "1" ? commitProbe() : null;
+  const events = new AbortController();
+  if (gate) {
+    for (const type of ["keydown", "pointerdown", "wheel", "touchmove"]) {
+      addEventListener(type, gate.pulse, { passive: true, capture: true, signal: events.signal });
+    }
+  }
+  vm.exited?.then(() => events.abort(), () => events.abort());
+  const put = async (path, content) => {
+    const r = await vm.exec("bash", ["-ec", 'cat > "$1"', "desktop", path],
+      { input: content, signal: AbortSignal.timeout(60000) });
+    if (r.exitCode !== 0) throw Error("Could not write desktop startup script");
+  };
   // Several files in one go: path -> bytes, or null where there is none.
   async function readFiles(paths) { const text = await out(`for f in ${paths.map(sq).join(" ")}; do f=$(eval echo "$f"); echo "@@"; [ -r "$f" ] && base64 -w0 "$f"; echo; done`, 120000), res = {};
-    text.split("@@\n").slice(1).forEach((b, i) => { const s = b.trim(); res[paths[i]] = s ? Uint8Array.from(atob(s), (c) => c.charCodeAt(0)) : null; }); return res; }
+    text.split("@@\n").slice(1).forEach((b, i) => { const s = b.trim(); res[paths[i]] = s ? decodeBytes(s) : null; }); return res; }
+  const fontFiles = paths => direct ? readFonts(vm, paths).catch(() => readFiles(paths)) : readFiles(paths);
   const utf8 = (b) => (b ? dec.decode(b) : "");
   vm.exited?.then(() => { if (!window.leaving) fail("The machine stopped", "Reload the page to start it again."); });
 
@@ -419,7 +438,7 @@ sync; echo carried`;
   tiler = window.tiler = createTiler({ container: desk, paceResize: q.get("resize") !== "immediate", onChange: renderBar, superHeld: (e) => (metaSuper ? e.metaKey : e.altKey) });
   const gpuStat = window.gpuStat = { commits: 0, images: 0, ms: 0 };
   wl = window.wl = await createWland({ container: desk, link: createStreamLink(vm.vsock.listen(1023)), decorations: "server", autoFocus: false, manageDisplay: false,
-    onEvent: event => tiler.onEvent(event),
+    onEvent: event => { tiler.onEvent(event); if (stats && event.type === "commit") stats.event(event, performance.now()); },
     mount: (w) => tiler.mount(w), unmount: (w) => tiler.unmount(w), shortcuts: { keys: false, drag: false },   // the keys and the drags are the tiler's
     buffers: { open: (h) => vm.shm.openId(h.id), view(f, off, len) { try { return f.inPlace ? f.views(off, len) : null; } catch { return null; } },
       read: async (f, off, dst) => dst.set(await f.read(off, dst.length)), close: (f) => void f.close() },
@@ -447,7 +466,7 @@ sync; echo carried`;
     lang: "~/.config/omarchy/language", search: `${OM}/shell/services/AppSearch.js`, strings: `${OM}/default/i18n/en/shell.json`, catalog: `${OM}/default/i18n/en/menu.json`, ...Object.fromEntries(BINDS.map((b) => ["b:" + b, `${OM}/default/hypr/bindings/${b}.lua`])) };
   // The weights the panels and the notification cards use, read once the desktop is up: they are not needed to draw the first screen.
   const MORE_FONTS = [["JetBrainsMono Nerd Font", "700", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Bold.ttf"], ["JetBrainsMono Nerd Font", "600", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-SemiBold.ttf"], ["Liberation Sans", "400", "/usr/share/fonts/liberation/LiberationSans-Regular.ttf"], ["Liberation Sans", "700", "/usr/share/fonts/liberation/LiberationSans-Bold.ttf"]];
-  const moreFonts = () => readFiles(MORE_FONTS.map((f) => f[2])).then(async (r) => { for (const [family, weight, path] of MORE_FONTS) if (r[path]?.length) { try { const face = new FontFace(family, r[path], { weight }); await face.load(); document.fonts.add(face); } catch (e) { console.warn("font", path, e); } } window.moreFontsAt = Math.round(performance.now() - t0); }).catch((e) => console.warn("fonts", e));
+  const moreFonts = () => fontFiles(MORE_FONTS.map((f) => f[2])).then(async (r) => { for (const [family, weight, path] of MORE_FONTS) if (r[path]?.length) { try { const face = new FontFace(family, r[path], { weight }); await face.load(); document.fonts.add(face); } catch (e) { console.warn("font", path, e); } } window.moreFontsAt = Math.round(performance.now() - t0); }).catch((e) => console.warn("fonts", e));
   const FONTS = [["JetBrainsMono Nerd Font", "400", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf"], ["JetBrainsMono Nerd Font", "500", "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Medium.ttf"], ["omarchy", "400", "/usr/share/fonts/omarchy/omarchy.ttf"]];
   const instantScroll = !keep && q.get("keep") === "0" && q.get("scroll") === "instant";
   const started = (async () => { const script = await (await fetch("/guest-fast.sh")).text(); await put("/tmp/fast-start.sh", script); const tz = /^[\w+\-\/]+$/.test(clockZone || browserZone) ? clockZone || browserZone : "UTC"; const log = await sh(`UNOMARCHY_INSTANT_SCROLL=${instantScroll ? 1 : 0} UNOMARCHY_TEXT=${textPx} UNOMARCHY_TZ=${tz} bash /tmp/fast-start.sh`, 180000); if (!log.includes("unomarchy-fast-started")) throw new Error(log.slice(-400)); mark.started = Math.round(performance.now() - t0); })();
@@ -471,7 +490,7 @@ sync; echo carried`;
       await vm.exec("bash", ["-c", ENV + "sudo tar -xJ -C / --keep-directory-symlink"], { input: new Uint8Array(await r.arrayBuffer()), signal: AbortSignal.timeout(180000) }); }
     await started; await out("~/.unomarchy-fast-bin/unomarchy-sound-up; for i in $(seq 30); do pactl info >/dev/null 2>&1 && wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -q Volume && break; sleep 0.5; done", 60000); mark.sound = Math.round(performance.now() - t0); return true; })().catch((e) => (console.warn("sound", e), false));
   const filesRead = readFiles(Object.values(F));
-  const fontsRead = readFiles(FONTS.map((f) => f[2])).then(async (r) => { for (const [family, weight, path] of FONTS) if (r[path]) { try { const face = new FontFace(family, r[path], { weight }); await face.load(); document.fonts.add(face); } catch (e) { console.warn("font", path, e); } } mark.fonts = Math.round(performance.now() - t0); }).catch((e) => console.warn("fonts", e));
+  const fontsRead = fontFiles(FONTS.map((f) => f[2])).then(async (r) => { for (const [family, weight, path] of FONTS) if (r[path]) { try { const face = new FontFace(family, r[path], { weight }); await face.load(); document.fonts.add(face); } catch (e) { console.warn("font", path, e); } } mark.fonts = Math.round(performance.now() - t0); }).catch((e) => console.warn("fonts", e));
   let files; try { files = await filesRead; } catch (e) { return fail("Omarchy's files could not be read", String(e?.message || e)); }
   const file = (k) => utf8(files[F[k]]);
 
@@ -496,10 +515,10 @@ setsid -f nice -n 10 chromium --no-startup-window --keep-alive-for-test >/dev/nu
     const [list, hidden] = await Promise.all([out(`python3 -c ${sq(APPS_PY)}`, 120000), out(`bash ${OM}/shell/services/desktop-entries.sh Hyprland 2>/dev/null; sed 's/^/hidden\\t/' ${OM}/default/omarchy/launcher.hides 2>/dev/null`, 120000).catch(() => "")]);
     const hide = new Set(hidden.split("\n").map((l) => l.split("\t")).filter((f) => f[0] === "hidden").map((f) => f[f.length - 1].trim().replace(/\.desktop$/, "")));
     allApps = JSON.parse(list); apps = allApps.filter((a) => !hide.has(a.id)).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())); mark.apps = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh();
-    out(`${OM}/bin/omarchy-launch-versions 2>/dev/null`, 120000).then((t) => { versions = Object.fromEntries(t.split("\n").map((l) => l.split("\t")).filter((f) => f.length >= 2).map((f) => [f[0].replace(/\.desktop$/, ""), f[f.length - 1]])); window.versions = versions; }).catch(() => {});
+    background(() => out(`${OM}/bin/omarchy-launch-versions 2>/dev/null`, 120000).then((t) => { versions = Object.fromEntries(t.split("\n").map((l) => l.split("\t")).filter((f) => f.length >= 2).map((f) => [f[0].replace(/\.desktop$/, ""), f[f.length - 1]])); window.versions = versions; }).catch(() => {}));
     const names = [...new Set(allApps.map((a) => a.icon).filter(Boolean))];
     readIcons = async () => { try { icons = JSON.parse(await out(`python3 -c ${sq(ICONS_PY)} ${sq(JSON.stringify(names))}`, 120000)); iconsRead = true; mark.icons = Math.round(performance.now() - t0); seen.set("apps:" + image, { allApps, apps, icons }); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); } catch (e) { console.warn("icons", e); } };
-    await readIcons(); setTimeout(warmBrowser, 2000);
+    await readIcons(); setTimeout(() => background(warmBrowser, 4000), 2000);
   }
 
   // ---- Omarchy's menu ----
@@ -837,7 +856,7 @@ echo done`;
   trail.at("desktop ready"); if (trail.text) setTimeout(() => window.notify9?.({ id: "last-stop", summary: "The last visit stopped by itself", body: trail.text.replace(/^[^:]*: /, "") + " If this keeps happening, this is what to report.", urgency: 1, timeout: 0 }), 1500);
   if (relay) setTimeout(() => sh("curl -s -m 6 -o /dev/null http://1.1.1.1/; true").catch(() => {}), 2500);   // one connection, so the bar learns at once whether the relay answers
   clearTimeout(slow); mark.ready = window.readyMs = Math.round(performance.now() - t0); track("desktop_ready", { seconds: Math.round(window.readyMs / 100) / 10, kept: kept ? 1 : 0 }); document.body.classList.add("ready"); clearInterval(arriving);
-  setTimeout(moreFonts, 400);
+  setTimeout(() => background(moreFonts), 400);
   $("st").textContent = `ready in ${(mark.ready / 1000).toFixed(1)} s`; setTimeout(() => ($("st").textContent = ""), 8000);
   menu.evaluateGuards(); loadApps().catch((e) => console.warn("apps", e)); fontsRead.then(() => {});
   // Omarchy's current theme and wallpaper, on the page: at start, when a script tells Hyprland or the shell
@@ -847,12 +866,53 @@ echo done`;
     const key = (await out("cat ~/.local/state/omarchy/current/theme.name 2>/dev/null; readlink -f ~/.local/state/omarchy/current/background; stat -c %Y ~/.local/state/omarchy/current/theme/colors.toml 2>/dev/null")).trim(); if (key === themeKey && !force) return; const first = !themeKey; themeKey = key;
     if (!first) { const r = await readFiles([F.colors]); applyColors(utf8(r[F.colors])); mark.themes = (mark.themes || 0) + 1;
       // Omarchy redraws its own app icons in the theme's colours (omarchy-theme-set-icons), a moment after the palette: read them again.
-      for (const ms of [1500, 6000]) setTimeout(() => readIcons(), ms); }
+      for (const ms of [1500, 6000]) setTimeout(() => background(readIcons), ms); }
     if (q.get("wallpaper") === "0") return;
-    const b64 = (await out(`f=$(readlink -f ~/.local/state/omarchy/current/background); [ -f "$f" ] && [ $(stat -c %s "$f") -lt 30000000 ] && base64 -w0 "$f"`, 120000)).trim(); if (!b64) return;
-    const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))])); document.body.style.backgroundImage = `url(${url})`; if (wallUrl) URL.revokeObjectURL(wallUrl); wallUrl = url; mark.wallpaper = Math.round(performance.now() - t0);
+    const legacy = async () => {
+      const b64 = (await out(`f=$(readlink -f ~/.local/state/omarchy/current/background); [ -f "$f" ] && [ $(stat -c %s "$f") -lt 30000000 ] && base64 -w0 "$f"`, 120000)).trim();
+      return b64 ? decodeBytes(b64) : null;
+    };
+    const bytes = direct ? await readWallpaper(vm).catch(legacy) : await legacy();
+    if (!bytes) return;
+    const url = URL.createObjectURL(new Blob([bytes])); document.body.style.backgroundImage = `url(${url})`; if (wallUrl) URL.revokeObjectURL(wallUrl); wallUrl = url; mark.wallpaper = Math.round(performance.now() - t0);
   }
-  window.refreshTheme = () => refreshTheme().catch((e) => console.warn("theme", e)); window.refreshTheme(); setInterval(window.refreshTheme, 8000);
-  if (q.get("app") === "foot") await terminal();
+  window.refreshTheme = coalesce(() => refreshTheme().catch((e) => console.warn("theme", e)));
+  window.refreshTheme();
+  setInterval(() => background(window.refreshTheme), 8000);
+  if (stats) {
+    const badge = document.createElement("button");
+    badge.style.cssText = "position:fixed;bottom:16px;right:16px;z-index:9999;background:#171c26;color:#d9e7f8;border:1px solid #53667c;padding:7px 12px;border-radius:8px;font:12px monospace;cursor:pointer";
+    badge.title = "Latest key to next focused window commit, up to 60 samples. Click to dismiss.";
+    const control = new AbortController();
+    addEventListener("keydown", e => {
+      const shortcut = e.altKey || e.ctrlKey || e.metaKey || e.isComposing;
+      stats.input(shortcut ? null : focused(), performance.now());
+    }, { capture: true, signal: control.signal });
+    const draw = () => {
+      badge.hidden = !tiler.hasWindows() || document.hidden;
+      const s = stats.summary();
+      const text = s ? `Key → commit  ${s.median} ms · p95 ${s.p95} ms · n=${s.count}  ×` : "Type in a window to measure commits  ×";
+      if (badge.textContent !== text) badge.textContent = text;
+    };
+    const timer = setInterval(draw, 500);
+    badge.onpointerdown = e => e.preventDefault();
+    badge.onclick = () => { control.abort(); clearInterval(timer); badge.remove(); };
+    events.signal.addEventListener("abort", badge.onclick, { once: true });
+    draw(); document.body.append(badge);
+  }
+  if (enableFilters(q, keep) && !filters["uno-gzip"]) toast("Compression streams unavailable. GNU gzip still works.");
+  if (filters["uno-gzip"] && q.get("net") === "0" && q.get("demo") === "archive") {
+    try {
+      await put("/tmp/uno-archive-demo", archiveDemo);
+      await out("cd ~; setsid -f foot -e bash /tmp/uno-archive-demo >/dev/null 2>&1 </dev/null");
+    } catch { toast("Could not start the archive demo."); }
+  } else if (!keep && q.get("keep") === "0" && q.get("net") === "0" && q.get("demo") === "typing") {
+    try {
+      const fixture = await fetch("/assets/typing.html");
+      if (!fixture.ok) throw Error("Missing typing fixture");
+      await put("/tmp/uno-typing.html", await fixture.text());
+      await out("cd ~; setsid -f chromium --app=file:///tmp/uno-typing.html >/dev/null 2>&1 </dev/null");
+    } catch { toast("Could not start the offline typing test."); }
+  } else if (q.get("app") === "foot") await terminal();
 }
 main().catch((e) => fail("Something went wrong", String(e?.stack || e)));

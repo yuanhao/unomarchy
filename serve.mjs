@@ -9,7 +9,7 @@ const HERE = new URL(".", import.meta.url).pathname, SITE = join(HERE, "site"), 
 const PORT = +process.env.PORT || 8790, HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]), ORIGINS = new Set([...HOSTS].map((h) => `http://${h}`));
 const TYPES = { ".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".sh": "text/plain; charset=utf-8", ".erofs": "application/octet-stream", ".pack": "application/octet-stream", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".txz": "application/octet-stream" };
 // Only what the page needs is served: no dotfiles, no node_modules, no sources of the build.
-const PUBLIC = /^\/(index\.html|about\.html|home\.html|options\.html|track\.mjs|version\.mjs|assets\/[\w.-]+|internet\.html|relay\.sh|relay\.mjs|app\.mjs|guest-start\.sh|fast\.html|fast(?:-wm|-menu|-apps|-picker|-bt|-extra|-panels|-unavailable|-lock)?\.mjs|guest-fast\.sh|addon(?:-[a-z0-9]+)?\.txz(?:\.\d)?|packages\.txt|sw\.js|config\.js|[\w.-]+\.pack|[\w.-]+\.erofs|vendor\/unkernel\/[\w./-]+|vendor\/wland\/[\w./-]+)$/;
+const PUBLIC = /^\/(index\.html|about\.html|home\.html|options\.html|track\.mjs|version\.mjs|assets\/[\w.-]+|internet\.html|relay\.sh|relay\.mjs|app\.mjs|guest-start\.sh|fast\.html|fast(?:-filters|-runtime|-wm|-menu|-apps|-picker|-bt|-extra|-panels|-unavailable|-lock)?\.mjs|guest-fast\.sh|addon(?:-[a-z0-9]+)?\.txz(?:\.\d)?|packages\.txt|sw\.js|config\.js|[\w.-]+\.pack|[\w.-]+\.erofs|vendor\/unkernel\/[\w./-]+|vendor\/wland\/[\w./-]+)$/;
 // The headers the machine needs: threads and shared memory want a cross-origin isolated page.
 const ISOLATE = { "cross-origin-opener-policy": "same-origin", "cross-origin-embedder-policy": "require-corp", "cross-origin-resource-policy": "same-origin" };
 // Bytes sent per file, at /stats: the image is read by range, so this is the real download of a run.
@@ -20,6 +20,10 @@ const order = [];
 const server = createServer((req, res) => {
   if (!HOSTS.has(req.headers.host)) { res.writeHead(403).end("this server answers on localhost only"); return; }
   const u = new URL(req.url, "http://x");
+  if (u.pathname === "/try") {
+    res.writeHead(200, { "content-type": TYPES[".html"], "cache-control": "no-store", ...ISOLATE });
+    return createReadStream(join(HERE, "tools/try.html")).pipe(res);
+  }
   // Where the visitor is, for the weather. The public Worker reads it off the request; here Omarchy's own lookup is asked.
   if (u.pathname === "/geo") { fetch("https://geo.omarchy.org/", { signal: AbortSignal.timeout(6000) }).then((r) => r.text()).then((t) => { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", ...ISOLATE }); res.end(t); }, () => { res.writeHead(502, ISOLATE).end("{}"); }); return; }
   if (u.pathname === "/config.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE }); return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(process.env.IMAGE || "arch.erofs")};`); }

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unomarchy · Local search</title>
+<style>
+*{box-sizing:border-box}body{background:#12171f;color:#e3eaf4;font:15px/1.4 system-ui;margin:0}
+main,section{max-width:780px;margin:auto;padding:16px 5%}
+header{background:#12171f;position:sticky;top:0;border-bottom:1px solid #354354}
+input{display:block;width:100%;margin:12px 0;padding:12px;border:1px solid #53667c;border-radius:8px;background:#1a222f;color:inherit;font:inherit}
+input:focus{outline:2px solid #9de0c9}small{color:#a3b7cc}strong{color:#9de0c9;letter-spacing:.06em;font-size:12px}
+article{padding:10px 0;border-bottom:1px solid #283343;display:flex;justify-content:space-between;gap:8px}
+</style>
+<header><main><strong>UNOMARCHY / OFFLINE</strong>
+<input type="search" aria-label="Filter rows" autofocus placeholder="Try typing forest, lake or sky">
+<small id="summary"></small></main></header>
+<section aria-label="Search results"></section>
+<script>
+const names = ["Forest","Lake","Sky","River","Island","Moon","Meadow","Hill"];
+const rows = Array.from({length:16000},(_,i)=>({name:names[i%8]+" · "+String(i+1).padStart(5,"0"),id:i+1}));
+const list=document.querySelector("section"), input=document.querySelector("input");
+const items=Array.from({length:120},()=>{
+  const row=list.appendChild(document.createElement("article"));
+  row.append(document.createElement("span"), document.createElement("small"));
+  return row;
+});
+function update(){
+  const q=input.value.trim().toLowerCase();
+  const matches=rows.filter(row=>row.name.toLowerCase().includes(q));
+  items.forEach((item,i)=>{
+    const row=matches[i];
+    item.hidden=!row;
+    item.style.display=row?"flex":"none";
+    if(row){
+      item.firstChild.textContent=row.name;
+      item.lastChild.textContent="Group "+(row.id%37+1);
+    }
+  });
+  document.getElementById("summary").textContent=matches.length.toLocaleString()+" matches · showing "+Math.min(120,matches.length);
+  scrollTo(0,0);
+}
+input.addEventListener("input", update);
+update();
+</script></html>

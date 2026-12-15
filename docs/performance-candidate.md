@@ -1,5 +1,9 @@
 # Performance candidate test guide
 
+[Latest results and limitations](performance-results.md) · [Local comparison launcher](http://127.0.0.1:19186/try)
+
+With dependencies installed and the matching image and packs present, run `IMAGE=arch-next.erofs PORT=19186 node serve.mjs` from the repository root. Start with the archive demo and the offline Chromium test. Use one session at a time.
+
 This branch starts at main revision 5e2e44e. It selects changes from the [research branch](https://github.com/yuanhao/unomarchy/tree/14d5f935c10f4a7ea416c57f3bffabde691837f8) for testing before a merge. The default changes affect the page-drawn desktop. Linux Chromium keeps its normal scrolling behavior unless explicitly requested.
 
 ## Test the candidate
@@ -23,7 +27,9 @@ node --test test/tiler.test.mjs test/resize-flow.test.mjs test/scroll-option.tes
 
 The candidate reuses unchanged shell controls and clock data, reduces redundant layout work, preserves the last drag movement and paces resize requests independently for each Wayland window. The optional Chromium switch applies only to explicitly disposable sessions and respects an existing scrolling preference.
 
-Kernel and JIT trials, WASI acceleration, agent mounts, snapshots, host web tiles, browser standby, graphics scaling, CPU presets, service-worker changes and relay changes stay out. The [research report](https://github.com/yuanhao/unomarchy/blob/14d5f935c10f4a7ea416c57f3bffabde691837f8/docs/interaction-performance.md) describes the measurement methods and earlier results.
+The candidate now also reads fonts and wallpaper as bytes. Use `assets=legacy` for the Base64 transport. Explicit disposable sessions can enable the in-memory commit badge with `perf=1` or the separate streaming compression command with `boost=1`. The latter uses browser streams with the existing guest command interface. The input-aware launch delay (`pace=input`) remains experimental and is off in all four launcher links. The relay notification describes connection state only.
+
+Kernel and JIT trials, WASI services, agent mounts in the desktop, snapshots, host web tiles, replacement browsers, graphics scaling, CPU presets, service-worker changes and changes to relay access remain outside the candidate. The [research report](https://github.com/yuanhao/unomarchy/blob/14d5f935c10f4a7ea416c57f3bffabde691837f8/docs/interaction-performance.md) describes the measurement methods and earlier results.
 
 ## Candidate verification
 
@@ -36,4 +42,4 @@ On Apple M2 with Node 24.24.0 and arch-next.erofs, the research harness was run 
 | Release to final acknowledgement | 144.8 ms | 115.6 ms |
 | Process CPU time | 3405 ms | 3261 ms |
 
-CPU direction varied by run. The main gain was more intermediate updates during the drag. These events cannot establish visible frame rate. In guest Chromium the navigation traces agreed and repeated focus changes dropped from 400 direct child mutations to zero per 200 changes. The configuration test verified the Chromium flag and all eight scroll endpoints. All 15 focused Node tests passed. Visible host rendering, hardware GPU behavior and live network browsing remain manual checks before merging.
+CPU direction varied by run. The main gain was more intermediate updates during the drag. These events cannot establish visible frame rate. In guest Chromium the navigation traces agreed and repeated focus changes dropped from 400 direct child mutations to zero per 200 changes. The configuration test verified the Chromium flag and all eight scroll endpoints. Those initial 15 focused checks passed. See the [latest results](performance-results.md) for additional tests, a visible in-app browser run and the remaining release gates.
