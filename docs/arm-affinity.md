@@ -1,5 +1,7 @@
 # Does limiting CPU migration help ARM64 apps?
 
+[Follow-up measurements of cross-CPU recompilation](arm-cross-cpu.md)
+
 15 December 2026 · [Archived baseline](https://github.com/yuanhao/unomarchy/tree/archive/local-performance-bfb58da) · [Key trials](benchmarks/affinity-keys.jsonl) · [Pi trials](benchmarks/affinity-pi.jsonl)
 
 **Keep normal Linux scheduling.** Restricting the process tree to CPUs 0 and 1 reduced the observed compilation count. It produced no consistent latency win. Keep this as a research tool only. No application routing rules, per-app profiles or production settings changed.

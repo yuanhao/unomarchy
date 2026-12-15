@@ -1,0 +1,10 @@
+{"hz": 500, "app": "keys", "tiers": {"decoded": 1894, "compiled": 1439, "reference": 10, "budget": 11}, "totals": {"user": 3354, "kernel": 139, "idle": 3171, "insns": 0, "dropped": 0, "ticks": 13504, "missed": 6840}}
+{"hz": 500, "app": "pi", "pass": 0, "tiers": {"decoded": 363, "compiled": 236, "reference": 0, "budget": 0}, "totals": {"user": 599, "kernel": 39, "idle": 282, "insns": 0, "dropped": 0, "ticks": 2304, "missed": 1384}}
+{"hz": 500, "app": "pi", "pass": 1, "tiers": {"decoded": 217, "compiled": 236, "reference": 2, "budget": 1}, "totals": {"user": 456, "kernel": 21, "idle": 268, "insns": 0, "dropped": 0, "ticks": 1908, "missed": 1165}}
+{"hz": 500, "app": "pi", "pass": 2, "tiers": {"decoded": 309, "compiled": 224, "reference": 2, "budget": 2}, "totals": {"user": 537, "kernel": 12, "idle": 257, "insns": 0, "dropped": 0, "ticks": 2064, "missed": 1262}}
+{"hz": 500, "app": "pi", "pass": 3, "tiers": {"decoded": 307, "compiled": 210, "reference": 1, "budget": 2}, "totals": {"user": 520, "kernel": 14, "idle": 239, "insns": 0, "dropped": 0, "ticks": 1960, "missed": 1188}}
+{"hz": 97, "app": "keys", "tiers": {"decoded": 441, "compiled": 314, "reference": 2, "budget": 0}, "totals": {"user": 757, "kernel": 46, "idle": 1600, "insns": 0, "dropped": 0, "ticks": 2824, "missed": 422}}
+{"hz": 97, "app": "pi", "pass": 0, "tiers": {"decoded": 60, "compiled": 50, "budget": 0}, "totals": {"user": 110, "kernel": 7, "idle": 176, "insns": 0, "dropped": 0, "ticks": 424, "missed": 131}}
+{"hz": 97, "app": "pi", "pass": 1, "tiers": {"decoded": 71, "compiled": 47, "budget": 1}, "totals": {"user": 119, "kernel": 10, "idle": 173, "insns": 0, "dropped": 0, "ticks": 492, "missed": 190}}
+{"hz": 97, "app": "pi", "pass": 2, "tiers": {"decoded": 38, "compiled": 50, "budget": 1}, "totals": {"user": 89, "kernel": 2, "idle": 153, "insns": 0, "dropped": 0, "ticks": 336, "missed": 94}}
+{"hz": 97, "app": "pi", "pass": 3, "tiers": {"decoded": 30, "compiled": 47, "budget": 1, "reference": 1}, "totals": {"user": 79, "kernel": 4, "idle": 146, "insns": 0, "dropped": 0, "ticks": 308, "missed": 80}}

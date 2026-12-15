@@ -1,3 +1,4 @@
+import {sampleExecution,samplingOptions,tierSnapshot,tierDelta} from "../runtime-tiers.mjs";
 import {launchPrefix,runtimeDelta} from "../affinity.mjs";
 import {createKernel} from "unkernel/node";
 import {createHeadless} from "wland/headless";
@@ -54,7 +55,7 @@ async function page(expected){
 
 const mask=process.env.UNO_LAB_AFFINITY;
 const prefix=launchPrefix(mask);
-const vm=await createKernel({worker:true,shm:true,cpus:4,memoryMiB:2048,distro:resolve("arch-next.erofs")});
+const vm=await createKernel({...samplingOptions,worker:true,shm:true,cpus:4,memoryMiB:2048,distro:resolve("arch-next.erofs")});
 const worker=new Worker(new URL("./worker.mjs",import.meta.url));
 let wl,change=0,error;
 async function sh(cmd,input){
@@ -98,6 +99,8 @@ ${prefix}chromium --ozone-platform=wayland --disable-background-networking --dis
     return data[p]===30+index*8&&data[p+1]===149&&data[p+2]===87;
   }
   await until(()=>painted(0));
+  const snapshot=sampleExecution&&await tierSnapshot(vm);
+  globalThis.unoMarkJit?.("keys",vm.stats().jit.compiled);
   const times=[],before=mask&&vm.stats().jit,cpu=mask&&process.cpuUsage();
   for(let i=0;i<24;i++){
     await delay(60);
@@ -107,6 +110,8 @@ ${prefix}chromium --ozone-platform=wayland --disable-background-networking --dis
     await until(()=>painted(i+1));
     times.push({host,ms:Math.round(performance.now()-start)});
   }
+  globalThis.unoMarkJit?.("end",vm.stats().jit.compiled);
+  if(snapshot)console.error(JSON.stringify(tierDelta(snapshot,await tierSnapshot(vm))));
   const used=mask&&process.cpuUsage(cpu);
   const jit=mask&&runtimeDelta(vm,before);
   const samples=JSON.parse(await sh("until test -e report;do sleep .05;done;cat report"));
