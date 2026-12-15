@@ -1,12 +1,12 @@
 // A return visit: the boot pack is kept by the service worker, so the second start downloads nothing
 // of the system and the machine is the same one. Needs the image and its pack (tools/make-pack.mjs).
 //   node test/return.test.mjs          IMG=desktop.erofs for the Debian image
-import { chromium } from "playwright";
+import { launchBrowser } from "./browser.mjs";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("..", import.meta.url)), PORT = process.env.PORT || "8797", IMG = process.env.IMG || "arch.erofs", U = `http://localhost:${PORT}`;
 const srv = spawn(process.execPath, [ROOT + "serve.mjs"], { env: { ...process.env, PORT }, stdio: ["ignore", "ignore", "inherit"] }); await new Promise((r) => setTimeout(r, 3500));
-const b = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+const b = await launchBrowser().catch(error => { srv.kill(); throw error; }), p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 let failed = 0; const check = (name, ok, note = "") => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${note ? `  (${note})` : ""}`); if (!ok) failed++; };
 const sent = async () => { const st = await (await fetch(U + "/stats")).json(); return [IMG, IMG.replace(/\.erofs$/, ".pack"), IMG.replace(/\.erofs$/, ".more.pack")].reduce((n, k) => n + (st["/" + k]?.bytes || 0), 0); };
 const visit = async () => { const t = Date.now(); await p.goto(`${U}/index.html?net=0&image=${IMG}`);

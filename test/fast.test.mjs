@@ -2,14 +2,14 @@
 // Omarchy's menu (rows, search, navigation), the app grid, a prompt asked by a script, the keybindings
 // list, a theme change, window keys, and what the machine is told when it asks hyprctl.
 // Run: node test/fast.test.mjs   (IMG=other.erofs picks an image)
-import { chromium } from "playwright";
+import { launchBrowser } from "./browser.mjs";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url)), PORT = process.env.PORT || "8796", IMG = process.env.IMG || "arch.erofs";
 const srv = spawn(process.execPath, [ROOT + "serve.mjs"], { env: { ...process.env, PORT}, stdio: ["ignore", "ignore", "inherit"] });
 await new Promise((r) => setTimeout(r, 1200));
-const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await launchBrowser().catch(error => { srv.kill(); throw error; });
 let failed = 0; const check = (name, ok, detail = "") => { if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? "  (" + detail + ")" : ""}`); };
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); const errors = []; page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
 const sleep = (ms) => page.waitForTimeout(ms), sh = (c, ms = 120000) => page.evaluate(([c, ms]) => window.sh(c, ms), [c, ms]).then((x) => x.trim());
@@ -230,6 +230,23 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0&idle=0&wipe=1`);
   check("?wipe=1 leaves the address once it has wiped", await page.waitForFunction(() => !/wipe/.test(location.search), null, { timeout: 60000 }).then(() => true, () => false));
   check("and the clean machine starts", await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 120000 }).then(() => page.evaluate(() => !window.bootErr), () => false));
+  // The opt-ins apply to a disposable visit only. Reopen the stored machine
+  // with the same options to verify that its files and Chromium flags survived.
+  await sh("echo saved > ~/visit-marker; sync");
+  const visit = async keep => {
+    await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&keep=${keep}&net=0&sw=0&idle=0&warm=0&boost=1&scroll=instant`);
+    await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 180000 });
+    if (await page.evaluate(expected => window.bootErr || window.kept().kept !== expected, Boolean(keep))) throw Error("Unexpected persistence state");
+  };
+  await visit(0);
+  check("disposable gzip uses the guest timeout wrapper",
+    await sh("command -v uno-gzip") === await sh("echo ~/.unomarchy-fast-bin/uno-gzip"));
+  check("disposable Chromium gets instant scrolling and gzip pipes round-trip",
+    await sh("set -o pipefail; test ! -f ~/visit-marker && grep -qx -- --disable-smooth-scrolling ~/.config/chromium-flags.conf && printf 'test bytes' | uno-gzip | gzip -dc | gzip | uno-gzip -d") === "test bytes");
+  await visit(1);
+  check("saved guest keeps its file and ignores disposable options",
+    await sh("! command -v uno-gzip && ! grep -qx -- --disable-smooth-scrolling ~/.config/chromium-flags.conf && cat ~/visit-marker") === "saved");
+  check("no page errors during disposable and saved visits", errors.length === 0, errors.join("; "));
 } catch (e) { check("the run finished", false, String(e).slice(0, 300)); }
 await page.screenshot({ path: ROOT + "test/last-fast.png" }).catch(() => {});
 await browser.close(); srv.kill(); console.log(failed ? `\n${failed} failed` : "\nall passed"); process.exit(failed ? 1 : 0);

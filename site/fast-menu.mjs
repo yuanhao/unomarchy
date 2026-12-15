@@ -161,7 +161,7 @@ export function createMenu({ el, model: M, host, sources }) {
     S.rows = markUnavailable(rows); settleCursor(); draw();
   }
   function revealCursor() {
-    const rowEl = list.querySelector(`.row[data-i="${S.sel}"]`); if (!rowEl) return;
+    const rowEl = rowNodes[S.sel]; if (!rowEl) return;
     const y = rowEl.offsetTop, h = rowEl.offsetHeight, reach = Z.rowPeek + Z.rowSpacing, max = Math.max(0, list.scrollHeight - rowsBox.clientHeight); let top = rowsBox.scrollTop;
     if (y < top) top = y; else if (y + h > top + rowsBox.clientHeight) top = y + h - rowsBox.clientHeight;
     if (S.sel < S.rows.length - 1) { const over = y + h + reach - (top + rowsBox.clientHeight); if (over > 0) top = Math.min(top + over, max); }
@@ -257,12 +257,24 @@ export function createMenu({ el, model: M, host, sources }) {
     $(".txt").textContent = S.filter; $(".ph").textContent = S.filter ? "" : (dmenuActive() ? S.prompt : active ? active.title || active.label : "Go") + "…";
   }
   function fades() { const max = list.scrollHeight - rowsBox.clientHeight, f = Math.min(sp(28), rowsBox.clientHeight / 2) || 1; $(".fade.top").style.opacity = max > 0 ? Math.max(0, Math.min(1, rowsBox.scrollTop / f)) : 0; $(".fade.bot").style.opacity = max > 0 ? Math.max(0, Math.min(1, (max - rowsBox.scrollTop) / f)) : 0; }
-  function paintCursor() { for (const r of list.querySelectorAll(".row")) r.classList.toggle("cur", S.cursorActive && +r.dataset.i === S.sel); }
+  // The list also contains section dividers, so DOM child indices differ.
+  const rowNodes = [];
+  let cursor;
+  function paintCursor() {
+    const next = S.cursorActive ? rowNodes[S.sel] : null;
+    if (cursor === next) return;
+    cursor?.classList.remove("cur");
+    next?.classList.add("cur");
+    cursor = next;
+  }
   function draw() {
+    rowNodes.length = 0;
+    cursor = null;
     head(); const frag = document.createDocumentFragment(); let prev = "";
     S.rows.forEach((r, i) => {
       if (!dmenuActive() && r.section === "drilldown" && prev !== "drilldown") { const d = document.createElement("div"); d.className = "divider"; d.style.height = Z.divider + "px"; frag.append(d); } prev = r.section;
       const row = document.createElement("div"), isApp = r.kind === "app", hasIcon = (r.icon || "").length > 0 || isApp, detail = showsDetail(r.itemId, r.detail);
+      rowNodes.push(row);
       row.className = "row" + (r.disabled ? " off" : "") + (hasIcon ? "" : " noicon") + (detail ? " det" : "") + (isSnapshotRow(r.itemId) ? " snap" : ""); row.dataset.i = i; row.style.height = rowHeight(r.itemId, r.detail) + "px"; if (i > 0) row.style.marginTop = Z.rowSpacing + "px";
       if (hasIcon) { const ic = document.createElement("span"); ic.className = "ic";
         if (isApp) { const url = host.iconUrl(r.appIcon); if (url) { const im = document.createElement("img"); im.src = url; im.alt = ""; ic.append(im); } } else { ic.textContent = r.icon; if (r.iconFont) ic.style.fontFamily = `"${r.iconFont}"`; }

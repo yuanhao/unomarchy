@@ -275,3 +275,66 @@ Two things needed by hand. Ollama leaves an integrated GPU out unless `OLLAMA_IG
 `OLLAMA_VULKAN=1`. And `ollama pull` refuses the relay's addresses ("redirect target not allowed ... resolves to
 non-public"): the model file was fetched with curl and added with `ollama create`. One model, one prompt, one run
 of each; no game was played.
+
+## Desktop performance, 2026-12-15
+
+The release changes how the page draws the desktop and moves fixed assets out of Linux. It keeps Linux Chromium, the existing ARM64 engine and the existing saved machine format. The page reuses controls when only the selection changes. Dragging a divider allows one outstanding size per window, keeps the most recent movement and sends the final size on release. The fallback timer is 120 ms.
+
+### Controlled measurements
+
+These results come from the [candidate measurements](https://github.com/yuanhao/unomarchy/blob/8e99000bc95290f94956c3e9e698fc0e1d422f31/docs/performance-results.md) on an Apple M2 with Node 24.24.0, four guest CPUs, arch-next.erofs and unkernel e33fa0c. Each file or compression comparison uses pooled medians from eight pairs across two boots with reversed starting order. File reads checked hashes and missing files. Compression runs verified the decoded bytes. These numbers measure individual operations.
+
+| Operation | Previous | Release |
+| --- | ---: | ---: |
+| Main font set, transfer only | 138.00 ms | 7.11 ms |
+| Secondary font set, transfer only | 169.11 ms | 7.64 ms |
+| 4 MiB generated wallpaper, transfer only | 211.10 ms | 12.19 ms |
+| Compress 4 MiB of generated logs, optional filter | 232.33 ms | 35.60 ms |
+| Compress 4 MiB of seeded random data, optional filter | 666.95 ms | 86.57 ms |
+
+In [eight measured drags per mode](https://github.com/yuanhao/unomarchy/blob/8e99000bc95290f94956c3e9e698fc0e1d422f31/docs/performance-candidate.md#candidate-verification) with headless Wayland and software rendering, Chromium acknowledged a median of 10 updates during motion with pacing, up from 2.5. Time from release to the final acknowledgement fell from 144.8 to 115.6 ms. Acknowledgements describe guest progress. They cannot establish display latency.
+
+### Controls and limits
+
+- Use `assets=legacy` to compare Base64 asset transport and `resize=immediate` to disable resize pacing.
+- In an explicitly disposable desktop, `keep=0&scroll=instant` skips Chromium's smooth scrolling unless the guest already has an explicit preference. Wheel motion can feel abrupt.
+- With `keep=0&boost=1`, programs can opt into `uno-gzip` for standard input and output pipes. The browser handles the bytes passed to the command. Test availability with `command -v uno-gzip`. Use `-d` for a single gzip member. GNU gzip remains the default. Compression settings, output size and metadata can differ.
+- The filter allows 32 MiB uncompressed and 64 KiB more on the compressed side, two simultaneous calls per guest and a 60-second timeout. The timeout stops `uno-gzip` and frees its slot even if the next program stops reading. Other pipeline stages may still run. A failure can leave partial output. Use a temporary destination and enable `set -o pipefail` in Bash so a successful final stage cannot hide a timeout. Check the pipeline exit status and verify the result before replacing a file.
+
+### Release verification
+
+Run the following checks with the matching image, packs, add-ons and installed Chrome. Each suite uses a temporary browser profile. Hardware mode rejects software rendering and unknown WebGL2 renderers. The Linux desktop test contacts example.com over the local relay.
+
+```sh
+export HARDWARE_GPU=1 IMG=arch-next.erofs
+node --test test/{runtime,filters,tiler,relay,resize-flow,scroll-option}.test.mjs
+node test/fast.test.mjs
+node test/desktop.test.mjs
+node test/return.test.mjs
+```
+
+The [existing two-hour run](https://github.com/yuanhao/unomarchy/blob/8e99000bc95290f94956c3e9e698fc0e1d422f31/docs/performance-results.md#two-hour-stability-run) verified 2,410 keys and 241 compression cycles in a software-rendered guest. The release checks used hardware-backed Chrome on one Mac. They did not repeat the two-hour run or access signed-in user profiles.
+
+The release passed 127 checks on the Apple M2 with ARM64 Node 24.24.0, installed Chrome 159.0.8154.59, ANGLE Metal and arch-next.erofs. This includes 22 focused checks, 76 shell checks, 22 Hyprland checks and 7 return-visit checks. Clipboard transfer worked in both directions. The return visit transferred 0.0 MB of system data. In a separate offline check, Chromium wrote a synthetic one-hour cookie and a local storage marker on a guest loopback page. A disposable visit to the same origin saw neither value. Reopening the stored guest restored both.
+
+### Live pages in Linux Chromium
+
+Two passes compared main `5e2e44e` with release `f4fc8f6`. The first ran main then release. The second ran release then main. Each build started a fresh 1280 × 800 disposable desktop with the local relay, hardware rendering, no browser warm-up and no service worker. Both optional features were off. A fresh guest Chromium profile visited the five public pages in table order. The benchmark read Navigation Timing and Paint Timing inside that guest over a local debugging pipe. No debugging port was exposed.
+
+Each cell gives the first and second observations in milliseconds from navigation start. FCP is first contentful paint. DOM is the end of the DOMContentLoaded event. Both exclude starting the desktop and browser. The checks also looked for the expected page content, since a paint can be a loading placeholder.
+
+| Public page | Main FCP | Release FCP | Main DOM | Release DOM |
+| --- | ---: | ---: | ---: | ---: |
+| [GitHub](https://github.com/yuanhao/unomarchy) | 5624 / 5128 | 5288 / 5528 | 12395 / 11947 | 12091 / 12181 |
+| [Wikipedia](https://en.wikipedia.org/wiki/Linux) | 1384 / 4868 | 4616 / 1564 | 6871 / 4987 | 4686 / 6086 |
+| [TodoMVC React](https://todomvc.com/examples/react/dist/) | 912 / 632 | 644 / 796 | 992 / 1099 | 790 / 902 |
+| [React Quick Start](https://react.dev/learn) | 1424 / 2932 | 1372 / 1432 | 5041 / 4409 | 4895 / 5038 |
+| [YouTube](https://www.youtube.com/watch?v=aqz-KE-bpKQ) | 3004 / 2592 | 2776 / 2820 | 10721 / 10903 | 10794 / 10998 |
+
+All 20 navigations returned HTTP 200 and showed the expected content. Scrolling worked on GitHub, Wikipedia and React Quick Start. In the first pass, the TodoMVC probe found the input but did not confirm an added item. Repeating with a complete Enter key sequence confirmed the new item on both builds. YouTube reached the buffered state on both builds and stayed paused without input.
+
+The timings are mixed. For example, Wikipedia's first paint was slower on the release build in the first pass and faster in the second. Network, cache and page work vary between visits. Two observations per build cannot establish a general improvement or regression in website speed.
+
+YouTube's initial paint and DOM timings cover the first document. A longer observation showed another navigation for the dark theme and a cookie prompt. These page timings therefore understate the wait for interaction on a fresh profile.
+
+In a separate release-only check, the guest declined optional cookies and started the public video with the K shortcut. The video clock advanced from 6.42 s to 11.44 s over a five-second interval. Chromium reported 34 dropped frames out of 352 total at the end of the check. These are cumulative player counters from a short run. They establish playback with some frame loss. There is no paired playback measurement for main.

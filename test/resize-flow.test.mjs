@@ -1,0 +1,41 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {resizeFlow} from "../site/fast-wm.mjs";
+
+test("ignore old acks, unrelated causes and duplicate sizes across serial wrap",()=>{
+  const sent=[];
+  const flow=resizeFlow(w=>sent.push(w));
+  flow.request(100,50,true);
+  flow.request(110,50,true);
+  const configure={type:"configure",width:100,height:50,cause:1,serial:0xffffffff};
+  flow.event({...configure,cause:2});
+  flow.event({type:"acked",serial:0});
+  flow.event(configure);
+  flow.event({type:"acked",serial:0xfffffffe});
+  assert.deepEqual(sent,[100]);
+  flow.event({type:"acked",serial:0});
+  assert.deepEqual(sent,[100,110]);
+  flow.request(125,50,true);
+  flow.request(110,50,true);
+  flow.finish();
+  assert.deepEqual(sent,[100,110]);
+});
+test("missing replies recover and removal cancels timers",ctx=>{
+  ctx.mock.timers.enable({apis:["setTimeout"]});
+  const sent=[];
+  const flow=resizeFlow(w=>sent.push(w));
+  for(const w of [100,120,140])flow.request(w,50,true);
+  ctx.mock.timers.tick(119);
+  assert.deepEqual(sent,[100]);
+  ctx.mock.timers.tick(1);
+  assert.deepEqual(sent,[100,140]);
+  flow.request(150,50,true);
+  flow.cancel();
+  ctx.mock.timers.tick(500);
+  assert.deepEqual(sent,[100,140]);
+  flow.request(170,50,true);
+  flow.request(180,50,true);
+  flow.request(190,50,false);
+  ctx.mock.timers.tick(500);
+  assert.deepEqual(sent,[100,140,170,190]);
+});

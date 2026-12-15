@@ -1,7 +1,7 @@
 // The page end to end, in a headless browser: boot to Omarchy, keys, typing, clipboard both ways, the
 // web from inside (through the relay) and what the relay refuses, resizing, keep and wipe, and the failure messages.
 // Run: node test/desktop.test.mjs   (IMG=other.erofs picks an image; ONLY=boot,keep,fail picks parts)
-import { chromium } from "playwright";
+import { launchBrowser } from "./browser.mjs";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -9,7 +9,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url)), PORT = process.env.P
 const ONLY = new Set((process.env.ONLY || "boot,keep,fail").split(","));
 const srv = spawn(process.execPath, [ROOT + "serve.mjs"], { env: { ...process.env, PORT }, stdio: ["ignore", "ignore", "inherit"] });
 await new Promise((r) => setTimeout(r, 1200));
-const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await launchBrowser().catch(error => { srv.kill(); throw error; });
 const results = []; let failed = 0;
 const check = (name, ok, detail = "") => { results.push([ok, name, detail]); if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? "  (" + detail + ")" : ""}`); };
 const url = (qs = "") => `http://localhost:${PORT}/index.html?image=${IMG}${/net=0/.test(qs) ? "" : "&relay=/wisp/"}${qs}`;   // the test server's own relay stands in for the visitor's
