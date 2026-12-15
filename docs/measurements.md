@@ -299,7 +299,7 @@ In [eight measured drags per mode](https://github.com/yuanhao/unomarchy/blob/8e9
 - Use `assets=legacy` to compare Base64 asset transport and `resize=immediate` to disable resize pacing.
 - In an explicitly disposable desktop, `keep=0&scroll=instant` skips Chromium's smooth scrolling unless the guest already has an explicit preference. Wheel motion can feel abrupt.
 - With `keep=0&boost=1`, programs can opt into `uno-gzip` for standard input and output pipes. The browser handles the bytes passed to the command. Test availability with `command -v uno-gzip`. Use `-d` for a single gzip member. GNU gzip remains the default. Compression settings, output size and metadata can differ.
-- The filter allows 32 MiB uncompressed and 64 KiB more on the compressed side, two simultaneous calls per guest and a 60-second timeout. A failure can leave partial output. Use a temporary destination, check the pipeline exit status and verify the result before replacing a file.
+- The filter allows 32 MiB uncompressed and 64 KiB more on the compressed side, two simultaneous calls per guest and a 60-second timeout. The timeout stops `uno-gzip` and frees its slot even if the next program stops reading. Other pipeline stages may still run. A failure can leave partial output. Use a temporary destination and enable `set -o pipefail` in Bash so a successful final stage cannot hide a timeout. Check the pipeline exit status and verify the result before replacing a file.
 
 ### Release verification
 

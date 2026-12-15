@@ -102,7 +102,10 @@ export function createTiler({ container, paceResize = true, onChange = () => {},
     if (e.width !== r.w) { f.width = r.w + "px"; e.width = r.w; }
     if (e.height !== r.h) { f.height = r.h + "px"; e.height = r.h; }
     if (e.full !== !!fullscreen) { e.full = !!fullscreen; e.frame.classList.toggle("full", e.full); }
-    const b = fullscreen ? 0 : BORDER, w = Math.max(40, r.w - 2 * b), h = Math.max(40, r.h - 2 * b), want = `${w}x${h}`;
+    // Keep fractional CSS bounds, but match the integer sizes wland configures.
+    const b = fullscreen ? 0 : BORDER;
+    const w = Math.max(40, Math.round(r.w - 2 * b)), h = Math.max(40, Math.round(r.h - 2 * b));
+    const want = `${w}x${h}`;
     if (wl && e.sized !== want) {
       e.sized = want;
       const send = (width, height) => wl.engine.setTiled(e.win.conn, e.win.surface, EDGES_ALL, width, height);

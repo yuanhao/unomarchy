@@ -57,6 +57,31 @@ test("two simultaneous streams per VM, capacity released after abort",async()=>{
   assert.equal(await filter(fixture("").request),0);
 });
 
+test("the 60-second deadline frees both slots despite blocked output and diagnostics",async ctx=>{
+  const filter=desktopFilters()["uno-gzip"], deadline=new AbortController();
+  const timeout=ctx.mock.method(AbortSignal,"timeout",()=>deadline.signal);
+  const release=Promise.withResolvers();
+  const blocked=()=>{
+    const started=Promise.withResolvers();
+    const stdout=new WritableStream({write(){started.resolve();return release.promise;}});
+    const stderr=new WritableStream({write(){return release.promise;}});
+    const result=filter(fixture("data",[],{stdout,stderr}).request);
+    return {started:started.promise,result};
+  };
+  const a=blocked(),b=blocked();
+  try {
+    await Promise.all([a.started,b.started]);
+    assert.deepEqual(timeout.mock.calls.map(c=>c.arguments),[[60000],[60000]]);
+    timeout.mock.restore();
+    deadline.abort();
+    // Both handlers must settle before we let the sink finish its write.
+    const results=await Promise.race([Promise.all([a.result,b.result]),
+      new Promise(resolve=>setImmediate(()=>resolve("still blocked")))]);
+    assert.deepEqual(results,[1,1]);
+    assert.equal(await filter(fixture("next").request),0);
+  } finally { release.resolve(); }
+});
+
 test("oversized input and expanded output fail before exceeding their byte limits",async()=>{
   const filter=desktopFilters()["uno-gzip"];
   const limit=32*1024*1024;

@@ -239,6 +239,8 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
     if (await page.evaluate(expected => window.bootErr || window.kept().kept !== expected, Boolean(keep))) throw Error("Unexpected persistence state");
   };
   await visit(0);
+  check("disposable gzip uses the guest timeout wrapper",
+    await sh("command -v uno-gzip") === await sh("echo ~/.unomarchy-fast-bin/uno-gzip"));
   check("disposable Chromium gets instant scrolling and gzip pipes round-trip",
     await sh("set -o pipefail; test ! -f ~/visit-marker && grep -qx -- --disable-smooth-scrolling ~/.config/chromium-flags.conf && printf 'test bytes' | uno-gzip | gzip -dc | gzip | uno-gzip -d") === "test bytes");
   await visit(1);

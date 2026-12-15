@@ -101,6 +101,14 @@ case $cmd in
   *) exec /usr/bin/systemctl --user "$cmd" "$@" ;;
 esac
 EOX
+# The host can stop filtering, but kwbox can still be blocked writing to a
+# guest pipe. Bound that process too, without signalling the rest of the pipeline.
+if [ -x /run/kw/bin/uno-gzip ]; then
+  cat > "$B/uno-gzip" <<'EOX'
+#!/bin/sh
+exec /usr/bin/timeout --foreground -s KILL 60 /run/kw/bin/uno-gzip "$@"
+EOX
+fi
 chmod +x $B/*
 export WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland HYPRLAND_INSTANCE_SIGNATURE=unomarchy-page
 export QT_QPA_PLATFORM=wayland GDK_BACKEND=wayland,x11 MOZ_ENABLE_WAYLAND=1 ELECTRON_OZONE_PLATFORM_HINT=wayland OZONE_PLATFORM=wayland
@@ -313,7 +321,11 @@ sudo -n find /var/cache/pacman/pkg -mindepth 1 -delete 2>/dev/null || true
 mkdir -p ~/.config; touch ~/.config/chromium-flags.conf; sed -i '/^--password-store=/d' ~/.config/chromium-flags.conf; echo "--password-store=basic" >> ~/.config/chromium-flags.conf
 # Opt-in for a disposable session. Respect explicit user preferences.
 if [ "${UNOMARCHY_INSTANT_SCROLL:-0}" = 1 ]; then
-  grep -Eq '^--(enable|disable)-smooth-scrolling(=|$)' ~/.config/chromium-flags.conf || echo --disable-smooth-scrolling >> ~/.config/chromium-flags.conf
+  # Match the guest launcher's parsing of quoted and space-separated flags.
+  if ! grep -vE '^[[:space:]]*(#|$)' ~/.config/chromium-flags.conf | tr -d '\r' |
+      xargs printf '%s\n' | grep -Eq '^--(enable|disable)-smooth-scrolling(=|$)'; then
+    echo --disable-smooth-scrolling >> ~/.config/chromium-flags.conf
+  fi
 fi
 # A phone-page extension for heavy sites was tried behind ?light=1 and taken out (docs/measurements.md). A stored
 # machine that was started with it still has it in Chromium's flags: taken out here.

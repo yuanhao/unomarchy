@@ -89,6 +89,29 @@ test("quick resize commits final motion, cancel drops pending motion, floating b
   assert.equal(parseInt(right.width),w+20);
 });
 
+test("fractional floating resizes match integer configures and skip duplicate sizes",()=>{
+  const container=element(),t=createTiler({container}),sent=[];
+  let serial=0;
+  t.attach({engine:{setVisible(){},setWindowPosition(){},setTiled(conn,surface,edges,w,h){
+    sent.push([w,h]);
+    const cause=++serial;
+    t.onEvent({type:"configure",serial,cause,conn,surface,width:Math.round(w),height:Math.round(h)});
+    t.onEvent({type:"acked",serial,conn,surface});
+    return cause;
+  }},input:{focus(){}}});
+  t.mount({conn:1,surface:1,key:"c1s1",element:element()});
+  t.toggleFloating();
+  sent.length=0;
+  const pointer=(type,d)=>container.listeners[type]({type,clientX:300+d,clientY:200+d,
+    altKey:true,button:2,preventDefault(){},stopPropagation(){}});
+  pointer("pointerdown",0);
+  for(const d of [10.5,10.75,20.25]){pointer("pointermove",d);frame()}
+  assert.deepEqual(sent,[[583,391],[592,400]]);
+  assert.equal(t.frame("c1s1").style.width,"596.25px");
+  pointer("pointerup",20.25);
+  assert.equal(sent.length,2);
+});
+
 test("rapid split drag paces only the slow window and flushes on release",()=>{
   const container=element(), t=createTiler({container});
   const sent=[[],[],[]];

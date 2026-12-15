@@ -25,8 +25,14 @@ test("instant scroll is disposable, idempotent and preserves explicit flags",()=
     run("0");assert.equal(readFileSync(file,"utf8"),"--disable-quic\n");
     run("1");run("1");
     assert.equal(readFileSync(file,"utf8"),"--disable-quic\n--disable-smooth-scrolling\n");
-    writeFileSync(file,"--enable-smooth-scrolling\n");
-    run("1");assert.equal(readFileSync(file,"utf8"),"--enable-smooth-scrolling\n");
+    for(const flags of ["--enable-smooth-scrolling\n","  --enable-smooth-scrolling  \r\n",
+      "--disable-quic\t--enable-smooth-scrolling --other\n","'--disable-smooth-scrolling'\n"]){
+      writeFileSync(file,flags);
+      run("1");assert.equal(readFileSync(file,"utf8"),flags);
+    }
+    const unrelated="  # --enable-smooth-scrolling\n--other='text --enable-smooth-scrolling'\n";
+    writeFileSync(file,unrelated);
+    run("1");assert.equal(readFileSync(file,"utf8"),unrelated+"--disable-smooth-scrolling\n");
   }finally{rmSync(home,{recursive:true,force:true})}
 });
 

@@ -12,15 +12,29 @@ function bound(max, name) {
   });
 }
 
+// A stream abort waits for an in-flight write. Release the filter slot at
+// the deadline even when the SDK is still draining a blocked guest pipe.
+async function untilAbort(work, signal) {
+  let stop;
+  const aborted = new Promise((_, reject) => {
+    stop = () => reject(signal.reason);
+    if (signal.aborted) stop();
+    else signal.addEventListener("abort", stop, { once: true });
+  });
+  try { return await Promise.race([work, aborted]); }
+  finally { signal.removeEventListener("abort", stop); }
+}
+
 export function desktopFilters() {
   if (typeof CompressionStream !== "function" || typeof DecompressionStream !== "function"
       || typeof AbortSignal.any !== "function" || typeof AbortSignal.timeout !== "function") return {};
   let active = 0;
   return {
     async "uno-gzip"({ args, isTTY, stdin, stdout, stderr, signal }) {
+      const cancel = AbortSignal.any([signal, AbortSignal.timeout(60000)]);
       async function fail(message, code) {
         const writer = stderr.getWriter();
-        try { await writer.write("uno-gzip: " + message + "\n"); }
+        try { await untilAbort(writer.write("uno-gzip: " + message + "\n"), cancel); }
         catch {} finally { writer.releaseLock(); }
         return code;
       }
@@ -30,13 +44,14 @@ export function desktopFilters() {
       if (active >= 2) return fail("busy", 1);
       active++;
       try {
-        const cancel = AbortSignal.any([signal, AbortSignal.timeout(60000)]);
         const filter = decode ? new DecompressionStream("gzip") : new CompressionStream("gzip");
         // Allow gzip framing and incompressible data on the compressed side.
         const packed = limit + 65536;
-        await stdin.pipeThrough(bound(decode ? packed : limit, "input"))
-          .pipeThrough(filter).pipeThrough(bound(decode ? limit : packed, "output"))
-          .pipeTo(stdout, { signal: cancel, preventClose: true });
+        const options = { signal: cancel };
+        const transfer = stdin.pipeThrough(bound(decode ? packed : limit, "input"), options)
+          .pipeThrough(filter, options).pipeThrough(bound(decode ? limit : packed, "output"), options)
+          .pipeTo(stdout, { ...options, preventClose: true });
+        await untilAbort(transfer, cancel);
         return 0;
       } catch (e) {
         if (signal.aborted) return 1;
