@@ -73,13 +73,24 @@ The [fixed-work test](benchmarks/candidate-pace.jsonl) submitted the version and
 
 Background completion rose from 270 to 897 ms in the Foot test and 265 to 1,101 ms in Chromium. The typical Foot keystroke regressed. This tradeoff did not earn a place in the recommended links. Rolling out the earlier synthetic result as a general scheduler would overstate what was measured.
 
+## Two-hour stability run
+
+**One uninterrupted Linux guest completed 241 cycles in two hours with no crashes or failed checks.** Each cycle switched focus between Foot and Chromium, verified five keys in each window against expected pixels, reread the launcher versions and secondary font set, compressed 1 MiB of random data, and checked both GNU and accelerated decoding against the original. The first and last cycles started 7,200 seconds apart. The longest interval between starts was 30.006 seconds. [Raw observations](benchmarks/candidate-soak.jsonl) include each key and the process resident memory sample at each cycle.
+
+| App | Verified keys | Median | p95 | p99 | Worst |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Foot | 1,205 | 6.99 ms | 19.30 ms | 26.01 ms | 33.64 ms |
+| Chromium | 1,205 | 35.28 ms | 46.30 ms | 50.77 ms | 181.42 ms |
+
+This is a periodic mixed workload in a 2 GiB guest with software rendering, Node and the headless Wayland compositor. The input fixture updates a small rectangle. Latencies include screenshot checks and exclude physical display presentation. They are absolute timings without a paired stock control. Memory peaked at 1,330 MiB among samples and ended at 449 MiB. The periodic sample cannot exclude short-lived spikes. A separate visible browser run is still needed for long-term GPU stability.
+
 ## Verification and release gates
 
 The visible in-app browser ran the archive demo, opened Foot, accepted typing, opened Linux Chromium, filtered the offline page to 2,000 matches, scrolled, toggled fullscreen and retained the search and scroll position across workspace changes. These were smoke checks. They do not establish hardware GPU performance. The responsive badge observed a 393 ms sample on the first offline search burst, so heavy guest JS remains a source of visible delay.
 
 **Network limitation.** The built-in relay accepted the connection, but the development server process could not resolve public hostnames. GitHub did not finish loading. The desktop now distinguishes a connected relay from successful internet access. Check DNS in the environment hosting the relay before using online tests. The offline demos need no relay. No network restrictions or origin checks were relaxed.
 
-The standalone Playwright process previously failed macOS Mach service registration. Visible browser checks do not replace the full end-to-end suite. Verify the default persistent profile on a disposable test origin, clipboard, real HTTPS browsing, long-running visible GPU rendering and a wider range of machines before a merge. No production or main branch change is part of this candidate.
+All 26 focused candidate tests passed. The standalone Playwright process previously failed macOS Mach service registration. Visible browser checks do not replace the full end-to-end suite. Verify the default persistent profile on a disposable test origin, clipboard, real HTTPS browsing, long-running visible GPU rendering and a wider range of machines before a merge. No production or main branch change is part of this candidate.
 
 ## Reproduce the results
 
@@ -87,6 +98,7 @@ Use a matching Linux image, Node 24.24.0 with JSPI and installed dependencies. T
 
 ```sh
 node tools/candidate-summary.mjs
+node tools/soak-summary.mjs
 node --test test/{runtime,candidate,filters,tiler,relay,resize-flow,scroll-option}.test.mjs
 
 lab=$(mktemp -d)
@@ -96,6 +108,9 @@ for order in --forward --reverse; do
   node --experimental-wasm-jspi tools/bench-filter-pi.mjs "$PACK" "$RESEARCH" "$order" >> "$lab/pi.jsonl"
   node --experimental-wasm-jspi tools/bench-pace.mjs "$order" >> "$lab/pace.jsonl"
 done
+# Separate two-hour run
+node --experimental-wasm-jspi tools/bench-pace.mjs --soak > "$lab/soak.jsonl"
+node tools/soak-summary.mjs "$lab/soak.jsonl"
 ```
 
 Each transfer, filter and Pi comparison has two separate guest boots. Each boot alternates order, excludes a warm-up pair and measures four pairs. The second boot reverses the initial order. Ratios divide pooled medians. Treat these small, controlled runs as screening evidence. The browser demo is independent. Revisit the [longer-term engine work](https://github.com/yuanhao/unomarchy/blob/49a8b8e/docs/arm-decode-time.md) only after a compatible SDK update.

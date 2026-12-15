@@ -32,3 +32,14 @@ test("local launcher links are disposable with isolated offline demos",()=>{
     }else assert.equal(u.searchParams.get("relay"),"/wisp/");
   }
 });
+
+test("the two-hour trace is complete and rejects partial or invalid input",async()=>{
+  const {summarizeSoak}=await import("../tools/soak-summary.mjs");
+  const rows=read("soak");
+  const result=summarizeSoak(rows);
+  assert.equal(result.foot.keys+result.chromium.keys,2410);
+  assert(result.longestGapMs<31000);
+  assert.throws(()=>summarizeSoak(rows.slice(1)));
+  rows[80].chromium.pop();
+  assert.throws(()=>summarizeSoak(rows));
+});
