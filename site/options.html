@@ -38,6 +38,7 @@
 <label>SUPER key<select id="super"><option value="" selected>Alt / Option</option><option value="meta">Windows / Command</option></select></label>
 <label>Text size<select id="text"><option value="12">12 (Omarchy's own)</option><option value="14" selected>14</option><option value="16">16</option><option value="18">18</option></select></label>
 <label class="ck"><input type="checkbox" id="app"> Open a terminal at start</label>
+<label class="ck"><input type="checkbox" id="instant" disabled> Skip Linux Chromium scroll animations (requires This visit only)</label>
 <label class="ck"><input type="checkbox" id="quiet"> Quiet: no wallpaper, no screensaver, no browser warm-up</label>
 </div>
 <div class="out" aria-live="polite">
@@ -62,6 +63,8 @@
 <h2>What is kept</h2>
 <div class="scroll"><table>
 <tr><th>Option</th><th>Default</th><th>What it does</th></tr>
+<tr><td>boost=1</td><td>off</td><td>With <code>keep=0</code>, add <code>uno-gzip</code> for streaming gzip on pipes up to 32 MiB. Use <code>uno-gzip -d</code> to decode a single member. GNU gzip remains available.</td></tr>
+<tr><td>scroll=instant</td><td>Chromium default</td><td>With <code>keep=0</code>, skip smooth scrolling in Linux Chromium. Wheel steps feel more abrupt.</td></tr>
 <tr><td>keep=0 | 1</td><td>1</td><td><code>keep=0</code>: a machine in memory for this visit only. Nothing is stored and the stored machine is left untouched.</td></tr>
 <tr><td>wipe=1</td><td>off</td><td>Deletes the stored machine before starting, for a clean one. The option leaves the address once done. The same as System › Reset This Machine.</td></tr>
 <tr><td>sw=0</td><td>on</td><td>Skips the helper that keeps the system's start-up files in this browser. Every start then downloads them again.</td></tr>
@@ -115,6 +118,7 @@ function query() {
   if (v("net") === "0") p.push("net=0");
   if (v("super")) p.push("super=meta");
   if (v("text") !== "14") p.push("text=" + v("text"));
+  if ($("instant").checked && v("keep") === "0") p.push("scroll=instant");
   if ($("app").checked) p.push("app=foot");
   if ($("quiet").checked) p.push("wallpaper=0", "idle=0", "warm=0");
   return p.length ? "?" + p.join("&") : "";
@@ -135,16 +139,19 @@ function naming() {
   return { name: [quiet, size, who === "Resident" && craft ? "" : who, craft].filter(Boolean).join(" "), why };
 }
 function render() {
+  $("instant").disabled = $("keep").value !== "0";
+  if ($("instant").disabled) $("instant").checked = false;
   const url = location.origin + "/desktop" + query(), n = naming();
   $("name").textContent = n.name; $("why").textContent = n.why; $("link").textContent = url; $("go").href = url; $("go").textContent = "Start " + n.name; $("copy").textContent = "Copy link";
 }
 function apply(set) {
   for (const id of ids) $(id).value = set[id] ?? ({ mem: "2048", text: "14" }[id] || "");
+  $("instant").checked = false;
   $("app").checked = !!set.app; $("quiet").checked = !!set.quiet; render();
 }
 for (const set of presets) { apply(set); const b = document.createElement("button"); b.type = "button"; b.textContent = naming().name; b.onclick = () => apply(set); $("presets").append(b); }
 apply({});
-for (const id of [...ids, "app", "quiet"]) $(id).addEventListener("change", render);
+for (const id of [...ids, "app", "quiet", "instant"]) $(id).addEventListener("change", render);
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText($("link").textContent); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Select the link above to copy"; } };
 render();
 </script>
