@@ -1,5 +1,7 @@
 # ARM64 promotion and decoded operation reuse in live guests
 
+[Follow-up timing individual decodes and resets](arm-decode-time.md)
+
 **Keep the stock kernel.** The [short-block hypothesis](arm-promotion.md) did not translate into better interaction latency. Earlier compilation made the browser slower. Rebalancing operation storage reduced repeated decoding, but neither workload showed a consistent latency win from that change.
 
 ## Timing results

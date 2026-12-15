@@ -1,4 +1,5 @@
 // Dev-only instrumentation for the e33fa0c user_mode_loop. Never touches disk images.
+import {clockChanges,clockFields,stride} from "./decode-clock.mjs";
 import {thresholdKernel} from "./arm-threshold.mjs";
 const leb=n=>n<128?[n]:[128|(n&127),...leb(n>>>7)];
 const size=b=>Buffer.concat([Buffer.from(leb(b.length)),b]);
@@ -21,6 +22,7 @@ function buckets(key,progress){
   return [1024,32768,65536].flatMap(n=>when([...progress,...literal(n),0x4f],add(key+n/1024+"k")));
 }
 function changes(mode){
+  if(stride(mode))return clockChanges();
   // In ready(), local 53 = st, 60 = guest instruction count. Change only the
   // two operands used by promotion. Leave retired instruction accounting intact.
   if(mode==="charge4"){
@@ -59,7 +61,7 @@ function changes(mode){
     [0x21e5c,"2012a7417f360200",0,add("discarded")],[0x22001,"2004a7280230410048",0,dec],[0x24f23,"4100480d0b",0,enter]];
 }
 export async function heatKernel(mode){
-  if(!["stock","count","charge4","ring64","ring64count"].includes(mode))throw Error("Unsupported heat mode");
+  if(!["clock","sparseclock","stock","count","charge4","ring64","ring64count"].includes(mode))throw Error("Unsupported heat mode");
   const b=Buffer.from(await thresholdKernel(131072)); // checks SHA-256
   if(mode==="stock")return b;
   if(mode.startsWith("ring64")){
@@ -89,8 +91,8 @@ export async function heatKernel(mode){
   while(p<b.length){
     const id=b[p++],len=read(),start=p,end=p+len;
     let data=b.subarray(start,end);
-    if(mode==="count"&&id===6)parts.push(Buffer.from([5,4,1,3,1,1]));
-    if(mode==="count"&&id===7){
+    if((mode==="count"||stride(mode))&&id===6)parts.push(Buffer.from([5,4,1,3,1,1]));
+    if((mode==="count"||stride(mode))&&id===7){
       const count=read();
       data=Buffer.concat([Buffer.from(leb(count+1)),b.subarray(p,end),size(Buffer.from("opCounts")),Buffer.from([2,1])]);
     }
@@ -113,15 +115,18 @@ export async function heatKernel(mode){
   return Uint8Array.from(kernel);
 }
 export async function liveHeat(mode){
+  if(stride(mode)&&(!globalThis.unoDecodeClock||process.env.UNO_LAB_HEAT!==mode))
+    throw Error("Clock requires matching UNO_LAB_HEAT and --import ./tools/pair-worker.mjs");
   const kernel=await heatKernel(mode);
-  if(mode!=="count"&&mode!=="ring64count")return {kernel};
+  const names=stride(mode)?clockFields:fields;
+  if(!stride(mode)&&mode!=="count"&&mode!=="ring64count")return {kernel};
   const bus=new BroadcastChannel(process.env.UNO_PAIRS=crypto.randomUUID());
   const pages=new Map();
   bus.unref();
-  bus.onmessage=({data})=>pages.set(data.id,new BigUint64Array(data.buffer,0,fields.length));
+  bus.onmessage=({data})=>pages.set(data.id,new BigUint64Array(data.buffer,0,names.length));
   return {kernel,close:()=>bus.close(),snapshot(){
     if(pages.size!==4)throw Error("Need four CPU workers and --import ./tools/pair-worker.mjs");
-    return Object.fromEntries(fields.map((key,i)=>[key,[...pages.values()].reduce((s,a)=>s+Number(Atomics.load(a,i)),0)]));
+    return Object.fromEntries(names.map((key,i)=>[key,[...pages.values()].reduce((s,a)=>s+Number(Atomics.load(a,i)),0)]));
   }};
 }
 export function heatDelta(before,after){

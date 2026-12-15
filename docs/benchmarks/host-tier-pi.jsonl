@@ -1,0 +1,16 @@
+{"budget":13000000,"interval":20,"pass":0,"state":1.67,"search":75.53,"edit":130.38,"verify":186.63,"sqlite":691.03,"mask":"all","compiled":241,"compileMs":69,"cpuMs":2181}
+{"budget":13000000,"interval":20,"pass":1,"state":1.97,"search":89.15,"edit":113.99,"verify":167.35,"sqlite":702.75,"mask":"all","compiled":228,"compileMs":64,"cpuMs":2201}
+{"budget":13000000,"interval":20,"pass":2,"state":3.3,"search":88.23,"edit":131.31,"verify":150.5,"sqlite":463.78,"mask":"all","compiled":224,"compileMs":55,"cpuMs":1512}
+{"budget":13000000,"interval":20,"pass":3,"state":2.04,"search":61.16,"edit":85.12,"verify":164.9,"sqlite":612.31,"mask":"all","compiled":178,"compileMs":43,"cpuMs":1781}
+{"budget":1000000,"interval":20,"pass":0,"state":1.45,"search":68.57,"edit":133.71,"verify":203.18,"sqlite":645.76,"mask":"all","compiled":242,"compileMs":65,"cpuMs":2270}
+{"budget":1000000,"interval":20,"pass":1,"state":2.12,"search":71.43,"edit":120.69,"verify":167.56,"sqlite":655.27,"mask":"all","compiled":237,"compileMs":64,"cpuMs":2003}
+{"budget":1000000,"interval":20,"pass":2,"state":3.03,"search":74.07,"edit":111.3,"verify":193.46,"sqlite":528.93,"mask":"all","compiled":186,"compileMs":52,"cpuMs":1585}
+{"budget":1000000,"interval":20,"pass":3,"state":4.79,"search":71.43,"edit":138.69,"verify":215.44,"sqlite":742.33,"mask":"all","compiled":207,"compileMs":60,"cpuMs":2206}
+{"budget":1000000,"interval":20,"pass":0,"state":1.74,"search":80.8,"edit":127.1,"verify":165.66,"sqlite":660.42,"mask":"all","compiled":268,"compileMs":71,"cpuMs":2198}
+{"budget":1000000,"interval":20,"pass":1,"state":1.33,"search":79.04,"edit":142.62,"verify":168.11,"sqlite":453.92,"mask":"all","compiled":241,"compileMs":60,"cpuMs":1610}
+{"budget":1000000,"interval":20,"pass":2,"state":2.74,"search":90.35,"edit":121.42,"verify":148.88,"sqlite":630.83,"mask":"all","compiled":231,"compileMs":58,"cpuMs":2081}
+{"budget":1000000,"interval":20,"pass":3,"state":2.74,"search":68.35,"edit":98.61,"verify":162.58,"sqlite":444.39,"mask":"all","compiled":142,"compileMs":28,"cpuMs":1210}
+{"budget":13000000,"interval":20,"pass":0,"state":1.44,"search":80.97,"edit":125.56,"verify":183.07,"sqlite":709.04,"mask":"all","compiled":259,"compileMs":74,"cpuMs":2300}
+{"budget":13000000,"interval":20,"pass":1,"state":4.43,"search":90.85,"edit":152,"verify":180.53,"sqlite":655.25,"mask":"all","compiled":273,"compileMs":75,"cpuMs":2275}
+{"budget":13000000,"interval":20,"pass":2,"state":20.6,"search":78.27,"edit":110,"verify":166.18,"sqlite":494.66,"mask":"all","compiled":209,"compileMs":51,"cpuMs":1593}
+{"budget":13000000,"interval":20,"pass":3,"state":2.25,"search":77.5,"edit":98.94,"verify":166.22,"sqlite":601.01,"mask":"all","compiled":162,"compileMs":36,"cpuMs":1677}

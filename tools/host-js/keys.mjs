@@ -110,10 +110,17 @@ ${prefix}chromium --ozone-platform=wayland --disable-background-networking --dis
   for(let i=0;i<24;i++){
     await delay(60);
     const host=(i%2===0)!==(Math.floor(i/2)%2===0)!==process.argv.includes("--reverse");
+    const probe=heatMode?.endsWith("clock")&&heat.snapshot();
+    const usage=probe&&process.cpuUsage();
     const start=performance.now();
     wl.press(host?"KeyH":"KeyL");
     await until(()=>painted(i+1));
-    times.push({host,ms:Math.round(performance.now()-start)});
+    const sample={host,ms:Math.round(performance.now()-start)};
+    if(probe){
+      const {user,system}=process.cpuUsage(usage);
+      Object.assign(sample,{cpuUs:user+system,clock:heatDelta(probe,heat.snapshot())});
+    }
+    times.push(sample);
   }
   globalThis.unoMarkJit?.("end",vm.stats().jit.compiled);
   const counters=begin?heatDelta(begin,heat.snapshot()):undefined;
@@ -122,6 +129,6 @@ ${prefix}chromium --ozone-platform=wayland --disable-background-networking --dis
   const jit=mask&&runtimeDelta(vm,before);
   const samples=JSON.parse(await sh("until test -e report;do sleep .05;done;cat report"));
   if(samples.length!==24||samples.some((s,i)=>s.host!==times[i].host))throw Error("wrong inputs");
-  const data=samples.map((s,i)=>({...s,ms:times[i].ms}));
+  const data=samples.map((s,i)=>({...s,...times[i]}));
   console.log(JSON.stringify(mask?{mask,heatMode,counters,...jit,cpuMs:Math.round((used.user+used.system)/1000),data}:data));
 }finally{heat?.close?.();wl?.dispose();await worker.terminate();await vm.stop()}

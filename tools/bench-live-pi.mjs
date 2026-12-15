@@ -42,9 +42,15 @@ try{
     const row={interval,pass};
     const before=mask&&vm.stats().jit,cpu=mask&&process.cpuUsage();
     async function time(name,fn){
+      const probe=heatMode?.endsWith("clock")&&heat.snapshot();
+      const usage=probe&&process.cpuUsage();
       const start=performance.now();
       await fn();
       row[name]=+(performance.now()-start).toFixed(2);
+      if(probe){
+        const {user,system}=process.cpuUsage(usage);
+        (row.tasks??={})[name]={cpuUs:user+system,clock:heatDelta(probe,heat.snapshot())};
+      }
     }
     await time("state",async()=>{if(!session || (await rpc("get_state")).sessionId!==session) throw Error("Session changed")});
     await time("search",()=>check("git grep -c '^7...$' -- source.txt","source.txt:1000"));
