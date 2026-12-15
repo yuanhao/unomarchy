@@ -1,0 +1,16 @@
+{"interval":20,"pass":0,"state":2.68,"search":83.34,"edit":137.72,"verify":191.31,"sqlite":656.61,"mask":"all","compiled":243,"compileMs":64,"cpuMs":2218}
+{"interval":20,"pass":1,"state":2.07,"search":83.17,"edit":226.39,"verify":177.1,"sqlite":701.56,"mask":"all","compiled":257,"compileMs":71,"cpuMs":2256}
+{"interval":20,"pass":2,"state":3.17,"search":80.18,"edit":136.5,"verify":161.52,"sqlite":465.87,"mask":"all","compiled":208,"compileMs":56,"cpuMs":1543}
+{"interval":20,"pass":3,"state":1.75,"search":67.22,"edit":122.21,"verify":166.51,"sqlite":790.74,"mask":"all","compiled":198,"compileMs":55,"cpuMs":2097}
+{"interval":20,"pass":0,"state":2.22,"search":88.54,"edit":151.12,"verify":194.67,"sqlite":705.78,"mask":"0-1","compiled":216,"compileMs":70,"cpuMs":2359}
+{"interval":20,"pass":1,"state":4.11,"search":73.89,"edit":106.36,"verify":160.81,"sqlite":619.34,"mask":"0-1","compiled":227,"compileMs":59,"cpuMs":1818}
+{"interval":20,"pass":2,"state":5.74,"search":70.53,"edit":137.09,"verify":142.19,"sqlite":510.72,"mask":"0-1","compiled":180,"compileMs":44,"cpuMs":1336}
+{"interval":20,"pass":3,"state":4.36,"search":86.18,"edit":95.76,"verify":139.12,"sqlite":543.17,"mask":"0-1","compiled":76,"compileMs":18,"cpuMs":1203}
+{"interval":20,"pass":0,"state":2.42,"search":88.27,"edit":152.87,"verify":193.82,"sqlite":680.16,"mask":"0-1","compiled":234,"compileMs":67,"cpuMs":2199}
+{"interval":20,"pass":1,"state":1.44,"search":76.43,"edit":135.42,"verify":180.38,"sqlite":688.7,"mask":"0-1","compiled":219,"compileMs":63,"cpuMs":1990}
+{"interval":20,"pass":2,"state":4.63,"search":93.91,"edit":158.7,"verify":140.8,"sqlite":480.65,"mask":"0-1","compiled":164,"compileMs":37,"cpuMs":1325}
+{"interval":20,"pass":3,"state":3,"search":69.13,"edit":96.79,"verify":137.64,"sqlite":481.48,"mask":"0-1","compiled":87,"compileMs":15,"cpuMs":1124}
+{"interval":20,"pass":0,"state":1.54,"search":77.28,"edit":158.94,"verify":249.12,"sqlite":676.61,"mask":"all","compiled":311,"compileMs":99,"cpuMs":2314}
+{"interval":20,"pass":1,"state":1.4,"search":83.29,"edit":139.42,"verify":172.06,"sqlite":627.77,"mask":"all","compiled":248,"compileMs":65,"cpuMs":2092}
+{"interval":20,"pass":2,"state":1.95,"search":70.86,"edit":99.11,"verify":163.67,"sqlite":477.78,"mask":"all","compiled":130,"compileMs":25,"cpuMs":1410}
+{"interval":20,"pass":3,"state":2,"search":72.12,"edit":128.23,"verify":128.11,"sqlite":462.72,"mask":"all","compiled":186,"compileMs":39,"cpuMs":1321}

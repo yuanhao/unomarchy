@@ -1,3 +1,4 @@
+import {launchPrefix,runtimeDelta} from "./affinity.mjs";
 import {trialEngine} from "./engine-trial.mjs";
 import {resolve} from "node:path";
 import {openAsBlob} from "node:fs";
@@ -6,6 +7,8 @@ import {agents,agentFiles} from "./agent-files.mjs";
 import {rpcSession} from "./snapshot-session.mjs";
 
 
+const mask=process.env.UNO_LAB_AFFINITY;
+const prefix=launchPrefix(mask);
 const interval=Number(process.argv[3]??20);
 const file=await openAsBlob(resolve(process.argv[2],"pi"));
 const hash=createHash("sha256");
@@ -17,7 +20,7 @@ const vm=await createKernel({kernel,worker:true,shm:true,cpus:4,memoryMiB:1024,
 try{
   const cmd="stty -echo; mkdir -p /home/user/runtime/work; cd /home/user/runtime/work; "+
     "exec env -i HOME=/home/user/runtime TERM=xterm PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 "+
-    "SHELL=/bin/bash USER=user PI_SKIP_VERSION_CHECK=1 /mnt/agents/pi --mode rpc --no-session";
+    "SHELL=/bin/bash USER=user PI_SKIP_VERSION_CHECK=1 "+prefix+"/mnt/agents/pi --mode rpc --no-session";
   const rpc=rpcSession(await vm.spawn("bash",["-ec",cmd],{cols:100,rows:30}));
   const session=(await rpc("get_state")).sessionId;
   async function check(command,expected){
@@ -25,9 +28,11 @@ try{
     if(r.exitCode!==0 || r.cancelled || r.output.trim()!==expected)
       throw Error("Failed "+command.slice(0,30)+" "+JSON.stringify(r).slice(0,180));
   }
+  if(mask)await check("awk '/^Cpus_allowed_list:/{print $2}' /proc/self/status",mask==="all"?"0-3":mask);
   await check("git init -q && seq 1 8000 > source.txt && git add source.txt && wc -l < source.txt","8000");
   for(let pass=0;pass<=3;pass++){
     const row={interval,pass};
+    const before=mask&&vm.stats().jit,cpu=mask&&process.cpuUsage();
     async function time(name,fn){
       const start=performance.now();
       await fn();
@@ -42,6 +47,10 @@ c=sqlite3.connect(":memory:")
 c.execute("create table t(n integer)")
 c.executemany("insert into t values(?)",((int(x),) for x in open("source.txt")))
 print(c.execute("select sum(n) from t").fetchone()[0])'`,"32004000"));
+    if(mask){
+      const used=process.cpuUsage(cpu);
+      Object.assign(row,{mask,...runtimeDelta(vm,before),cpuMs:Math.round((used.user+used.system)/1000)});
+    }
     console.log(JSON.stringify(row));
   }
 }finally{await vm.stop()}

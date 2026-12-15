@@ -1,3 +1,4 @@
+import {launchPrefix,runtimeDelta} from "../affinity.mjs";
 import {createKernel} from "unkernel/node";
 import {createHeadless} from "wland/headless";
 import {Worker} from "node:worker_threads";
@@ -51,6 +52,8 @@ async function page(expected){
   document.title="Ready for keys";
 }
 
+const mask=process.env.UNO_LAB_AFFINITY;
+const prefix=launchPrefix(mask);
 const vm=await createKernel({worker:true,shm:true,cpus:4,memoryMiB:2048,distro:resolve("arch-next.erofs")});
 const worker=new Worker(new URL("./worker.mjs",import.meta.url));
 let wl,change=0,error;
@@ -81,7 +84,7 @@ try{
   await sh(`/usr/lib/kw/bin/wland true >/tmp/wl.log 2>&1
 python3 gate.py </dev/null >gate.log 2>&1 &
 until test -e ready;do sleep .1;done
-chromium --ozone-platform=wayland --disable-background-networking --disable-gpu --password-store=basic --user-data-dir=/tmp/test-profile --app=http://127.0.0.1:8765/ </dev/null >app.log 2>&1 &`);
+${prefix}chromium --ozone-platform=wayland --disable-background-networking --disable-gpu --password-store=basic --user-data-dir=/tmp/test-profile --app=http://127.0.0.1:8765/ </dev/null >app.log 2>&1 &`);
   const target=()=>wl.windows().find(w=>w.title.includes("Ready for keys"));
   await until(target,90000);
   const win=target();
@@ -95,7 +98,7 @@ chromium --ozone-platform=wayland --disable-background-networking --disable-gpu 
     return data[p]===30+index*8&&data[p+1]===149&&data[p+2]===87;
   }
   await until(()=>painted(0));
-  const times=[];
+  const times=[],before=mask&&vm.stats().jit,cpu=mask&&process.cpuUsage();
   for(let i=0;i<24;i++){
     await delay(60);
     const host=(i%2===0)!==(Math.floor(i/2)%2===0)!==process.argv.includes("--reverse");
@@ -104,7 +107,10 @@ chromium --ozone-platform=wayland --disable-background-networking --disable-gpu 
     await until(()=>painted(i+1));
     times.push({host,ms:Math.round(performance.now()-start)});
   }
+  const used=mask&&process.cpuUsage(cpu);
+  const jit=mask&&runtimeDelta(vm,before);
   const samples=JSON.parse(await sh("until test -e report;do sleep .05;done;cat report"));
   if(samples.length!==24||samples.some((s,i)=>s.host!==times[i].host))throw Error("wrong inputs");
-  console.log(JSON.stringify(samples.map((s,i)=>({...s,ms:times[i].ms}))));
+  const data=samples.map((s,i)=>({...s,ms:times[i].ms}));
+  console.log(JSON.stringify(mask?{mask,...jit,cpuMs:Math.round((used.user+used.system)/1000),data}:data));
 }finally{wl?.dispose();await worker.terminate();await vm.stop()}

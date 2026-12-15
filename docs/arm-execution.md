@@ -1,5 +1,7 @@
 # ARM64 execution experiments
 
+[Process affinity and runtime compilation measurements](arm-affinity.md)
+
 [Direct Zig emitter build and benchmarks](arm-emitter.md)
 
 [ARM64 translation reuse and generated code measurements](arm-stack.md)
