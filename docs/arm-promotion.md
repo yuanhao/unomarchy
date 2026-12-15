@@ -1,6 +1,6 @@
 # ARM64 short-block promotion
 
-[Previous live profile](arm-cross-cpu.md) · [Counters](benchmarks/tier-counts.jsonl) · [Timing A](benchmarks/tier-pair-a.jsonl) · [Timing B](benchmarks/tier-pair-b.jsonl)
+[Follow-up in Chromium and Pi](arm-live-heat.md) · [Previous live profile](arm-cross-cpu.md) · [Counters](benchmarks/tier-counts.jsonl) · [Timing A](benchmarks/tier-pair-a.jsonl) · [Timing B](benchmarks/tier-pair-b.jsonl)
 
 **Keep the stock promotion policy.** Earlier compilation helped one compact branch loop consistently. It did little for larger instruction footprints and cannot explain the decoded time in a running browser by itself.
 

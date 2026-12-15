@@ -1,3 +1,4 @@
+import {liveHeat,heatDelta} from "../live-heat.mjs";
 import {sampleExecution,samplingOptions,tierSnapshot,tierDelta} from "../runtime-tiers.mjs";
 import {launchPrefix,runtimeDelta} from "../affinity.mjs";
 import {createKernel} from "unkernel/node";
@@ -55,7 +56,10 @@ async function page(expected){
 
 const mask=process.env.UNO_LAB_AFFINITY;
 const prefix=launchPrefix(mask);
-const vm=await createKernel({...samplingOptions,worker:true,shm:true,cpus:4,memoryMiB:2048,distro:resolve("arch-next.erofs")});
+const heatMode=process.env.UNO_LAB_HEAT;
+if(heatMode&&(mask!=="all"||sampleExecution||globalThis.unoMarkJit||process.env.UNO_ENGINE))throw Error("Heat trial requires standalone all-CPU control");
+const heat=heatMode?await liveHeat(heatMode):null;
+const vm=await createKernel({...(heat?{kernel:heat.kernel}:{}),...samplingOptions,worker:true,shm:true,cpus:4,memoryMiB:2048,distro:resolve("arch-next.erofs")});
 const worker=new Worker(new URL("./worker.mjs",import.meta.url));
 let wl,change=0,error;
 async function sh(cmd,input){
@@ -99,6 +103,7 @@ ${prefix}chromium --ozone-platform=wayland --disable-background-networking --dis
     return data[p]===30+index*8&&data[p+1]===149&&data[p+2]===87;
   }
   await until(()=>painted(0));
+  const begin=heat?.snapshot?.();
   const snapshot=sampleExecution&&await tierSnapshot(vm);
   globalThis.unoMarkJit?.("keys",vm.stats().jit.compiled);
   const times=[],before=mask&&vm.stats().jit,cpu=mask&&process.cpuUsage();
@@ -111,11 +116,12 @@ ${prefix}chromium --ozone-platform=wayland --disable-background-networking --dis
     times.push({host,ms:Math.round(performance.now()-start)});
   }
   globalThis.unoMarkJit?.("end",vm.stats().jit.compiled);
+  const counters=begin?heatDelta(begin,heat.snapshot()):undefined;
   if(snapshot)console.error(JSON.stringify(tierDelta(snapshot,await tierSnapshot(vm))));
   const used=mask&&process.cpuUsage(cpu);
   const jit=mask&&runtimeDelta(vm,before);
   const samples=JSON.parse(await sh("until test -e report;do sleep .05;done;cat report"));
   if(samples.length!==24||samples.some((s,i)=>s.host!==times[i].host))throw Error("wrong inputs");
   const data=samples.map((s,i)=>({...s,ms:times[i].ms}));
-  console.log(JSON.stringify(mask?{mask,...jit,cpuMs:Math.round((used.user+used.system)/1000),data}:data));
-}finally{wl?.dispose();await worker.terminate();await vm.stop()}
+  console.log(JSON.stringify(mask?{mask,heatMode,counters,...jit,cpuMs:Math.round((used.user+used.system)/1000),data}:data));
+}finally{heat?.close?.();wl?.dispose();await worker.terminate();await vm.stop()}

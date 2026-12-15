@@ -1,3 +1,4 @@
+import {liveHeat,heatDelta} from "./live-heat.mjs";
 import {sampleExecution,samplingOptions,tierSnapshot,tierDelta} from "./runtime-tiers.mjs";
 import {launchPrefix,runtimeDelta} from "./affinity.mjs";
 import {trialEngine} from "./engine-trial.mjs";
@@ -16,7 +17,10 @@ const hash=createHash("sha256");
 for await(const chunk of file.stream()) hash.update(chunk);
 if(file.size!==agents.pi[0] || hash.digest("hex")!==agents.pi[1]) throw Error("Unexpected Pi build");
 const {createKernel,kernel}=await trialEngine(process.env.UNO_ENGINE??"pinned",process.env.UNO_TRIAL_DIR,interval);
-const vm=await createKernel({...samplingOptions,kernel,worker:true,shm:true,cpus:4,memoryMiB:1024,
+const heatMode=process.env.UNO_LAB_HEAT;
+if(heatMode&&(mask!=="all"||sampleExecution||globalThis.unoMarkJit||process.env.UNO_ENGINE||interval!==20))throw Error("Heat trial requires standalone all-CPU control");
+const heat=heatMode?await liveHeat(heatMode):null;
+const vm=await createKernel({...samplingOptions,kernel:heat?.kernel??kernel,worker:true,shm:true,cpus:4,memoryMiB:1024,
   distro:resolve("arch-next.erofs"),mounts:{"/mnt/agents":{fs:agentFiles([["pi",file]]).fs,readOnly:true}}});
 try{
   const cmd="stty -echo; mkdir -p /home/user/runtime/work; cd /home/user/runtime/work; "+
@@ -32,6 +36,7 @@ try{
   if(mask)await check("awk '/^Cpus_allowed_list:/{print $2}' /proc/self/status",mask==="all"?"0-3":mask);
   await check("git init -q && seq 1 8000 > source.txt && git add source.txt && wc -l < source.txt","8000");
   for(let pass=0;pass<=3;pass++){
+    const begin=heat?.snapshot?.();
     const snapshot=sampleExecution&&await tierSnapshot(vm);
     globalThis.unoMarkJit?.("pass"+pass,vm.stats().jit.compiled);
     const row={interval,pass};
@@ -51,11 +56,12 @@ c.execute("create table t(n integer)")
 c.executemany("insert into t values(?)",((int(x),) for x in open("source.txt")))
 print(c.execute("select sum(n) from t").fetchone()[0])'`,"32004000"));
     globalThis.unoMarkJit?.("end",vm.stats().jit.compiled);
+    const counters=begin?heatDelta(begin,heat.snapshot()):undefined;
     if(snapshot)console.error(JSON.stringify({pass,...tierDelta(snapshot,await tierSnapshot(vm))}));
     if(mask){
       const used=process.cpuUsage(cpu);
-      Object.assign(row,{mask,...runtimeDelta(vm,before),cpuMs:Math.round((used.user+used.system)/1000)});
+      Object.assign(row,{mask,heatMode,counters,...runtimeDelta(vm,before),cpuMs:Math.round((used.user+used.system)/1000)});
     }
     console.log(JSON.stringify(row));
   }
-}finally{await vm.stop()}
+}finally{heat?.close?.();await vm.stop()}
