@@ -2,7 +2,9 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>unomarchy: what is inside</title>
+<title>unomarchy: what is inside, licences and your data</title>
+<meta name="description" content="What runs inside unomarchy (Omarchy, Hyprland, Arch Linux ARM, a Linux kernel in WebAssembly), under which licences, and what data the site collects.">
+<link rel="canonical" href="https://unomarchy.com/about">
 <style>
   html { background: #1a1b26; color: #a9b1d6; font: 14px/1.6 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; }
   body { max-width: 720px; margin: 0 auto; padding: 40px 24px 80px; }
@@ -31,7 +33,7 @@
   <li>The machine starts offline. It goes online through a relay you run on your own computer (<a href="/internet.html">how, and why</a>), so its connections leave from your network and none pass through this site. The relay keeps no log.</li>
   <li>AI agents are set up inside the desktop, by you. Any key you enter stays in the machine in this tab.</li>
   <li>No account.</li>
-  <li>We count usage with PostHog: a page view, a desktop start with the options in its address, and how long the start took. Each browser gets a random id, kept in this browser. Nothing you type, no clicks, no recording, no cookie. <code>?track=0</code> turns it off for a visit.</li>
+  <li>We count usage with PostHog: a page view, a desktop start with the options in its address, and how long the start took, with the name of the site that linked here (its domain, never the page) and any <code>utm_</code> campaign tag in the address. Each browser gets a random id, kept in this browser. Nothing you type, no clicks, no recording, no cookie. <code>?track=0</code> turns it off for a visit.</li>
 </ul>
 
 <h2>Limits of the internet from inside</h2>

@@ -1,0 +1,20 @@
+# unomarchy
+
+> Omarchy (DHH's Arch Linux + Hyprland desktop) running inside a browser tab, on the visitor's own computer. Free, no account, nothing to install. Unofficial: not affiliated with Omarchy or 37signals.
+
+- Start it: https://unomarchy.com/desktop
+- Ways to try Omarchy without installing it, compared (browser tab, Try Omarchy app for Mac and Windows, tryomarchy.dev, a VM): https://unomarchy.com/try-omarchy
+- Every default Omarchy key binding (Omarchy 4.6.1): https://unomarchy.com/keybindings
+- All 24 Omarchy themes with previews: https://unomarchy.com/themes
+- How it works (Linux compiled to WebAssembly): https://unomarchy.com/how-it-works
+- What is inside, licences, and what data is collected: https://unomarchy.com/about
+- Source: https://github.com/yuanhao/unomarchy
+
+## Facts
+- Is this real Omarchy? Yes. It is Omarchy's own package (omarchy 4.6.1) on Arch Linux ARM: Hyprland, Omarchy's shell, key bindings, themes, menus and scripts. One thing is patched: the launcher's search does less work per key, because the processor here is emulated.
+- Do I need to install anything? No. It runs in a browser tab. The first start downloads about 320 MB; later starts reuse it.
+- Is it free? Yes. No account, no time limit.
+- Where does it run? On your computer, inside the tab: a Linux kernel compiled to WebAssembly. What you type is not sent to this site. Your files and settings are kept in your browser's storage.
+- How fast is it? A return visit reaches a ready desktop in about 15 seconds, a first visit in about 30. Inside, it is roughly twenty times slower than Omarchy on real hardware: fine for learning it, not for daily work.
+- Can it go online and install software? Yes, through a small relay you run on your own computer, so the connections leave from your network. Then pacman works, from Omarchy's repository and Arch Linux ARM.
+- Is it official? No. unomarchy is not affiliated with Omarchy, its author or 37signals.
