@@ -1,0 +1,140 @@
+{"name":"sieve","variant":"stock","round":0,"ms":84.039,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"sieve","variant":"charge4","round":0,"ms":83.05,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"mem","variant":"stock","round":0,"ms":44.544,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"mem","variant":"charge4","round":0,"ms":43.918,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"fib","variant":"stock","round":0,"ms":16.327,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"fib","variant":"charge4","round":0,"ms":13.508,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"fp","variant":"stock","round":0,"ms":303.693,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"fp","variant":"charge4","round":0,"ms":303.964,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"sha","variant":"stock","round":0,"ms":56.675,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"sha","variant":"charge4","round":0,"ms":55.672,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"interp","variant":"stock","round":0,"ms":85.493,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"interp","variant":"charge4","round":0,"ms":85.667,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"loop6","variant":"stock","round":0,"ms":76.07,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"loop6","variant":"charge4","round":0,"ms":70.814,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"loop8","variant":"stock","round":0,"ms":206.84,"compiles":17,"instructions":33685511,"checksum":""}
+{"name":"loop8","variant":"charge4","round":0,"ms":203.211,"compiles":18,"instructions":33685511,"checksum":""}
+{"name":"loop11","variant":"stock","round":0,"ms":226.097,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop11","variant":"charge4","round":0,"ms":231.597,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop14","variant":"stock","round":0,"ms":394.848,"compiles":0,"instructions":33556487,"checksum":""}
+{"name":"loop14","variant":"charge4","round":0,"ms":395.234,"compiles":0,"instructions":33556487,"checksum":""}
+{"name":"loop14","variant":"charge4","round":1,"ms":395.075,"compiles":0,"instructions":33556487,"checksum":""}
+{"name":"loop14","variant":"stock","round":1,"ms":396.056,"compiles":0,"instructions":33556487,"checksum":""}
+{"name":"loop11","variant":"charge4","round":1,"ms":231.139,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop11","variant":"stock","round":1,"ms":234.769,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop8","variant":"charge4","round":1,"ms":211.578,"compiles":18,"instructions":33685511,"checksum":""}
+{"name":"loop8","variant":"stock","round":1,"ms":212.731,"compiles":17,"instructions":33685511,"checksum":""}
+{"name":"loop6","variant":"charge4","round":1,"ms":73.854,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"loop6","variant":"stock","round":1,"ms":78.543,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"interp","variant":"charge4","round":1,"ms":103.668,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"interp","variant":"stock","round":1,"ms":85.775,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"sha","variant":"charge4","round":1,"ms":56.023,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"sha","variant":"stock","round":1,"ms":55.506,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"fp","variant":"charge4","round":1,"ms":291.079,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"fp","variant":"stock","round":1,"ms":298.298,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"fib","variant":"charge4","round":1,"ms":19.818,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"fib","variant":"stock","round":1,"ms":34.204,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"mem","variant":"charge4","round":1,"ms":45.485,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"mem","variant":"stock","round":1,"ms":44.289,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"sieve","variant":"charge4","round":1,"ms":70.552,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"sieve","variant":"stock","round":1,"ms":70.435,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"sieve","variant":"stock","round":2,"ms":70.402,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"sieve","variant":"charge4","round":2,"ms":70.418,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"mem","variant":"stock","round":2,"ms":43.631,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"mem","variant":"charge4","round":2,"ms":43.737,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"fib","variant":"stock","round":2,"ms":16.469,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"fib","variant":"charge4","round":2,"ms":13.413,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"fp","variant":"stock","round":2,"ms":290.902,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"fp","variant":"charge4","round":2,"ms":291.137,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"sha","variant":"stock","round":2,"ms":55.882,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"sha","variant":"charge4","round":2,"ms":55.18,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"interp","variant":"stock","round":2,"ms":86.166,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"interp","variant":"charge4","round":2,"ms":85.63,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"loop6","variant":"stock","round":2,"ms":75.987,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"loop6","variant":"charge4","round":2,"ms":72.605,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"loop8","variant":"stock","round":2,"ms":205.55,"compiles":17,"instructions":33685511,"checksum":""}
+{"name":"loop8","variant":"charge4","round":2,"ms":203.52,"compiles":18,"instructions":33685511,"checksum":""}
+{"name":"loop11","variant":"stock","round":2,"ms":226.154,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop11","variant":"charge4","round":2,"ms":231.801,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop14","variant":"stock","round":2,"ms":395.691,"compiles":0,"instructions":33556487,"checksum":""}
+{"name":"loop14","variant":"charge4","round":2,"ms":395.422,"compiles":0,"instructions":33556487,"checksum":""}
+{"name":"loop14","variant":"charge4","round":3,"ms":395.564,"compiles":0,"instructions":33556487,"checksum":""}
+{"name":"loop14","variant":"stock","round":3,"ms":395.607,"compiles":0,"instructions":33556487,"checksum":""}
+{"name":"loop11","variant":"charge4","round":3,"ms":231.167,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop11","variant":"stock","round":3,"ms":227.255,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop8","variant":"charge4","round":3,"ms":207.61,"compiles":18,"instructions":33685511,"checksum":""}
+{"name":"loop8","variant":"stock","round":3,"ms":208.28,"compiles":17,"instructions":33685511,"checksum":""}
+{"name":"loop6","variant":"charge4","round":3,"ms":70.736,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"loop6","variant":"stock","round":3,"ms":75.785,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"interp","variant":"charge4","round":3,"ms":85.634,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"interp","variant":"stock","round":3,"ms":85.785,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"sha","variant":"charge4","round":3,"ms":56.709,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"sha","variant":"stock","round":3,"ms":55.679,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"fp","variant":"charge4","round":3,"ms":291.136,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"fp","variant":"stock","round":3,"ms":291.696,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"fib","variant":"charge4","round":3,"ms":16.587,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"fib","variant":"stock","round":3,"ms":16.234,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"mem","variant":"charge4","round":3,"ms":43.645,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"mem","variant":"stock","round":3,"ms":43.878,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"sieve","variant":"charge4","round":3,"ms":70.819,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"sieve","variant":"stock","round":3,"ms":70.56,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"sieve","variant":"stock","round":4,"ms":70.301,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"sieve","variant":"charge4","round":4,"ms":70.468,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"mem","variant":"stock","round":4,"ms":43.774,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"mem","variant":"charge4","round":4,"ms":43.862,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"fib","variant":"stock","round":4,"ms":16.452,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"fib","variant":"charge4","round":4,"ms":13.44,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"fp","variant":"stock","round":4,"ms":332.842,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"fp","variant":"charge4","round":4,"ms":293.618,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"sha","variant":"stock","round":4,"ms":59.645,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"sha","variant":"charge4","round":4,"ms":60.432,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"interp","variant":"stock","round":4,"ms":95.25,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"interp","variant":"charge4","round":4,"ms":95.515,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"loop6","variant":"stock","round":4,"ms":84.808,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"loop6","variant":"charge4","round":4,"ms":78.827,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"loop8","variant":"stock","round":4,"ms":228.811,"compiles":17,"instructions":33685511,"checksum":""}
+{"name":"loop8","variant":"charge4","round":4,"ms":223.598,"compiles":18,"instructions":33685511,"checksum":""}
+{"name":"loop11","variant":"stock","round":4,"ms":234.722,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop11","variant":"charge4","round":4,"ms":234.713,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop14","variant":"stock","round":4,"ms":470.654,"compiles":0,"instructions":33556487,"checksum":""}
+{"name":"loop14","variant":"charge4","round":4,"ms":485.15,"compiles":0,"instructions":33556487,"checksum":""}
+{"name":"loop14","variant":"charge4","round":5,"ms":409.933,"compiles":0,"instructions":33556487,"checksum":""}
+{"name":"loop14","variant":"stock","round":5,"ms":395.243,"compiles":0,"instructions":33556487,"checksum":""}
+{"name":"loop11","variant":"charge4","round":5,"ms":231.336,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop11","variant":"stock","round":5,"ms":225.679,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop8","variant":"charge4","round":5,"ms":203.249,"compiles":18,"instructions":33685511,"checksum":""}
+{"name":"loop8","variant":"stock","round":5,"ms":205.535,"compiles":17,"instructions":33685511,"checksum":""}
+{"name":"loop6","variant":"charge4","round":5,"ms":71.2,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"loop6","variant":"stock","round":5,"ms":75.838,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"interp","variant":"charge4","round":5,"ms":85.514,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"interp","variant":"stock","round":5,"ms":85.559,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"sha","variant":"charge4","round":5,"ms":55.398,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"sha","variant":"stock","round":5,"ms":55.421,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"fp","variant":"charge4","round":5,"ms":290.892,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"fp","variant":"stock","round":5,"ms":294.606,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"fib","variant":"charge4","round":5,"ms":16.717,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"fib","variant":"stock","round":5,"ms":16.334,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"mem","variant":"charge4","round":5,"ms":43.71,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"mem","variant":"stock","round":5,"ms":44.014,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"sieve","variant":"charge4","round":5,"ms":70.48,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"sieve","variant":"stock","round":5,"ms":70.467,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"sieve","variant":"stock","round":6,"ms":74.783,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"sieve","variant":"charge4","round":6,"ms":74.552,"compiles":7,"instructions":99730251,"checksum":"primes below 2000000: 148933 (3 rounds)\nfib: 196418"}
+{"name":"mem","variant":"stock","round":6,"ms":46.647,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"mem","variant":"charge4","round":6,"ms":44.246,"compiles":4,"instructions":65315064,"checksum":"mem: 4dfffff921d3"}
+{"name":"fib","variant":"stock","round":6,"ms":16.529,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"fib","variant":"charge4","round":6,"ms":13.44,"compiles":4,"instructions":25582111,"checksum":"fib: cb228"}
+{"name":"fp","variant":"stock","round":6,"ms":290.809,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"fp","variant":"charge4","round":6,"ms":290.879,"compiles":12,"instructions":135974545,"checksum":"fp: c04a8f"}
+{"name":"sha","variant":"stock","round":6,"ms":55.504,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"sha","variant":"charge4","round":6,"ms":55.44,"compiles":6,"instructions":171888062,"checksum":"sha: e407a0e350162d1a"}
+{"name":"interp","variant":"stock","round":6,"ms":85.627,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"interp","variant":"charge4","round":6,"ms":88.007,"compiles":1,"instructions":175203301,"checksum":"interp: 825bde13e5b06581"}
+{"name":"loop6","variant":"stock","round":6,"ms":76.121,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"loop6","variant":"charge4","round":6,"ms":70.689,"compiles":8,"instructions":34078727,"checksum":""}
+{"name":"loop8","variant":"stock","round":6,"ms":206.696,"compiles":17,"instructions":33685511,"checksum":""}
+{"name":"loop8","variant":"charge4","round":6,"ms":213.745,"compiles":18,"instructions":33685511,"checksum":""}
+{"name":"loop11","variant":"stock","round":6,"ms":234.228,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop11","variant":"charge4","round":6,"ms":237.352,"compiles":0,"instructions":33570823,"checksum":""}
+{"name":"loop14","variant":"stock","round":6,"ms":417.975,"compiles":0,"instructions":33556487,"checksum":""}
+{"name":"loop14","variant":"charge4","round":6,"ms":488.69,"compiles":0,"instructions":33556487,"checksum":""}

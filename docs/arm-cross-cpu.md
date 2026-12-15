@@ -1,5 +1,7 @@
 # How much recompiled ARM64 code can CPUs share?
 
+[Follow-up on decoded blocks, eviction and promotion](arm-promotion.md)
+
 [Affinity experiment](arm-affinity.md) · [Per-phase totals](benchmarks/jit-census.jsonl) · [Execution samples](benchmarks/runtime-tiers.jsonl)
 
 **Keep the stock caches.** On this build, matching generated WebAssembly modules by content is unlikely to improve interactive performance. The repeats are smaller than the average module. Even the measured cost of inspecting and hashing all modules exceeded the time spent constructing cross-CPU repeats.
