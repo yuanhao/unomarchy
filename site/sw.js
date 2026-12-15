@@ -57,16 +57,32 @@ async function load(p) {
   const dv = new DataView(buf.buffer, buf.byteOffset); if (dv.getUint32(8, true) !== CHUNK) throw new Error("pack of another chunk size"); const count = dv.getUint32(12, true);
   await need(16 + 4 * count); const idx = new Uint32Array(buf.slice(16, 16 + 4 * count).buffer); buf = buf.subarray(16 + 4 * count);
   p.index = new Map(); idx.forEach((c, i) => p.index.set(c, i)); p.total = count; p.state = "arriving"; wake(p);
-  // The data: `count` chunks. They are held in segments of SEG chunks; a finished segment goes to the cache.
-  const segBytes = SEG * CHUNK; let seg = 0, parts = [], have = 0, stored = true;
-  const flush = async (last) => { const blob = new Blob(parts); parts = []; have = 0; p.segs.set(seg, blob);
-    if (stored) try { await p.cache.put(`${p.base}/seg/${seg}`, new Response(blob)); } catch { stored = false; }   // no room: the pack still serves this visit from memory
-    seg++; if (!last) return; };
-  const take = async (bytes) => { while (bytes.length) { const n = Math.min(bytes.length, segBytes - have); parts.push(bytes.subarray(0, n)); have += n; bytes = bytes.subarray(n);
-      p.arrived = Math.min(count, Math.floor((seg * segBytes + have) / CHUNK)); if (have === segBytes) await flush(false); wake(p); } };
-  if (buf.length) await take(buf.slice());
+  // Make each complete chunk readable before waking range requests. The cache
+  // stores larger segments, so the current segment may still be filling up.
+  let stored = true;
+  const take = async (bytes) => {
+    while (bytes.length) {
+      if (p.arrived >= count) throw new Error("extra pack data");
+      const seg = Math.floor(p.arrived / SEG);
+      const pending = p.pending ??= { seg, data: new Uint8Array(Math.min(SEG, count - p.arrived) * CHUNK), have: 0 };
+      const n = Math.min(bytes.length, pending.data.length - pending.have);
+      pending.data.set(bytes.subarray(0, n), pending.have);
+      pending.have += n;
+      bytes = bytes.subarray(n);
+      const arrived = seg * SEG + Math.floor(pending.have / CHUNK);
+      if (arrived === p.arrived) continue;
+      p.arrived = arrived;
+      wake(p);
+      if (pending.have < pending.data.length) continue;
+      const blob = new Blob([pending.data]);
+      p.segs.set(seg, blob);
+      p.pending = null;
+      if (stored) try { await p.cache.put(`${p.base}/seg/${seg}`, new Response(blob)); } catch { stored = false; }
+    }
+  };
+  if (buf.length) await take(buf);
   for (;;) { const { done, value } = await reader.read(); if (done) break; await take(value); }
-  if (have) await flush(true); p.arrived = count;
+  if (p.arrived !== count) throw new Error("pack ended early");
   if (stored) { try { await p.cache.put(`${p.base}/index`, new Response(idx)); p.state = "stored"; } catch { p.state = "memory"; } } else p.state = "memory";
   if (p.state === "stored") p.segs.clear();   // read from the cache from now on; free the memory
   wake(p);
@@ -76,6 +92,10 @@ async function fromPack(p, i) {
   while (p.arrived <= i && (p.state === "arriving")) await new Promise((r) => p.waiters.push(r));
   if (p.arrived <= i) return null;
   const s = Math.floor(i / SEG); let blob = p.segs.get(s);
+  if (p.pending?.seg === s) {
+    const start = (i % SEG) * CHUNK;
+    return new Blob([p.pending.data.subarray(start, start + CHUNK)]);
+  }
   if (!blob) { const r = await p.cache.match(`${p.base}/seg/${s}`); if (!r) return null; blob = await r.blob(); if (p.segs.size < 12) p.segs.set(s, blob); else { p.segs.delete(p.segs.keys().next().value); p.segs.set(s, blob); } }
   return blob.slice((i % SEG) * CHUNK, (i % SEG + 1) * CHUNK);
 }
