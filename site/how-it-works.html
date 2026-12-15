@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How Omarchy runs in a browser tab: Linux in WebAssembly · unomarchy</title>
+<meta name="description" content="unomarchy boots Arch Linux ARM and Omarchy inside a browser tab: a Linux kernel compiled to WebAssembly, an emulated processor, a disk streamed and kept in browser storage, and a desktop drawn by the page.">
+<link rel="canonical" href="https://unomarchy.com/how-it-works">
+<meta property="og:title" content="How Omarchy runs in a browser tab: Linux in WebAssembly · unomarchy">
+<meta property="og:description" content="unomarchy boots Arch Linux ARM and Omarchy inside a browser tab: a Linux kernel compiled to WebAssembly, an emulated processor, a disk streamed and kept in browser storage, and a desktop drawn by the page.">
+<meta property="og:url" content="https://unomarchy.com/how-it-works">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://unomarchy.com/assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  html { background: #1a1b26; color: #a9b1d6; font: 15px/1.65 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; }
+  body { max-width: 860px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 24px; line-height: 1.3; color: #c0caf5; margin: 18px 0 8px; } h2 { font-size: 17px; color: #c0caf5; margin: 38px 0 10px; } h3 { font-size: 15px; color: #c0caf5; margin: 24px 0 6px; }
+  a { color: #7aa2f7; } p, li { margin: 8px 0; } ul { padding-left: 20px; } .dim { color: #737aa2; } code { color: #c0caf5; }
+  nav { font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 16px; } nav a { color: #737aa2; text-decoration: none; } nav a:hover, nav a[aria-current] { color: #c0caf5; }
+  table { border-collapse: collapse; width: 100%; } th, td { padding: 6px 14px 6px 0; vertical-align: top; text-align: left; border-bottom: 1px solid #24283b; } th { color: #c0caf5; font-weight: 600; }
+  kbd { display: inline-block; font: inherit; font-size: 12px; color: #c0caf5; background: #24283b; border: 1px solid #414868; border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; margin: 1px 2px 1px 0; white-space: nowrap; }
+  .cta { display: inline-block; margin: 14px 0; padding: 10px 18px; background: #7aa2f7; color: #1a1b26; font-weight: 700; text-decoration: none; border-radius: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; margin: 18px 0; } .grid a { text-decoration: none; color: #c0caf5; } .grid img, .shot { width: 100%; height: auto; border-radius: 6px; border: 1px solid #24283b; display: block; }
+  .sw { display: inline-block; width: 22px; height: 22px; border-radius: 4px; border: 1px solid #414868; vertical-align: middle; margin-right: 6px; }
+  footer { margin-top: 56px; font-size: 13px; } .note { border-left: 3px solid #414868; padding: 2px 0 2px 14px; }
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"unomarchy","item":"https://unomarchy.com/"},{"@type":"ListItem","position":2,"name":"How Omarchy runs in a browser tab","item":"https://unomarchy.com/how-it-works"}]}</script>
+<nav><a href="/">Home</a><a href="/desktop">Start Omarchy</a><a href="/try-omarchy">Ways to try Omarchy</a><a href="/keybindings">Keybindings</a><a href="/themes">Themes</a><a href="/how-it-works" aria-current="page">How it works</a><a href="/about">About</a></nav>
+<h1>How Omarchy runs in a browser tab</h1>
+<p>Nothing runs on a server. The page starts a whole Linux machine inside your browser tab and boots Omarchy in it.</p>
+<h2>The machine</h2>
+<ul>
+<li><b>A Linux kernel compiled to WebAssembly</b> (<a href="https://github.com/pithings/unkernel" rel="noopener">unkernel</a>), with its processor and devices emulated in the page. The browser needs threads and shared memory for it, which it gives only to a cross-origin isolated page, and a WebAssembly feature called JSPI.</li>
+<li><b>Arch Linux ARM</b> with Omarchy's own package repository, so <code>pacman</code> and Omarchy's commands work as on a real install. Omarchy itself is its <code>omarchy</code> package (4.6.1 today).</li>
+<li><b>2 GB of memory</b> by default, 1 to 4 GB with <a href="/options.html">start options</a>.</li>
+</ul>
+<h2>The disk</h2>
+<ul>
+<li>A first visit downloads the part of the system image a start reads, about 185 MB, in one stream, cached at the edge; a return visit reuses it. The rest of the image is read in pieces when it is first used (opening Chromium the first time reads about 190 MB more).</li>
+<li>Your own changes (files, settings, installed software, up to 4 GB) are kept in the browser's storage, on your computer. <code>?keep=0</code> starts a machine that stores nothing.</li>
+</ul>
+<h2>The screen and the keys</h2>
+<ul>
+<li>Hyprland and Omarchy's shell are slow on an emulated processor, so the page takes their place: it places the windows and draws the bar, Omarchy's menu, the app grid and the theme picker. What runs in them is Omarchy's own: the menu's model and search, the menu definitions, the key bindings, the themes and every <code>omarchy-*</code> script. A page that runs Hyprland itself, slower, is at <a href="/index.html">/index.html</a>.</li>
+<li>Your keys, mouse and clipboard pass into the machine.</li>
+<li>The browser keeps the Windows and ⌘ keys, so Alt acts as SUPER by default (<a href="/keybindings">all the key bindings</a>).</li>
+</ul>
+<h2>The network</h2>
+<p>The machine starts offline. It goes online through a small relay you run on your own computer (<a href="/internet.html">how, and why</a>), so its connections leave from your network and none pass through this site.</p>
+<h2>Speed</h2>
+<p>A first visit reaches a ready desktop in about 13 seconds, a return visit in 6 to 7 (measured on the live site); Omarchy's menu opens in about 10 ms. Programs run about 5 times slower than on real hardware for compiled code and about 30 times for scripting languages, because the processor is emulated. The measurements are in <a href="https://github.com/yuanhao/unomarchy/blob/main/docs/measurements.md">the repository</a>.</p>
+<a class="cta" href="/desktop">Start Omarchy in this tab ❯</a>
+<footer class="dim"><p>unomarchy is an unofficial project, not affiliated with Omarchy, its author or 37signals. Omarchy is a project of David Heinemeier Hansson and 37signals. <a href="https://github.com/yuanhao/unomarchy">Source</a> · <a href="/about">What is inside, and your data</a></p></footer>
+<script type="module">import { track } from "/track.mjs"; track("$pageview");</script>
+</html>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://unomarchy.com/sitemap.xml

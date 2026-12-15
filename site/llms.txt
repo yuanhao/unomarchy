@@ -1,0 +1,20 @@
+# unomarchy
+
+> Omarchy (DHH's Arch Linux + Hyprland desktop) running inside a browser tab, on the visitor's own computer. Free, no account, nothing to install. Unofficial: not affiliated with Omarchy or 37signals.
+
+- Start it: https://unomarchy.com/desktop
+- Ways to try Omarchy without installing it, compared (browser tab, Try Omarchy app for Mac and Windows, tryomarchy.dev, a VM): https://unomarchy.com/try-omarchy
+- Every default Omarchy key binding (Omarchy 4.6.1): https://unomarchy.com/keybindings
+- All 24 Omarchy themes with previews: https://unomarchy.com/themes
+- How it works (Linux compiled to WebAssembly): https://unomarchy.com/how-it-works
+- What is inside, licences, and what data is collected: https://unomarchy.com/about
+- Source: https://github.com/yuanhao/unomarchy
+
+## Facts
+- Is this real Omarchy? Its programs are. It is Omarchy's own package (omarchy 4.6.1) on Arch Linux ARM, and its menu, key bindings, themes and scripts run unchanged. What differs: the page itself places the windows and draws the bar and menu, in place of Hyprland and Omarchy's shell, which are slow on an emulated processor (a page that runs Hyprland itself is at /index.html), and the launcher's search carries one small patch.
+- Do I need to install anything? No. It runs in a browser tab. The first start downloads about 185 MB; later starts reuse it.
+- Is it free? Yes. No account, no time limit.
+- Where does it run? On your computer, inside the tab: a Linux kernel compiled to WebAssembly. What you type is not sent to this site. Your files and settings are kept in your browser's storage.
+- How fast is it? A first visit reaches a ready desktop in about 13 seconds, a return visit in 6 to 7 (measured on the live site). Programs run slower than on real hardware, because the processor is emulated: from about 5 times for compiled code to about 30 times for scripting languages. Fine for learning Omarchy, not for daily work.
+- Can it go online and install software? Yes, through a small relay you run on your own computer, so the connections leave from your network. Then pacman works, from Omarchy's repository and Arch Linux ARM.
+- Is it official? No. unomarchy is not affiliated with Omarchy, its author or 37signals.

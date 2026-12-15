@@ -41,6 +41,12 @@ async function image(request, env, ctx, name) {
   return new Response(part.body, { status: 206, headers: { ...base, "content-range": `bytes ${a}-${b}/${m.size}`, "content-length": String(b - a + 1) } });
 }
 
+// Pages served at an address without ".html". /about is hand-written; the rest are the pages
+// tools/build-pages.mjs writes, and a page it adds needs its address here too.
+const CLEAN = /^\/(about|how-it-works|keybindings|themes|themes\/[a-z0-9-]+|try-omarchy|try-omarchy-on-[a-z]+)$/;
+const NOINDEX = new Set(["/desktop", "/fast.html", "/index.html"]);
+const TAGS = /^(utm_\w+|fbclid|gclid|msclkid|ref|track)$/;
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), path = url.pathname;
@@ -54,9 +60,17 @@ export default {
     if (path === "/geo") { const cf = request.cf || {}; return json({ name: cf.city || "", latitude: parseFloat(cf.latitude), longitude: parseFloat(cf.longitude), country: cf.country || "", timezone: cf.timezone || "" }); }
 
 
-    // "/" is the homepage and "/desktop" the machine. "/?mem=…" is how machines were linked before the homepage existed.
-    if (path === "/" && url.search) return Response.redirect(new URL("/desktop" + url.search, url).href, 302);
-    const page = path === "/" ? "/home.html" : path === "/desktop" ? "/fast.html" : null;
+    // "/" is the homepage and "/desktop" the machine. "/?mem=…" is how machines were linked before the
+    // homepage existed, so "/" with a machine option still starts one. A query of only campaign and
+    // click tags (utm_*, fbclid, gclid, …) is not a machine: those links land on the homepage.
+    if (path === "/" && [...url.searchParams.keys()].some((k) => !TAGS.test(k))) return Response.redirect(new URL("/desktop" + url.search, url).href, 302);
+    // Content pages have clean addresses (/keybindings serves keybindings.html, written by
+    // tools/build-pages.mjs); their .html address and /home.html redirect to the one address, so a
+    // search engine sees each page once.
+    if (path === "/home.html") return Response.redirect(new URL("/" + url.search, url).href, 301);
+    const dotHtml = /^(\/.+)\.html$/.exec(path);
+    if (dotHtml && CLEAN.test(dotHtml[1])) return Response.redirect(new URL(dotHtml[1] + url.search, url).href, 301);
+    const page = path === "/" ? "/home.html" : path === "/desktop" ? "/fast.html" : CLEAN.test(path) ? path + ".html" : null;
     const res = await env.ASSETS.fetch(page ? new Request(new URL(page, url), request) : request);
     // A film is asked for in parts (Safari plays nothing otherwise), and the assets answer a part request with the whole file.
     const part = path.endsWith(".mp4") && res.status === 200 && /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") || "");
@@ -66,6 +80,8 @@ export default {
     const out = new Response(res.body, res); if (path.endsWith(".mp4")) out.headers.set("accept-ranges", "bytes");
     for (const [k, v] of Object.entries(ISOLATE)) out.headers.set(k, v);
     out.headers.set("x-content-type-options", "nosniff"); out.headers.set("referrer-policy", "no-referrer");
+    // The machine's pages are an app, not a page to find: search results should land on the homepage.
+    if (NOINDEX.has(path)) out.headers.set("x-robots-tag", "noindex");
     return out;
   },
 };

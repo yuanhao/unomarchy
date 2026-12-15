@@ -29,7 +29,7 @@ who was curious but had no machine to give it. Free, no account, nothing to inst
 > **Unofficial.** Not affiliated with, endorsed by or supported by Omarchy, its author or 37signals.
 > Underneath is Arch Linux ARM with Omarchy's own package repository and its `omarchy` package (with one
 > local patch, in `image/patches/`). Omarchy's installer did not run and there is no systemd session.
-> [`about.html`](https://unomarchy.com/about.html) says exactly what is inside.
+> [`about.html`](https://unomarchy.com/about) says exactly what is inside.
 
 ## About 15 seconds
 
@@ -175,7 +175,9 @@ serve.mjs  the local server
 | `internet.html` | How to connect the machine to the internet, and why |
 | `about.html` | Licences and what is inside |
 | `track.mjs`, `version.mjs` | Usage counts (see below) and the version |
-| `assets/` | The homepage's font and pictures |
+| `keybindings.html`, `themes.html`, `themes/`, `try-omarchy*.html`, `how-it-works.html` | Pages for search, written by `node tools/build-pages.mjs`: the key bindings and themes are read from the Omarchy packages `arch.packages.txt` names (an image build writes that file), the rest is written in the tool from this README and `docs/`. It also fills the homepage's FAQ and structured data between its `seo:` markers, and writes `sitemap.xml` and `llms.txt`. Rerun it after changing Omarchy's version or the facts it quotes; a new page needs its address in `deploy/worker.mjs` (`CLEAN`) |
+| `robots.txt` | Lets search engines in and names the sitemap |
+| `assets/` | The homepage's font and pictures; `assets/themes/` holds the theme previews |
 
 | In `image/` | What it is |
 | --- | --- |
@@ -207,9 +209,11 @@ the pages. Nothing else runs on a server: no container, no database, no secret.
 The machine lives in the tab. Files and settings are stored in the browser and are never uploaded. There
 is no account.
 
-One thing reaches a server: **usage counts.** `track.mjs` sends PostHog a page view, a desktop start with
-the options in its address, and how long the start took. A random id per browser, no cookie, nothing
-typed. Off on localhost and with `?track=0`.
+One thing reaches a server: **usage counts.** `track.mjs` sends PostHog page views, a desktop start with
+the options in its address and how long it took, and a few named events (a click on a Start link, the
+film's sound, the relay connected). Each carries where the visit came from: the referring site's domain
+(never its address) and any `utm_source` / `utm_medium` / `utm_campaign`. A random id per browser, no
+cookie, nothing typed. Off on localhost and on a page opened with `?track=0`.
 
 ## The internet goes through your computer
 
@@ -250,7 +254,7 @@ reach a program on the same computer; Safari does not allow it.
 ## Licence
 
 unomarchy's own files are MIT ([`LICENSE`](LICENSE)), copyright Yuanhao Li, the same licence as Omarchy.
-The image contains other people's work under their own licences; [`about.html`](https://unomarchy.com/about.html) lists
+The image contains other people's work under their own licences; [`about.html`](https://unomarchy.com/about) lists
 them and says how to get the source of every package in it. The page also serves wland's client files
 (MPL-2.0 AND MIT, unmodified, from the npm package), and the image holds its relay `wlandr`, taken
 unmodified from unkernel's Debian image.

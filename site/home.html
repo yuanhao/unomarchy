@@ -13,6 +13,11 @@
 <meta property="og:url" content="https://unomarchy.com/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://unomarchy.com/">
+<!-- seo:ld:start (written by tools/build-pages.mjs) -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"unomarchy","alternateName":"Omarchy in your browser","description":"Omarchy (DHH's Arch Linux desktop) running inside a browser tab, on your own computer. Unofficial.","url":"https://unomarchy.com/","applicationCategory":"OperatingSystem","operatingSystem":"Any, in a current browser (Chromium-based; Firefox or Safari with JSPI)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/yuanhao/unomarchy/blob/main/LICENSE","codeRepository":"https://github.com/yuanhao/unomarchy","author":{"@type":"Person","name":"Yuanhao Li","url":"https://x.com/yuanhao"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is this real Omarchy?","acceptedAnswer":{"@type":"Answer","text":"Its programs are. It is Omarchy's own package (omarchy 4.6.1) on Arch Linux ARM, and its menu, key bindings, themes and scripts run unchanged. What differs: the page itself places the windows and draws the bar and menu, in place of Hyprland and Omarchy's shell, which are slow on an emulated processor (a page that runs Hyprland itself is at /index.html), and the launcher's search carries one small patch."}},{"@type":"Question","name":"Do I need to install anything?","acceptedAnswer":{"@type":"Answer","text":"No. It runs in a browser tab. The first start downloads about 185 MB; later starts reuse it."}},{"@type":"Question","name":"Is it free?","acceptedAnswer":{"@type":"Answer","text":"Yes. No account, no time limit."}},{"@type":"Question","name":"Where does it run?","acceptedAnswer":{"@type":"Answer","text":"On your computer, inside the tab: a Linux kernel compiled to WebAssembly. What you type is not sent to this site. Your files and settings are kept in your browser's storage."}},{"@type":"Question","name":"How fast is it?","acceptedAnswer":{"@type":"Answer","text":"A first visit reaches a ready desktop in about 13 seconds, a return visit in 6 to 7 (measured on the live site). Programs run slower than on real hardware, because the processor is emulated: from about 5 times for compiled code to about 30 times for scripting languages. Fine for learning Omarchy, not for daily work."}},{"@type":"Question","name":"Can it go online and install software?","acceptedAnswer":{"@type":"Answer","text":"Yes, through a small relay you run on your own computer, so the connections leave from your network. Then pacman works, from Omarchy's repository and Arch Linux ARM."}},{"@type":"Question","name":"Is it official?","acceptedAnswer":{"@type":"Answer","text":"No. unomarchy is not affiliated with Omarchy, its author or 37signals."}}]}</script>
+<!-- seo:ld:end -->
 </head>
 <body>
 <style>
@@ -155,7 +160,7 @@ section{scroll-margin-top:56px}
 
 <section id="themes" style="padding: clamp(64px, 10vw, 120px) 0 0">
 <h2 style="margin: 0 0 12px; font-size: clamp(30px, 5vw, 60px); line-height: 1.05; color: var(--hi); font-weight: 800; letter-spacing: -0.03em">One menu changes everything.</h2>
-<p style="margin: 0 0 24px; max-width: 680px">In Omarchy, a theme repaints the whole desktop at once. Try it on this page, then try it on the real thing.</p>
+<p style="margin: 0 0 24px; max-width: 680px">In Omarchy, a theme repaints the whole desktop at once. Try it on this page, then try it on the real thing. <a href="/themes">See all of Omarchy's themes</a>.</p>
 <div id="themes" style="display: flex; flex-wrap: wrap; gap: 10px"></div>
 </section>
 
@@ -172,6 +177,7 @@ section{scroll-margin-top:56px}
 </div>
 <p style="margin: 14px 0 0; font-size: 13px; color: var(--mute)">Here SUPER is the Alt key, because browsers keep Windows-key shortcuts for themselves.</p>
 <p style="margin: 10px 0 0; font-size: 13px"><span style="color: var(--amber); font-weight: 700">On a Mac:</span> SUPER is the Option key.</p>
+<p style="margin: 10px 0 0; font-size: 13px"><a href="/keybindings">Every Omarchy key binding</a>, read from the desktop that runs here.</p>
 </section>
 
 <section id="how" style="padding: clamp(64px, 10vw, 120px) 0 0">
@@ -207,6 +213,27 @@ Buy me a coffee</a>
 </div>
 </section>
 
+<!-- seo:faq:start (written by tools/build-pages.mjs) -->
+<section id="faq" style="padding: clamp(64px, 10vw, 120px) 0 0; max-width: 760px">
+<h2 style="margin: 0 0 28px; font-size: clamp(30px, 5vw, 60px); line-height: 1.05; color: var(--hi); font-weight: 800; letter-spacing: -0.03em">Questions.</h2>
+<h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">Is this real Omarchy?</h3>
+<p style="margin: 0">Its programs are. It is Omarchy's own package (omarchy 4.6.1) on Arch Linux ARM, and its menu, key bindings, themes and scripts run unchanged. What differs: the page itself places the windows and draws the bar and menu, in place of Hyprland and Omarchy's shell, which are slow on an emulated processor (a page that runs Hyprland itself is at /index.html), and the launcher's search carries one small patch.</p>
+<h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">Do I need to install anything?</h3>
+<p style="margin: 0">No. It runs in a browser tab. The first start downloads about 185 MB; later starts reuse it.</p>
+<h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">Is it free?</h3>
+<p style="margin: 0">Yes. No account, no time limit.</p>
+<h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">Where does it run?</h3>
+<p style="margin: 0">On your computer, inside the tab: a Linux kernel compiled to WebAssembly. What you type is not sent to this site. Your files and settings are kept in your browser's storage.</p>
+<h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">How fast is it?</h3>
+<p style="margin: 0">A first visit reaches a ready desktop in about 13 seconds, a return visit in 6 to 7 (measured on the live site). Programs run slower than on real hardware, because the processor is emulated: from about 5 times for compiled code to about 30 times for scripting languages. Fine for learning Omarchy, not for daily work.</p>
+<h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">Can it go online and install software?</h3>
+<p style="margin: 0">Yes, through a small relay you run on your own computer, so the connections leave from your network. Then pacman works, from Omarchy's repository and Arch Linux ARM.</p>
+<h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">Is it official?</h3>
+<p style="margin: 0">No. unomarchy is not affiliated with Omarchy, its author or 37signals.</p>
+<p style="margin: 26px 0 0; font-size: 13px; color: var(--mute)">Other ways to try it, and when each is the better choice: <a href="/try-omarchy">how to try Omarchy without installing it</a>.</p>
+</section>
+<!-- seo:faq:end -->
+
 <section aria-label="Start" style="padding: clamp(72px, 12vw, 150px) 0 0; display: flex; flex-direction: column; align-items: flex-start; gap: 26px">
 <div style="font-size: clamp(28px, 6.4vw, 88px); font-weight: 800; line-height: 1; color: var(--hi); letter-spacing: -0.04em"><span style="color: var(--green)">~ ❯</span> omarchy<span class="cur" style="color: var(--accent)" aria-hidden="true">▊</span></div>
 <p style="margin: 0; font-size: 17px">The spare laptop can stay in the drawer.</p>
@@ -218,7 +245,7 @@ Buy me a coffee</a>
 <footer style="margin-top: clamp(64px, 10vw, 110px); border-top: 1px solid var(--line); padding: 26px 20px 40px">
 <div style="max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 40px; font-size: 13px; color: var(--mute)">
 <div style="flex: 1 1 520px">Built on <a href="https://unkernel.dev/">unkernel</a>, which runs Linux in the browser. Thank you to its authors: unomarchy would not exist without it.<br><br>Open source, made by <a href="https://x.com/yuanhao">@yuanhao</a>. unomarchy is an independent project. It is not affiliated with or endorsed by Omarchy or its authors. Omarchy and Arch Linux belong to their owners; the desktop runs their software under its own licences.</div>
-<div style="display: flex; flex-wrap: wrap; gap: 8px 20px"><a href="https://github.com/yuanhao/unomarchy">GitHub</a><a href="https://x.com/yuanhao">X</a><a href="https://omarchy.org">omarchy.org</a><a href="/options.html">Start options</a><a id="version" href="https://github.com/yuanhao/unomarchy/blob/main/CHANGELOG.md"></a><a href="/about.html">Licences</a></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 20px"><a href="https://github.com/yuanhao/unomarchy">GitHub</a><a href="https://x.com/yuanhao">X</a><a href="https://omarchy.org">omarchy.org</a><a href="/try-omarchy">Ways to try Omarchy</a><a href="/keybindings">Keybindings</a><a href="/themes">Themes</a><a href="/how-it-works">How it works</a><a href="/about">About</a><a href="/options.html">Start options</a><a id="version" href="https://github.com/yuanhao/unomarchy/blob/main/CHANGELOG.md"></a><a href="/about">Licences</a></div>
 </div>
 </footer>
 
