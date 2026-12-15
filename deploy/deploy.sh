@@ -44,10 +44,27 @@ while True:
     $W r2 object put "$BUCKET/$key/manifest.json" --file "$tmp/manifest.json" --content-type application/json --remote >/dev/null
     rm -rf "$tmp"; }
   put "$IMAGE_FILE" "$name"
+  # Optional sidecar. Retain the identity representation for ranges, older
+  # clients, and an immediate rollback by disabling BROTLI_PACKS.
+  put_pack() (
+    local src=$1 dest=$2 digest scratch
+    put "$src" "$dest"
+    if [ "${BROTLI_PACKS:-0}" = 1 ]; then
+      digest=$(shasum -a 256 "$src" | cut -d' ' -f1)
+      scratch=$(mktemp)
+      trap 'rm -f "$scratch"' EXIT
+      node "$ROOT/tools/compress-pack.mjs" "$src" > "$scratch"
+      put "$scratch" "$dest.$digest.br"
+    fi
+  )
   # The boot pack (tools/make-pack.mjs): what a start reads, fetched in one stream by the service worker.
-  [ -f "${IMAGE_FILE%.erofs}.fast.pack" ] && put "${IMAGE_FILE%.erofs}.fast.pack" "${name%.erofs}.fast.pack"   # the fast page's own, smaller pack (make-pack.mjs --fast)
-  [ -f "${IMAGE_FILE%.erofs}.more.pack" ] && put "${IMAGE_FILE%.erofs}.more.pack" "${name%.erofs}.more.pack"
-  [ -f "${IMAGE_FILE%.erofs}.pack" ] && put "${IMAGE_FILE%.erofs}.pack" "${name%.erofs}.pack" || echo "NOTE: no boot pack beside the image; starts will be slower (node tools/make-pack.mjs)"
+  [ -f "${IMAGE_FILE%.erofs}.fast.pack" ] && put_pack "${IMAGE_FILE%.erofs}.fast.pack" "${name%.erofs}.fast.pack"   # the fast page's own, smaller pack (make-pack.mjs --fast)
+  [ -f "${IMAGE_FILE%.erofs}.more.pack" ] && put_pack "${IMAGE_FILE%.erofs}.more.pack" "${name%.erofs}.more.pack"
+  if [ -f "${IMAGE_FILE%.erofs}.pack" ]; then
+    put_pack "${IMAGE_FILE%.erofs}.pack" "${name%.erofs}.pack"
+  else
+    echo "NOTE: no boot pack beside the image; starts will be slower (node tools/make-pack.mjs)"
+  fi
 fi
 
-$W deploy --var "IMAGE:$name" --var "START_BYTES:${START_BYTES:-$(stat -f%z "${IMAGE_FILE%.erofs}.pack" 2>/dev/null || stat -c%s "${IMAGE_FILE%.erofs}.pack" 2>/dev/null || echo 330000000)}"
+$W deploy --var "BROTLI_PACKS:${BROTLI_PACKS:-0}" --var "IMAGE:$name" --var "START_BYTES:${START_BYTES:-$(stat -f%z "${IMAGE_FILE%.erofs}.pack" 2>/dev/null || stat -c%s "${IMAGE_FILE%.erofs}.pack" 2>/dev/null || echo 330000000)}"
