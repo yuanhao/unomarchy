@@ -16,8 +16,8 @@
 <p class="dim">Omarchy in a browser tab. Unofficial. <a href="/">Home</a> · <a href="/desktop">The desktop</a> · <a href="/options.html">Start options</a> · <a href="/index.html">The version that runs Hyprland itself</a></p>
 
 <h2>What this is</h2>
-<p>A Linux machine that runs inside this browser tab, started into <a href="https://omarchy.org" rel="noopener">Omarchy</a>: the Hyprland window manager with Omarchy's own shell, key bindings, themes, menus and scripts. Nothing is installed on your computer, and closing the tab ends it.</p>
-<p>It is for trying Omarchy and learning its keys before installing it. It is about twenty times slower than the same desktop on a real computer.</p>
+<p>A Linux machine that runs inside this browser tab, started into <a href="https://omarchy.org" rel="noopener">Omarchy</a>: Omarchy's own programs, menu, key bindings, themes and scripts. The page places the windows and draws the bar and menu itself, in place of Hyprland and Omarchy's shell, which are slow on an emulated processor (<a href="/index.html">a page that runs Hyprland</a> is there too). Nothing is installed on your computer, and closing the tab ends it.</p>
+<p>It is for trying Omarchy and learning its keys before installing it. Programs run slower than on a real computer, from about 5 times for compiled code to about 30 times for scripting languages, because the processor is emulated.</p>
 
 <h2>What this is not</h2>
 <ul>
@@ -33,7 +33,7 @@
   <li>The machine starts offline. It goes online through a relay you run on your own computer (<a href="/internet.html">how, and why</a>), so its connections leave from your network and none pass through this site. The relay keeps no log.</li>
   <li>AI agents are set up inside the desktop, by you. Any key you enter stays in the machine in this tab.</li>
   <li>No account.</li>
-  <li>We count usage with PostHog: a page view, a desktop start with the options in its address, and how long the start took, with the name of the site that linked here (its domain, never the page) and any <code>utm_</code> campaign tag in the address. Each browser gets a random id, kept in this browser. Nothing you type, no clicks, no recording, no cookie. <code>?track=0</code> turns it off for a visit.</li>
+  <li>We count usage with PostHog: page views, a desktop start with the options in its address and how long it took, a click on a Start link, and turning on the film's sound or connecting the relay. Each carries the name of the site that linked here (its domain, never the page) and any <code>utm_</code> campaign tag in the address. Each browser gets a random id, kept in this browser. Nothing you type, no other clicks, no recording, no cookie. <code>?track=0</code> turns it off for the page it is on.</li>
 </ul>
 
 <h2>Limits of the internet from inside</h2>
@@ -59,5 +59,5 @@
 
 <h2>Names</h2>
 <p class="dim">Omarchy is a project of David Heinemeier Hansson and 37signals. Hyprland, Debian, Arch Linux, Chromium and the other names here belong to their owners. They are used to say what this runs; no endorsement is implied.</p>
-<script type="module">import { VERSION } from "/version.mjs"; document.getElementById("version").textContent = "v" + VERSION;</script>
+<script type="module">import { VERSION } from "/version.mjs"; import { track } from "/track.mjs"; document.getElementById("version").textContent = "v" + VERSION; track("$pageview");</script>
 </html>

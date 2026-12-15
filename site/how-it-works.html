@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>How Omarchy runs in a browser tab: Linux in WebAssembly · unomarchy</title>
-<meta name="description" content="unomarchy boots Arch Linux ARM and Omarchy inside a browser tab: a Linux kernel compiled to WebAssembly, an emulated processor, a disk streamed in ranges and kept in browser storage.">
+<meta name="description" content="unomarchy boots Arch Linux ARM and Omarchy inside a browser tab: a Linux kernel compiled to WebAssembly, an emulated processor, a disk streamed and kept in browser storage, and a desktop drawn by the page.">
 <link rel="canonical" href="https://unomarchy.com/how-it-works">
 <meta property="og:title" content="How Omarchy runs in a browser tab: Linux in WebAssembly · unomarchy">
-<meta property="og:description" content="unomarchy boots Arch Linux ARM and Omarchy inside a browser tab: a Linux kernel compiled to WebAssembly, an emulated processor, a disk streamed in ranges and kept in browser storage.">
+<meta property="og:description" content="unomarchy boots Arch Linux ARM and Omarchy inside a browser tab: a Linux kernel compiled to WebAssembly, an emulated processor, a disk streamed and kept in browser storage, and a desktop drawn by the page.">
 <meta property="og:url" content="https://unomarchy.com/how-it-works">
 <meta property="og:type" content="article">
 <meta property="og:image" content="https://unomarchy.com/assets/social-preview.png">
@@ -32,22 +32,23 @@
 <ul>
 <li><b>A Linux kernel compiled to WebAssembly</b> (<a href="https://github.com/pithings/unkernel" rel="noopener">unkernel</a>), with its processor and devices emulated in the page. The browser needs threads and shared memory for it, which it gives only to a cross-origin isolated page, and a WebAssembly feature called JSPI.</li>
 <li><b>Arch Linux ARM</b> with Omarchy's own package repository, so <code>pacman</code> and Omarchy's commands work as on a real install. Omarchy itself is its <code>omarchy</code> package (4.6.1 today).</li>
-<li><b>2 GB of memory</b> by default, adjustable from 768 MB to 4 GB with <a href="/options.html">start options</a>.</li>
+<li><b>2 GB of memory</b> by default, 1 to 4 GB with <a href="/options.html">start options</a>.</li>
 </ul>
 <h2>The disk</h2>
 <ul>
-<li>The system image is read in byte ranges, only the parts that are used, cached at the edge. A first visit downloads about 320 MB before the desktop is ready; a return visit reuses it.</li>
+<li>A first visit downloads the part of the system image a start reads, about 185 MB, in one stream, cached at the edge; a return visit reuses it. The rest of the image is read in pieces when it is first used (opening Chromium the first time reads about 190 MB more).</li>
 <li>Your own changes (files, settings, installed software, up to 4 GB) are kept in the browser's storage, on your computer. <code>?keep=0</code> starts a machine that stores nothing.</li>
 </ul>
 <h2>The screen and the keys</h2>
 <ul>
-<li>Hyprland and Omarchy's shell draw the desktop; the page shows it and passes your keys, mouse and clipboard in.</li>
+<li>Hyprland and Omarchy's shell are slow on an emulated processor, so the page takes their place: it places the windows and draws the bar, Omarchy's menu, the app grid and the theme picker. What runs in them is Omarchy's own: the menu's model and search, the menu definitions, the key bindings, the themes and every <code>omarchy-*</code> script. A page that runs Hyprland itself, slower, is at <a href="/index.html">/index.html</a>.</li>
+<li>Your keys, mouse and clipboard pass into the machine.</li>
 <li>The browser keeps the Windows and ⌘ keys, so Alt acts as SUPER by default (<a href="/keybindings">all the key bindings</a>).</li>
 </ul>
 <h2>The network</h2>
 <p>The machine starts offline. It goes online through a small relay you run on your own computer (<a href="/internet.html">how, and why</a>), so its connections leave from your network and none pass through this site.</p>
 <h2>Speed</h2>
-<p>A return visit reaches a ready desktop in 13 to 16 seconds, a first visit in 24 to 34 (measured on the live site). Inside, it is about twenty times slower than Omarchy on real hardware. The measurements are in <a href="https://github.com/yuanhao/unomarchy/blob/main/docs/measurements.md">the repository</a>.</p>
+<p>A first visit reaches a ready desktop in about 13 seconds, a return visit in 6 to 7 (measured on the live site); Omarchy's menu opens in about 10 ms. Programs run about 5 times slower than on real hardware for compiled code and about 30 times for scripting languages, because the processor is emulated. The measurements are in <a href="https://github.com/yuanhao/unomarchy/blob/main/docs/measurements.md">the repository</a>.</p>
 <a class="cta" href="/desktop">Start Omarchy in this tab ❯</a>
 <footer class="dim"><p>unomarchy is an unofficial project, not affiliated with Omarchy, its author or 37signals. Omarchy is a project of David Heinemeier Hansson and 37signals. <a href="https://github.com/yuanhao/unomarchy">Source</a> · <a href="/about">What is inside, and your data</a></p></footer>
 <script type="module">import { track } from "/track.mjs"; track("$pageview");</script>

@@ -41,8 +41,11 @@ async function image(request, env, ctx, name) {
   return new Response(part.body, { status: 206, headers: { ...base, "content-range": `bytes ${a}-${b}/${m.size}`, "content-length": String(b - a + 1) } });
 }
 
+// Pages served at an address without ".html". /about is hand-written; the rest are the pages
+// tools/build-pages.mjs writes, and a page it adds needs its address here too.
 const CLEAN = /^\/(about|how-it-works|keybindings|themes|themes\/[a-z0-9-]+|try-omarchy|try-omarchy-on-[a-z]+)$/;
 const NOINDEX = new Set(["/desktop", "/fast.html", "/index.html"]);
+const TAGS = /^(utm_\w+|fbclid|gclid|msclkid|ref|track)$/;
 
 export default {
   async fetch(request, env, ctx) {
@@ -57,8 +60,10 @@ export default {
     if (path === "/geo") { const cf = request.cf || {}; return json({ name: cf.city || "", latitude: parseFloat(cf.latitude), longitude: parseFloat(cf.longitude), country: cf.country || "", timezone: cf.timezone || "" }); }
 
 
-    // "/" is the homepage and "/desktop" the machine. "/?mem=…" is how machines were linked before the homepage existed.
-    if (path === "/" && url.search) return Response.redirect(new URL("/desktop" + url.search, url).href, 302);
+    // "/" is the homepage and "/desktop" the machine. "/?mem=…" is how machines were linked before the
+    // homepage existed, so "/" with a machine option still starts one. A query of only campaign and
+    // click tags (utm_*, fbclid, gclid, …) is not a machine: those links land on the homepage.
+    if (path === "/" && [...url.searchParams.keys()].some((k) => !TAGS.test(k))) return Response.redirect(new URL("/desktop" + url.search, url).href, 302);
     // Content pages have clean addresses (/keybindings serves keybindings.html, written by
     // tools/build-pages.mjs); their .html address and /home.html redirect to the one address, so a
     // search engine sees each page once.

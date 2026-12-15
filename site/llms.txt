@@ -11,10 +11,10 @@
 - Source: https://github.com/yuanhao/unomarchy
 
 ## Facts
-- Is this real Omarchy? Yes. It is Omarchy's own package (omarchy 4.6.1) on Arch Linux ARM: Hyprland, Omarchy's shell, key bindings, themes, menus and scripts. One thing is patched: the launcher's search does less work per key, because the processor here is emulated.
-- Do I need to install anything? No. It runs in a browser tab. The first start downloads about 320 MB; later starts reuse it.
+- Is this real Omarchy? Its programs are. It is Omarchy's own package (omarchy 4.6.1) on Arch Linux ARM, and its menu, key bindings, themes and scripts run unchanged. What differs: the page itself places the windows and draws the bar and menu, in place of Hyprland and Omarchy's shell, which are slow on an emulated processor (a page that runs Hyprland itself is at /index.html), and the launcher's search carries one small patch.
+- Do I need to install anything? No. It runs in a browser tab. The first start downloads about 185 MB; later starts reuse it.
 - Is it free? Yes. No account, no time limit.
 - Where does it run? On your computer, inside the tab: a Linux kernel compiled to WebAssembly. What you type is not sent to this site. Your files and settings are kept in your browser's storage.
-- How fast is it? A return visit reaches a ready desktop in about 15 seconds, a first visit in about 30. Inside, it is roughly twenty times slower than Omarchy on real hardware: fine for learning it, not for daily work.
+- How fast is it? A first visit reaches a ready desktop in about 13 seconds, a return visit in 6 to 7 (measured on the live site). Programs run slower than on real hardware, because the processor is emulated: from about 5 times for compiled code to about 30 times for scripting languages. Fine for learning Omarchy, not for daily work.
 - Can it go online and install software? Yes, through a small relay you run on your own computer, so the connections leave from your network. Then pacman works, from Omarchy's repository and Arch Linux ARM.
 - Is it official? No. unomarchy is not affiliated with Omarchy, its author or 37signals.
