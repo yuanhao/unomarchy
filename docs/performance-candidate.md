@@ -1,6 +1,6 @@
 # Performance candidate test guide
 
-[Latest results and limitations](performance-results.md) · [Local comparison launcher](http://127.0.0.1:19186/try)
+[GPU, HTTPS and guest JS results](performance-followup.md) · [Earlier results](performance-results.md) · [Local comparison launcher](http://127.0.0.1:19186/try)
 
 With dependencies installed and the matching image and packs present, run `IMAGE=arch-next.erofs PORT=19186 node serve.mjs` from the repository root. Start with the archive demo and the offline Chromium test. Use one session at a time.
 
@@ -16,6 +16,7 @@ Use a fresh local origin and the same image, viewport, CPU count and GPU setting
 | Resize a tiled pair and a floating window | Drag slowly and quickly, release before the next frame and check that the final dimensions stick. Compare with `/desktop?keep=0&resize=immediate` to disable pacing. |
 | Use the menu, app grid, emoji picker and clipboard history | Navigate, search, paste, delete a clipboard entry and check that the preview and selected action agree. Check the clock across formats. |
 | Open `/desktop?keep=0&scroll=instant` | Compare the same long page in Linux Chromium. Wheel steps should stop sooner and feel more abrupt. In Options, changing storage back to persistent should clear this setting. |
+| Compare 03 and 05 on `/try` | Type lake, clear the field and repeat. Both run the same offline page. Only 05 requests earlier V8 compilation with `keep=0&js=early`. |
 
 Run the focused checks from the repository root with Node 24.
 
@@ -27,9 +28,9 @@ node --test test/tiler.test.mjs test/resize-flow.test.mjs test/scroll-option.tes
 
 The candidate reuses unchanged shell controls and clock data, reduces redundant layout work, preserves the last drag movement and paces resize requests independently for each Wayland window. The optional Chromium switch applies only to explicitly disposable sessions and respects an existing scrolling preference.
 
-The candidate now also reads fonts and wallpaper as bytes. Use `assets=legacy` for the Base64 transport. Explicit disposable sessions can enable the in-memory commit badge with `perf=1` or the separate streaming compression command with `boost=1`. The latter uses browser streams with the existing guest command interface. The input-aware launch delay (`pace=input`) remains experimental and is off in all four launcher links. The relay notification describes connection state only.
+The candidate now also reads fonts and wallpaper as bytes. Use `assets=legacy` for the Base64 transport. Explicit disposable sessions can enable the in-memory commit badge with `perf=1` or the separate streaming compression command with `boost=1`. The latter uses browser streams with the existing guest command interface. The input-aware launch delay (`pace=input`) remains experimental and is off in all five launcher links. The relay notification describes connection state only.
 
-Kernel and JIT trials, WASI services, agent mounts in the desktop, snapshots, host web tiles, replacement browsers, graphics scaling, CPU presets, service-worker changes and changes to relay access remain outside the candidate. The [research report](https://github.com/yuanhao/unomarchy/blob/14d5f935c10f4a7ea416c57f3bffabde691837f8/docs/interaction-performance.md) describes the measurement methods and earlier results.
+ARM64 kernel and emulator JIT trials, WASI services, agent mounts in the desktop, snapshots, host web tiles, replacement browsers, graphics scaling, CPU presets, service-worker changes and changes to relay access remain outside the candidate. The [research report](https://github.com/yuanhao/unomarchy/blob/14d5f935c10f4a7ea416c57f3bffabde691837f8/docs/interaction-performance.md) describes the measurement methods and earlier results.
 
 ## Candidate verification
 

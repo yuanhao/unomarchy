@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Unomarchy GPU regression</title>
+<style>
+body{background:#12171f;color:#dbf3ee;font:14px/1.5 monospace;margin:10px}
+iframe{width:1280px;height:800px;border:0;transform-origin:top left}
+pre{white-space:pre-wrap}
+</style>
+<h2>GPU regression · disposable desktop</h2>
+<pre id="results"></pre>
+<iframe title="Test desktop"></iframe>
+<script type="module">
+const frame = document.querySelector("iframe");
+const output = document.querySelector("#results");
+const log = text => output.textContent += text+"\n";
+const sleep = n => new Promise(resolve=>setTimeout(resolve,n));
+const check = (ok, label) => { if (!ok) throw Error(label); log("PASS "+label); };
+async function until(fn,label,ms=30000) {
+  const end = performance.now()+ms;
+  while (!fn()) {
+    if (performance.now()>end) throw Error("Timed out waiting for "+label);
+    await sleep(100);
+  }
+}
+async function run(){
+  const gl = document.createElement("canvas").getContext("webgl2",{failIfMajorPerformanceCaveat:true});
+  const debug = gl?.getExtension("WEBGL_debug_renderer_info");
+  const renderer = debug && gl.getParameter(debug.UNMASKED_RENDERER_WEBGL);
+  log("WebGL2 renderer · "+(renderer || "unverified"));
+  const hardware = renderer && /Apple|Intel|NVIDIA|Radeon|AMD|Adreno|Mali/i.test(renderer) &&
+    !/swiftshader|llvmpipe|software|basic render|warp/i.test(renderer);
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  frame.style.transform = "scale("+Math.min(1,(innerWidth-24)/1280)+")";
+  frame.src = "/desktop?keep=0&net=0&track=0&sw=0&warm=0&idle=0&gpu=1&scroll=instant&js=early";
+  const guest = frame.contentWindow;
+  await until(()=>guest.readyMs || guest.bootErr,"desktop",180000);
+  check(guest.readyMs && !guest.bootErr && !guest.kept().kept,"disposable boot "+guest.readyMs+" ms");
+  const tiler = guest.tiler;
+  const browser = ()=>tiler.windows().find(w=>/chrom/i.test(w.appId));
+  const images = ()=>guest.gpuStat.images;
+  const errors = [];
+  guest.addEventListener("error",event=>errors.push(event.message));
+  guest.addEventListener("unhandledrejection",event=>errors.push(String(event.reason)));
+  const html = '<!doctype html><title>Frame probe</title><body style="margin:0;background:#112244"><div id="box" style="position:absolute;top:80px;left:90px;background:#ff00ff;width:100px;height:100px"></div><script>let n=0;function draw(){box.style.transform="rotate("+(n++)+"deg)";requestAnimationFrame(draw)}draw()<\/script>';
+  await guest.sh("printf %s '"+html+"' > /tmp/gpu.html; setsid -f bash -x /usr/bin/chromium --app=file:///tmp/gpu.html >/tmp/launch.log 2>&1 </dev/null");
+  await until(()=>browser()?.title.includes("Frame probe"),"Chromium fixture",120000);
+  const launch = await guest.sh("grep '^+ exec ' /tmp/launch.log; grep -i 'unrecognized flag' /tmp/launch.log || true");
+  check(launch.includes("'--js-flags=--always-sparkplug --invocation-count-for-turbofan=400 --invocation-count-for-maglev=100'") &&
+    !/unrecognized flag/i.test(launch), "Chromium launched with the complete JS preset");
+  check(guest.vm.gl?.status?.state==="ready","guest renderer ready");
+  await until(()=>images()>5,"GPU frames");
+  const key = browser().key;
+  const box = tiler.frame(key);
+  const surface = ()=>[...box.querySelectorAll("canvas")].sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+  const ctx = document.createElement("canvas").getContext("2d",{willReadFrequently:true});
+  function painted(){
+    const c = surface();
+    if (!c?.width) return false;
+    ctx.drawImage(c,0,0,c.width,c.height,0,0,100,100);
+    const [r,g,b,a] = ctx.getImageData(45,45,1,1).data;
+    return Math.abs(r-17)<6 && Math.abs(g-34)<6 && Math.abs(b-68)<6 && a===255;
+  }
+  await until(painted,"correct background pixel");
+  check(true,"expected background pixel");
+  const start = images();
+  await sleep(3000);
+  const count = images()-start;
+  check(count>30,count+" GPU images in 3 seconds");
+  await guest.sh("setsid -f foot >/dev/null 2>&1 </dev/null");
+  await until(()=>tiler.windows().some(w=>/foot/i.test(w.appId)),"second tile");
+  function fits(){
+    const c = surface();
+    const clip = /inset\(0px ([\d.]+)px/.exec(c?.style.clipPath || "");
+    const width = c?.getBoundingClientRect().width;
+    return width>200 && Math.abs(width-c.width/guest.devicePixelRatio)<=2 &&
+      Math.abs(width-(clip?Number(clip[1]):0)-box.clientWidth)<=3 && painted();
+  }
+  await until(()=>fits() && box.offsetWidth<640,"split and crop");
+  check(true,"split geometry and pixel, clip "+(surface().style.clipPath||"native size"));
+  tiler.focusKey(key);
+  for (let i=0;i<6;i++) {
+    const before = images(), width = box.offsetWidth;
+    tiler.resize(i%2?-80:80,0);
+    await until(()=>Math.abs(box.offsetWidth-width)>=75 && fits() && images()>before+2,"resize");
+    tiler.fullscreen("fullscreen");
+    await until(()=>box.offsetWidth>=1270 && fits(),"fullscreen");
+    tiler.fullscreen("fullscreen");
+    tiler.go(2);
+    await until(()=>!tiler.hasWindows(),"empty workspace");
+    tiler.go(1);
+    const resume = images();
+    await until(()=>fits() && images()>resume+4 && browser()?.key===key,"resume");
+    log("PASS cycle "+(i+1)+" · "+images()+" images");
+  }
+  check(!errors.length && guest.vm.gl?.status?.state==="ready","renderer healthy "+errors.join(", "));
+  check(hardware,"hardware renderer identified");
+  log("GPU CHECK COMPLETE");
+}
+run().catch(e=>log("FAIL "+e.message));
+</script>

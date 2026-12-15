@@ -315,6 +315,12 @@ mkdir -p ~/.config; touch ~/.config/chromium-flags.conf; sed -i '/^--password-st
 if [ "${UNOMARCHY_INSTANT_SCROLL:-0}" = 1 ]; then
   grep -Eq '^--(enable|disable)-smooth-scrolling(=|$)' ~/.config/chromium-flags.conf || echo --disable-smooth-scrolling >> ~/.config/chromium-flags.conf
 fi
+# Chromium 159 experiment. The image launcher uses xargs, so keep the V8
+# options quoted as one argument. Never forward a query string to the shell.
+if [ "${UNOMARCHY_EARLY_JS:-0}" = 1 ]; then
+  grep -Eq '(^|[[:space:]])--js-flags([=[:space:]]|$)' ~/.config/chromium-flags.conf ||
+    echo '--js-flags="--always-sparkplug --invocation-count-for-turbofan=400 --invocation-count-for-maglev=100"' >> ~/.config/chromium-flags.conf
+fi
 # A phone-page extension for heavy sites was tried behind ?light=1 and taken out (docs/measurements.md). A stored
 # machine that was started with it still has it in Chromium's flags: taken out here.
 LX=~/.local/share/unomarchy/light-sites; sed -i "s#,$LX##g; \\#^--load-extension=$LX\$#d" ~/.config/chromium-flags.conf; rm -rf ~/.local/share/unomarchy/light-sites

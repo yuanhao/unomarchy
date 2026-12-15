@@ -2,14 +2,14 @@
 // Omarchy's menu (rows, search, navigation), the app grid, a prompt asked by a script, the keybindings
 // list, a theme change, window keys, and what the machine is told when it asks hyprctl.
 // Run: node test/fast.test.mjs   (IMG=other.erofs picks an image)
-import { chromium } from "playwright";
+import { launchBrowser } from "./browser.mjs";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url)), PORT = process.env.PORT || "8796", IMG = process.env.IMG || "arch.erofs";
 const srv = spawn(process.execPath, [ROOT + "serve.mjs"], { env: { ...process.env, PORT}, stdio: ["ignore", "ignore", "inherit"] });
 await new Promise((r) => setTimeout(r, 1200));
-const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await launchBrowser().catch(error => { srv.kill(); throw error; });
 let failed = 0; const check = (name, ok, detail = "") => { if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? "  (" + detail + ")" : ""}`); };
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); const errors = []; page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
 const sleep = (ms) => page.waitForTimeout(ms), sh = (c, ms = 120000) => page.evaluate(([c, ms]) => window.sh(c, ms), [c, ms]).then((x) => x.trim());

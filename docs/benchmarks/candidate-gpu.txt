@@ -1,0 +1,161 @@
+test/fast.test.mjs
+Chrome 159.0.8154.59 WebGL2 ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)
+ok   starts  (ready 7.6 s after the page opened)
+ok   no compositor and no Omarchy shell run in the machine
+ok   SUPER+RETURN opens a terminal  (2461 ms)
+ok   typing reaches the terminal
+ok   the machine sees the window through hyprctl
+ok   SUPER+SPACE opens Omarchy's menu  (8 ms; Apps, Appearance, Trigger, Setup, Install, Remove, Update, Learn, System)
+ok   a search lists what Omarchy's own code ranks first  (Setup | Set one [Trigger › Reminder] | Set From Image [Appearance › Branding › About] | Set From Image [Appearance › Branding › Screensaver]; per key 26, 17, 256 ms)
+ok   a submenu opens and Backspace goes back
+ok   Escape closes it
+ok   SUPER+ALT+SPACE opens the app grid  (24 ms; 30 apps)
+ok   the grid's search ranks by Omarchy's own code
+ok   a script's own prompt (omarchy-menu-select) is asked and answered
+ok   SUPER+K lists the keybindings from Omarchy's own script  (208 rows)
+ok   Appearance > Theme changes the theme with omarchy-theme-set  (page recoloured after 3780 ms)
+ok   the dock's icons follow the theme  (1626:MzM2SDQxMiIvPgogICAgICA8L2c+CiAgICA)
+ok   SUPER+2 goes to workspace 2
+ok   a script moves the desktop with hyprctl dispatch
+ok   two windows tile where Hyprland puts them  (12,42,701,846 | 727,42,701,846)
+ok   SUPER+= and SUPER+- move the split by 100 px, whichever window has the focus  (12,42,801,846 | 827,42,601,846 then 12,42,601,846 | 627,42,801,846)
+ok   the border between two windows drags  (ew-resize; 12,42,701,846 | 727,42,701,846)
+ok   SUPER + right button resizes from inside a window  (12,42,641,846 | 667,42,761,846)
+ok   Omarchy's animation toggle turns the page's animations off and on
+ok   SUPER+W closes a window
+ok   SUPER+CTRL+B opens the Bluetooth panel, which says what it can do here  (BlueZ, Linux's Bluetooth software, is not installed in this machine.)
+ok   SUPER+CTRL+E finds an emoji with Omarchy's own list and search  (🚀)
+ok   SUPER+CTRL+V lists what was copied
+ok   a program's notification (D-Bus) is shown by the page
+ok   do not disturb keeps a notification out of sight and in the history
+ok   the clock opens Omarchy's calendar on today
+ok   CTRL+SUPER+a opens audio under the bar  (AudioCONCERT HALLOUTPUT100%)
+ok   CTRL+SUPER+n opens network under the bar  (󰤮No connectionNOT CONNECTED)
+ok   CTRL+SUPER+d opens monitor under the bar  (󰍹unkernel1440×900 · 60 HzTEXT SIZE14pxSCALE1x1.25x1.67x2x3x4x)
+ok   CTRL+SUPER+x opens agents under the bar  (󰚩Set up your agentTHE FIRST ONE IS YOUR DEFAULTUSE A SUBSCRIPTIONClau)
+ok   CTRL+SUPER+ALT+e opens elsewhen under the bar  (It's 9:14 AM hereWorldClock×Los AngelesTue Dec 1512:14AMPST -9h×ParisT)
+ok   the quick toggles wait unseen by the clock and show under the pointer  (f0ec2 f088c f050e f009b ef59 / f07f5)
+ok   Night Light warms the screen and Day Light takes it back
+ok   Silence Notifications is the same switch as Omarchy's do not disturb
+ok   Reminder asks as Omarchy does and omarchy-reminder keeps it  (Remind in minutes...; count 1)
+ok   the dock comes up at the bottom edge with Omarchy's pinned apps, the running one marked  (, Browser, Terminal*, Agent, Game Vibes)
+ok   SUPER+SHIFT+B opens the browser with Omarchy's own launcher  (5 s)
+ok   sound: a tone played in the machine reaches the page, and the bar's speaker is no longer crossed out  (up true; heard true; Default Sink: speakers; crossed false)
+ok   GPU: Chromium draws through the page's WebGL and its frames arrive as images  (renderer ready; 109 frames in 3 s)
+ok   video: libva finds unkernel's driver, and the browser offers VP9 and H.264 decoding  (0 kwva (WebCodecs: hardware offered); ready vp9.0,h264.cb,h264.main,h264.high,av1.0,hevc.main)
+ok   a tray icon waits behind the chevron, pins to the bar, and a click reaches its app  (Tray testHidePin; pinned/drawer 1/0; clicked 1)
+ok   a right click on a tray icon shows the app's own menu and a row reaches the app  (Open|v Mute|---|Off today (off)|Quit; sent 1)
+ok   a screenshot lands in ~/Pictures  (/home/user/Pictures/screenshot-2026-12-15_09-15-16.png: PNG image data, 1440 x 900, 8-bit/color RGBA, non-interlaced)
+ok   the night light toggles from Omarchy's command  (block {"enabled":true,"temperature":4000} none)
+ok   the clock takes a format from the menu's command  (2026-12-15 09:15)
+ok   the machine starts in the browser's zone, and a chosen zone moves the clock  (Europe/Berlin Europe/Berlin true IST)
+ok   the recorder's status is answered
+ok   a browser that shrinks is cropped to its tile, not squeezed into it  ([{"shownW":701,"bufW":1417,"cssW":1417,"cropped":true},{"shownW":701,"bufW":701,"cssW":701,"cropped":false}])
+ok   the bar moves to the bottom and to a side, with the windows and panels beside it  ([{"x":0,"y":870,"w":1440,"h":30},{"x":0,"y":0,"w":30,"h":900},{"x":30,"y":0,"w":1410,"h":900},"09\n—\n16",35])
+ok   the dock moves to a side and keeps room there  ([{"x":6,"y":319,"w":56,"h":262},{"x":66,"y":30,"w":1374,"h":870},{"x":0,"y":0,"w":1440,"h":30},{"x":0,"y":30,"w":1440,"h":870}])
+ok   the screensaver comes up and a key ends it  (true false)
+ok   the lock comes up, takes the keys, and opens on Enter while no password is set  ({"on":true,"ph":"No password set: press Enter"} 2 false)
+ok   with a password set, a wrong one is refused and the right one opens  ({"on":true,"ph":"Authentication failed (1)"} false)
+ok   Capture > Text reads a dragged region into the clipboard  (HELLO UNOMARCHY 12345)
+ok   the passwordless-sudo mark asks for a password, sets it, and sudo then needs it  (New password for sudo...; asks 0 refused inactive)
+ok   nothing asked hyprctl for something the page does not answer
+ok   a menu row that cannot work here is dim and says why  ([{"off":true,"label":"Fido2","why":"No such hardware here"},{"off":true,"label":"SSHD","why":"No incoming connections"},{"off":false,"label":"SSH Agent","why":""},{"off":true,"label":"Sudoless Docker","why":"Docker does not run here"},{"off":false,"label":"Passwordless Sudo","why":""},{"off":true,"l)
+ok   clicking it does nothing
+ok   after a reload the machine is as it was left, and the page has root  (kept mine root P)
+ok   a page opens in the visitor's own browser, or as a link when the tab is refused  (https://example.com/; block https://example.net/x; 1/1)
+ok   System has Reset This Machine  (About, Screensaver, Lock, Suspend, Hibernate, Logout, Snapshots, Reboot, Shutdown, Reset This Machine)
+ok   a stored machine that fails to start offers a visit without it and its deletion  ({"err":true,"b":["Start without the stored machine","Delete the stored machine and start clean"]})
+ok   deleting it starts a clean machine  (model none root)
+ok   the bar's background and Hide Bar apply at once  ([{"bg":"glassy","bar":true,"dock":true,"h":870},{"bg":"glassy","bar":false,"dock":true,"h":900},{"bg":"glassy","bar":true,"dock":true,"h":870}])
+ok   the dock's visibility applies at once  ([{"bg":"glassy","bar":true,"dock":true,"h":808},{"bg":"glassy","bar":true,"dock":false,"h":870}])
+ok   the home folders and a default editor that exists  (dirs
+editor:vim)
+ok   no page errors
+ok   a stored machine shows a reset link while it starts
+ok   ?wipe=1 leaves the address once it has wiped
+ok   and the clean machine starts
+all passed
+
+test/desktop.test.mjs
+Chrome 159.0.8154.59 WebGL2 ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)
+ok   Omarchy is ready  (13.6 s)
+ok   a start downloads well under the whole image  (331 of 1154 MB)
+ok   Omarchy's bar and background are drawn
+ok   the desktop fills the window
+ok   SUPER+Return opens a terminal  (foot)
+ok   typing reaches the terminal
+ok   a copy inside reaches this computer's clipboard
+ok   a paste brings in this computer's clipboard
+ok   the web works from inside
+ok   a private address is refused
+ok   this computer's own services are refused
+ok   the desktop follows the window's size
+ok   Omarchy's browser shortcut opens the browser  (10 s)
+ok   the text is 14 px and the pointer is this computer's
+ok   yoyo is installed and in the launcher
+ok   nothing about a model is set by the page
+ok   with keep on, a file survives a reload
+ok   without keep, the machine is fresh
+ok   wipe removes the kept machine
+ok   a missing image gives a plain message and a retry  (The machine did not start: distro: http://localhost:19217/missing.erofs: HTTP 404)
+ok   an unsupported browser is told so  (This browser lacks a WebAssembly feature the machine needs (JSPI). A c)
+ok   the server serves only the page's files
+22/22 passed
+
+test/return.test.mjs
+Chrome 159.0.8154.59 WebGL2 ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)
+ok   the first visit starts  (19.8 s, 511 MB downloaded)
+ok   the boot pack was stored  ({"state":"stored","chunks":1320,"arrived":1320,"fromPack":1172,"fromCache":0,"fromNetwork":2,"networkBytes":524288})
+ok   the browser's part arrives in the background
+ok   opening the browser then downloads little  (0 MB more)
+ok   the return visit starts  (21.1 s)
+ok   the return visit downloads next to nothing of the system  (0.0 MB)
+ok   it is the same machine  (2 be6ded4faadf7c60)
+all passed
+
+tools/check-gpu.mjs
+Chrome 159.0.8154.59 WebGL2 ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)
+Scale 1
+WebGL2 renderer · ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)
+PASS disposable boot 9151 ms
+PASS Chromium launched with the complete JS preset
+PASS guest renderer ready
+PASS expected background pixel
+PASS 176 GPU images in 3 seconds
+PASS split geometry and pixel, clip inset(0px 636px 1px 0px)
+PASS cycle 1 · 261 images
+PASS cycle 2 · 294 images
+PASS cycle 3 · 327 images
+PASS cycle 4 · 362 images
+PASS cycle 5 · 396 images
+PASS cycle 6 · 436 images
+PASS renderer healthy
+PASS hardware renderer identified
+GPU CHECK COMPLETE
+
+Scale 2
+WebGL2 renderer · ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)
+PASS disposable boot 6436 ms
+PASS Chromium launched with the complete JS preset
+PASS guest renderer ready
+PASS expected background pixel
+PASS 171 GPU images in 3 seconds
+PASS split geometry and pixel, clip inset(0px 635.5px 1px 0px)
+PASS cycle 1 · 246 images
+PASS cycle 2 · 280 images
+PASS cycle 3 · 315 images
+PASS cycle 4 · 348 images
+PASS cycle 5 · 388 images
+PASS cycle 6 · 421 images
+PASS renderer healthy
+PASS hardware renderer identified
+GPU CHECK COMPLETE
+
+
+tools/check-relay.mjs
+Host DNS example.com IPv6, IPv6, IPv4, IPv4
+Host DNS github.com IPv4
+Chrome 159.0.8154.59 WebGL2 ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)
+Guest HTTPS example.com 200
+Guest HTTPS github.com 200
+Guest Chromium loaded Example Domain

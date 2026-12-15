@@ -60,11 +60,51 @@ export function pace(rows){
   }
   return report;
 }
+const launchOrder=["stock","combined","combined","stock","combined","stock","stock","combined"];
+
+export function searchPixels(rows){
+  assert.equal(rows.length,launchOrder.length);
+  for(const [i,row] of rows.entries()){
+    assert.equal(row.index,i);
+    assert.equal(row.mode,launchOrder[i]);
+    assert.equal(row.samples.length,40);
+    assert(row.samples.every(ms=>Number.isFinite(ms)&&ms>0));
+  }
+  const [a,b]=["stock","combined"].map(mode=>rows.filter(r=>r.mode===mode));
+  const stats=(group,fn)=>group.map(row=>fn(row.samples));
+  const pooled=(group,fn)=>fn(group.flatMap(row=>row.samples));
+  return {
+    median:[pooled(a,median),pooled(b,median)],
+    p95:[pooled(a,p95),pooled(b,p95)],
+    perLaunchMedian:compare(stats(a,median),stats(b,median)),
+    perLaunchP95:compare(stats(a,p95),stats(b,p95))
+  };
+}
+
+export function guestJS(rows){
+  assert.equal(rows.length,16);
+  for(const [i,row] of rows.entries()){
+    assert.equal(row.mode,launchOrder[i%8]);
+    assert.equal(row.index,i%4);
+    assert.equal(row.check,-12925196);
+    assert.equal(row.rounds.length,4);
+    assert(row.rounds.every(r=>r.length===3&&r.every(x=>Number.isFinite(x)&&x>=0)));
+  }
+  const [a,b]=["stock","combined"].map(mode=>rows.filter(r=>r.mode===mode));
+  const metric=fn=>compare(a.map(fn),b.map(fn));
+  const total=i=>metric(row=>row.rounds.reduce((sum,r)=>sum+r[i],0));
+  return {
+    search:total(0),jsonSort:total(1),integer:total(2),
+    all:metric(row=>row.rounds.flat().reduce((x,y)=>x+y,0)),wall:metric(row=>row.wall)
+  };
+}
 export function summary(){
   return {
     assets:paired(read("assets"),["primary","additional","wallpaper"],"pair","raw",["ms"]),
     filter:paired(read("filter"),["logs","random"],"pair","gnu",["ms","decodeMs"]),
     agent:paired(read("pi"),["pi"],"turn","stock",["archive","decode","workflow","search"]),
+    guestJS:guestJS(read("js")),
+    searchPixels:searchPixels(read("search")),
     pace:pace(read("pace"))
   };
 }

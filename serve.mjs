@@ -20,9 +20,9 @@ const order = [];
 const server = createServer((req, res) => {
   if (!HOSTS.has(req.headers.host)) { res.writeHead(403).end("this server answers on localhost only"); return; }
   const u = new URL(req.url, "http://x");
-  if (u.pathname === "/try") {
+  if (u.pathname === "/try" || (process.env.GPU_CHECK === "1" && u.pathname === "/gpu-check")) {
     res.writeHead(200, { "content-type": TYPES[".html"], "cache-control": "no-store", ...ISOLATE });
-    return createReadStream(join(HERE, "tools/try.html")).pipe(res);
+    return createReadStream(join(HERE, u.pathname === "/try" ? "tools/try.html" : "tools/gpu-check.html")).pipe(res);
   }
   // Where the visitor is, for the weather. The public Worker reads it off the request; here Omarchy's own lookup is asked.
   if (u.pathname === "/geo") { fetch("https://geo.omarchy.org/", { signal: AbortSignal.timeout(6000) }).then((r) => r.text()).then((t) => { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", ...ISOLATE }); res.end(t); }, () => { res.writeHead(502, ISOLATE).end("{}"); }); return; }

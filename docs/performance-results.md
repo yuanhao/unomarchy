@@ -1,17 +1,18 @@
 # Performance candidate results
 
-15 December 2026 · [Test guide](performance-candidate.md) · [Earlier research roadmap](https://github.com/yuanhao/unomarchy/blob/49a8b8e/docs/performance-roadmap.md)
+15 December 2026 · [New GPU, HTTPS and JS results](performance-followup.md) · [Test guide](performance-candidate.md) · [Earlier research roadmap](https://github.com/yuanhao/unomarchy/blob/49a8b8e/docs/performance-roadmap.md)
 
 **Recommendation.** Keep direct binary reads, shell reuse and resize pacing in the candidate. Keep instant scrolling, input-aware deferral, the diagnostics badge and compression optional. Keep the current ARM64 engine and Linux Chromium. This branch is ready for hands-on comparison. It has not been approved for deployment.
 
 ## What to try
 
-Start at [/try](http://127.0.0.1:19186/try) on the local candidate server. Close each desktop or go back before starting another. All four links use disposable guests. Files in them disappear on close.
+Start at [/try](http://127.0.0.1:19186/try) on the local candidate server. Close each desktop or go back before starting another. All five links use disposable guests. Files in them disappear on close.
 
 1. **Try the candidate.** Open a terminal, type, switch workspaces and resize windows. Launch Chromium with Alt+Shift+B. This preset enables instant scrolling and the gzip filter. It uses the same server's local relay.
 2. **Race two compressors.** The offline demo creates 4 MiB of sample data and measures each implementation five times. GNU gzip decompresses each archive and cmp compares the bytes. The first pair warms the code. A visible in-app browser run on the test Mac measured **248.3 → 45.5 ms** for compression, a **5.46× speedup**. All ten archives passed verification. Results will vary.
 3. **Type and scroll offline.** The desktop starts Linux Chromium on 16,000 generated rows. Type lake to get 2,000 matches, scroll, toggle fullscreen and change workspaces. This is a stress fixture for normal guest JS. It uses no application-specific host acceleration.
 4. **Compare earlier settings.** This uses the same candidate with Base64 asset transport, immediate resizing and ordinary scrolling. It retains shell improvements and the faster Base64 decoder. For a strict control use the main revision from the [test guide](performance-candidate.md) on another local origin.
+5. **Try earlier JavaScript compilation.** Compare against 03 using the same query. This explicitly disposable experiment changes V8 compilation thresholds across guest Chromium. See the [paired results](performance-followup.md) before choosing a preset.
 
 The optional badge reports the latest key to the next commit of the focused Wayland window, using the last 60 accepted samples. Multiple keys can share one redraw. An unrelated redraw may end a sample. Missing commits after 1.5 seconds are omitted. Use it for orientation only. It cannot measure physical display latency. Click to dismiss it. The probe records durations in memory without keystroke contents.
 
@@ -88,9 +89,7 @@ This is a periodic mixed workload in a 2 GiB guest with software rendering, Node
 
 The visible in-app browser ran the archive demo, opened Foot, accepted typing, opened Linux Chromium, filtered the offline page to 2,000 matches, scrolled, toggled fullscreen and retained the search and scroll position across workspace changes. These were smoke checks. They do not establish hardware GPU performance. The responsive badge observed a 393 ms sample on the first offline search burst, so heavy guest JS remains a source of visible delay.
 
-**Network limitation.** The built-in relay accepted the connection, but the development server process could not resolve public hostnames. GitHub did not finish loading. The desktop now distinguishes a connected relay from successful internet access. Check DNS in the environment hosting the relay before using online tests. The offline demos need no relay. No network restrictions or origin checks were relaxed.
-
-All 26 focused candidate tests passed. The standalone Playwright process previously failed macOS Mach service registration. Visible browser checks do not replace the full end-to-end suite. Verify the default persistent profile on a disposable test origin, clipboard, real HTTPS browsing, long-running visible GPU rendering and a wider range of machines before a merge. No production or main branch change is part of this candidate.
+**Follow-up.** The original process lacked DNS and outbound network access. Restarting the local preview with normal macOS networking restored guest HTTPS. The [hardware regression report](performance-followup.md) covers the full desktop suites, clipboard, saved profiles, GPU rendering, guest JS and relay checks. A sustained visible GPU soak, signed-in browsing and testing on additional machines remain outstanding. The earlier two-hour run used software rendering.
 
 ## Reproduce the results
 
