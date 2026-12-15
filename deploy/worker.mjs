@@ -26,9 +26,32 @@ function bytes(env, name, m, a, b) {
     await writable.close(); } catch (e) { await writable.abort(e).catch(() => {}); } })();
   return readable;
 }
+// Do not use the edge's normalized Accept-Encoding for the browser's capabilities.
+function acceptsBrotli(request) {
+  const offered = request.cf?.clientAcceptEncoding ?? request.headers.get("accept-encoding") ?? "";
+  return offered.split(",").some(item => {
+    const m = /^\s*br\s*(?:;\s*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\s*$/i.exec(item);
+    return m && (m[1] === undefined || +m[1] > 0);
+  });
+}
 async function image(request, env, ctx, name) {
   const m = await manifestOf(env, name); if (!m) return new Response("no such image", { status: 404, headers: ISOLATE });
   const base = { "content-type": "application/octet-stream", "accept-ranges": "bytes", etag: `"${m.sha256.slice(0, 32)}"`, "cache-control": "public, max-age=31536000, immutable", ...ISOLATE };
+  if (env.BROTLI_PACKS === "1" && name.endsWith(".pack") && !request.headers.has("range")) {
+    base.vary = "Accept-Encoding";
+    if (acceptsBrotli(request)) {
+      // The digest ties the alternative to the exact pack, even if a later
+      // recording for the same image selected a different set of chunks.
+      const key = name + "." + m.sha256 + ".br";
+      const br = await manifestOf(env, key).catch(() => null);
+      if (br && br.size < m.size) {
+        const headers = { ...base, "content-encoding": "br", "content-length": String(br.size),
+          "accept-ranges": "none", etag: `"${br.sha256.slice(0, 32)}"` };
+        return new Response(request.method === "HEAD" ? null : bytes(env, key, br, 0, br.size - 1),
+          { headers, encodeBody: "manual" });
+      }
+    }
+  }
   if (request.method === "HEAD") return new Response(null, { headers: { ...base, "content-length": String(m.size) } });
   const r = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get("range") || "");
   // No range: the whole object in one stream (the boot pack is fetched this way).
