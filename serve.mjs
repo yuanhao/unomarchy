@@ -3,11 +3,14 @@
 import { createServer } from "node:http";
 import { createReadStream, statSync } from "node:fs";
 import { join, extname, normalize } from "node:path";
+import { cpuPreview, previewImage } from "./tools/cpu-preview.mjs";
 import { createRelay } from "./relay/relay.mjs";   // the relay a visitor runs on their own computer, here at /wisp/ for tests (?relay=/wisp/)
 
-const HERE = new URL(".", import.meta.url).pathname, SITE = join(HERE, "site"), UK = join(HERE, "node_modules/unkernel/dist"), WL = join(HERE, "node_modules/wland/dist");
-const PORT = +process.env.PORT || 8790, HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]), ORIGINS = new Set([...HOSTS].map((h) => `http://${h}`));
-const TYPES = { ".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".sh": "text/plain; charset=utf-8", ".erofs": "application/octet-stream", ".pack": "application/octet-stream", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".txz": "application/octet-stream" };
+const HERE = new URL(".", import.meta.url).pathname, SITE = join(HERE, "site"), WL = join(HERE, "node_modules/wland/dist");
+const preview = cpuPreview(HERE, process.argv.find(arg => arg.startsWith("--cpu="))?.slice(6));
+const UK = preview?.web ?? join(HERE, "node_modules/unkernel/dist");
+const PORT = +process.env.PORT || preview?.port || 8790, HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]), ORIGINS = new Set([...HOSTS].map((h) => `http://${h}`));
+const TYPES = { ".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".mjs": "text/javascript", ".ts": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".sh": "text/plain; charset=utf-8", ".erofs": "application/octet-stream", ".pack": "application/octet-stream", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".txz": "application/octet-stream" };
 // Only what the page needs is served: no dotfiles, no node_modules, no sources of the build.
 const PUBLIC = /^\/(index\.html|about\.html|home\.html|options\.html|track\.mjs|version\.mjs|assets\/[\w.-]+|internet\.html|relay\.sh|relay\.mjs|app\.mjs|guest-start\.sh|fast\.html|fast(?:-filters|-runtime|-wm|-menu|-apps|-picker|-bt|-extra|-panels|-unavailable|-lock)?\.mjs|guest-fast\.sh|addon(?:-[a-z0-9]+)?\.txz(?:\.\d)?|packages\.txt|sw\.js|config\.js|[\w.-]+\.pack|[\w.-]+\.erofs|vendor\/unkernel\/[\w./-]+|vendor\/wland\/[\w./-]+)$/;
 // The headers the machine needs: threads and shared memory want a cross-origin isolated page.
@@ -22,15 +25,24 @@ const server = createServer((req, res) => {
   const u = new URL(req.url, "http://x");
   // Where the visitor is, for the weather. The public Worker reads it off the request; here Omarchy's own lookup is asked.
   if (u.pathname === "/geo") { fetch("https://geo.omarchy.org/", { signal: AbortSignal.timeout(6000) }).then((r) => r.text()).then((t) => { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", ...ISOLATE }); res.end(t); }, () => { res.writeHead(502, ISOLATE).end("{}"); }); return; }
-  if (u.pathname === "/config.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE }); return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(process.env.IMAGE || "arch.erofs")};`); }
+  if (u.pathname === "/config.js") {
+    res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE });
+    const label = preview ? `document.title=${JSON.stringify("unomarchy · " + preview.label)};` : "";
+    return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(previewImage(HERE, preview, process.env.IMAGE))};${label}`);
+  }
   if (u.pathname === "/stats" && u.searchParams.has("order")) { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(order)); }
   if (u.pathname === "/stats") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(sent)); }
   let p; try { p = normalize(decodeURIComponent(u.pathname)); } catch { res.writeHead(400).end("bad path"); return; }
   if (p === "/" || p === "/desktop") p = "/fast.html";   // the site opens on the fast page; the one that runs Hyprland is /index.html
   if (!PUBLIC.test(p) || p.includes("..")) { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
-  const file = p.startsWith("/vendor/unkernel/") ? join(UK, p.slice(17)) : p.startsWith("/vendor/wland/") ? join(WL, p.slice(14)) : /\.(erofs|pack)$|^\/addon|^\/packages\.txt$/.test(p) ? join(HERE, p) : p === "/relay.sh" ? join(HERE, "relay/relay.sh") : p === "/relay.mjs" ? join(HERE, "relay.bundle.mjs") : join(SITE, p);   // built files sit at the top, the pages in site/
+  const file = preview && p === "/vendor/unkernel/unkernel.wasm" ? preview.kernel :
+    p.startsWith("/vendor/unkernel/") ? join(UK, p.slice(17)) : p.startsWith("/vendor/wland/") ? join(WL, p.slice(14)) : /\.(erofs|pack)$|^\/addon|^\/packages\.txt$/.test(p) ? join(HERE, p) : p === "/relay.sh" ? join(HERE, "relay/relay.sh") : p === "/relay.mjs" ? join(HERE, "relay.bundle.mjs") : join(SITE, p);   // built files sit at the top, the pages in site/
   let st; try { st = statSync(file); if (!st.isFile()) throw 0; } catch { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
   const h = { "content-type": TYPES[extname(file)] || "application/octet-stream", "accept-ranges": "bytes", "cache-control": "no-store", ...ISOLATE };
+  if (preview && file === preview.kernel) {
+    h["x-unomarchy-cpu"] = preview.label;
+    h["x-unomarchy-kernel"] = preview.id;
+  }
   const count = (n) => { const k = (sent[p] ||= { bytes: 0, requests: 0 }); k.bytes += n; k.requests++; };
   const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
   if (m) { const a = +m[1], b = m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
@@ -45,4 +57,7 @@ server.on("upgrade", (req, socket, head) => {
   if (!req.url.startsWith("/wisp/") || !HOSTS.has(req.headers.host)) { socket.end("HTTP/1.1 403 Forbidden\r\n\r\n"); return; }
   relay.upgrade(req, socket, head);
 });
-server.listen(PORT, "127.0.0.1", () => console.log(`unomarchy on http://localhost:${PORT}`));
+server.listen(PORT, "127.0.0.1", () => {
+  if (preview) console.log(`${preview.label} #${preview.id} · http://127.0.0.1:${PORT}/desktop?relay=/wisp/&cpus=6&mem=1536&keep=0`);
+  else console.log(`unomarchy on http://localhost:${PORT}`);
+});

@@ -6,7 +6,10 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "start": "node serve.mjs"
+    "start": "node serve.mjs",
+    "prepare:engines": "node tools/prepare-cpu-pair.mjs",
+    "unarm": "node serve.mjs --cpu=unarm",
+    "kwemu": "node serve.mjs --cpu=kwemu"
   },
   "dependencies": {
     "unkernel": "0.3.0-261208-e33fa0c",

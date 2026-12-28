@@ -131,6 +131,8 @@ The whole account, feature by feature, is in [`docs/fast-page.md`](docs/fast-pag
 
 ## Run it locally
 
+For the optional ARM64 engine on this branch, see [Compare UnARM and kwemu on the desktop](docs/unarm.md).
+
 Needs Node 22+, Docker (to build the image) and a Chromium-based browser, Firefox or Safari with JSPI.
 
     npm install
