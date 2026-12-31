@@ -12,6 +12,16 @@ A good first lesson teaches one skill that someone can demonstrate in a fresh te
 
 Contributions are public and use this repository’s MIT license. Share original or appropriately licensed material, use invented sample data and keep private files, credentials, recordings and student details out of examples. For a correction or removal request, include the lesson address and what needs changing.
 
+## Draft with an agent
+
+Open **Use an AI agent** in the [editor](https://unomarchy.com/create-lesson). Choose **Copy agent instructions** or download the self-contained [SKILL.md](../site/skills/unomarchy-lesson/SKILL.md) and give it to your agent. For a tool that accepts skill folders, keep the file inside a directory named `unomarchy-lesson`. The prompt contains the public instructions only. You choose which topic and examples to give your agent.
+
+> Teach beginners to count matching log entries. Include a line that mentions an old error without reporting a new one. Give me JSON for the editor and an embed template for my blog.
+
+Paste the returned JSON into **Paste lesson JSON** and choose **Load draft**. The editor accepts a single community file or directory check. Use the repository workflow below for multiple checks, file modes or a separate solution. Review every command before trying it in the temporary guest. Try both a wrong result and a changed input. Nothing in pasted JSON runs automatically.
+
+The editor also accepts a previously exported draft. Loading a draft creates no public URL. After the exercise is reviewed and published, copy the HTML from its guide and test the [embed and fallback link](embedding.md) on your own page.
+
 ## Send a pull request
 
 Use Node 22 or newer. The course build and its content checks run offline using the checked-in theme list. You can write a new lesson with just the exported JSON and Node. For an existing lab, edit its source under [lessons/](../lessons/).

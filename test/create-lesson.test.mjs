@@ -1,5 +1,6 @@
 // Test the community lesson editor. IMG=arch-next.erofs node test/create-lesson.test.mjs
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { launchBrowser } from "./browser.mjs";
@@ -47,6 +48,56 @@ try {
     const steps = await page.locator("#instructions").boundingBox();
     assert(goal.y + goal.height <= steps.y, "Preview goal overlaps steps at " + width);
   }
+  // Use the example from the public instructions. Imported material is text,
+  // even when supplied as a fenced block. It is never executed on import.
+  const agent = page.locator("#agent summary");
+  await agent.click();
+  const skillFile = await readFile(new URL("../site/skills/unomarchy-lesson/SKILL.md", import.meta.url), "utf8");
+  const source = JSON.parse(skillFile.split("```json")[1].split("```")[0]);
+  const unique = slug => {
+    let candidate = slug;
+    for (let n = 2; lessonFor(candidate); n++) candidate = slug + "-" + n;
+    return candidate;
+  };
+  source.slug = unique(source.slug);
+  const oldSlug = await page.inputValue("#slug");
+  const load = async input => {
+    await page.fill("#incoming", input);
+    await page.click("#loadDraft");
+  };
+  await load("private-test");
+  for (const patch of [{slug:"linux"}, {checks:[...source.checks,{kind:"directory",path:"other"}]},
+      {checks:[{kind:"file",path:"unsafe", mode:"777"}]}, {script:"bad"}]) {
+    await load(JSON.stringify({...source,...patch}));
+    assert.equal(await page.inputValue("#slug"),oldSlug);
+    assert(await page.textContent("#importStatus"));
+  }
+  await load("```json\n" + JSON.stringify(source) + "\n```");
+  await page.click("#copy");
+  assert.deepEqual(JSON.parse(await page.evaluate(()=>window.copied)),source);
+  await page.fill("#title","private-test");
+  page.once("dialog", dialog => dialog.dismiss());
+  await load(JSON.stringify(source));
+  assert.equal(await page.inputValue("#title"),"private-test");
+  await page.click("#copySkill");
+  await page.waitForFunction(()=>window.copied?.includes("name: unomarchy-lesson"));
+  const prompt = await page.evaluate(()=>window.copied);
+  assert(prompt.includes(skillFile));
+  assert(!prompt.includes("private-test"));
+  const [skill] = await Promise.all([page.waitForEvent("download"),page.click("#skill")]);
+  assert.equal(skill.suggestedFilename(),"SKILL.md");
+  assert.equal(await readFile(await skill.path(),"utf8"),skillFile);
+  await page.evaluate(()=>{window.deny = true;});
+  await page.click("#copySkill");
+  await page.waitForSelector("#skillText");
+  assert.equal(await page.inputValue("#skillText"),prompt);
+  await page.setViewportSize({width:320,height:780});
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.reload();
+  await page.waitForSelector("#editor");
+  assert.equal(await page.inputValue("#slug"),oldSlug);
+  assert.equal(await page.inputValue("#incoming"),"");
+  console.log("ok  skill and prompt match, JSON round-trips, unsupported checks and declined imports preserve edits");
   const initialSlug = await page.inputValue("#slug");
   assert(await page.isEnabled("#start"));
   await page.fill("#slug", "linux");

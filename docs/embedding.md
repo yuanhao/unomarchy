@@ -45,6 +45,11 @@ lesson](contributing-guides.md) using the same sample and the result you
 expect. After review and publication, embed that lesson by its assigned ID.
 Readers start with a clean environment each time.
 
+For help writing a new exercise and its HTML, give an agent the
+[lesson skill](../site/skills/unomarchy-lesson/SKILL.md). [Load and review its
+JSON](contributing-guides.md#draft-with-an-agent) in the editor. Keep the
+HTML as a template until the approved ID works on the deployed site.
+
 ## Where the exercise runs
 
 On an ordinary site, **Open in new tab** starts the exercise on Unomarchy.

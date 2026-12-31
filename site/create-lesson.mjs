@@ -177,9 +177,78 @@ el("draft").addEventListener("submit", event => event.preventDefault());
 el("draft").addEventListener("input", refresh);
 window.addEventListener("pagehide", () => {
   end("");
+  el("incoming").value = el("importStatus").textContent = "";
   el("draft").reset();
   refresh();
 });
 refresh();
 el("editor").hidden = false;
+// The copied instructions are identical for everyone. Never include a draft,
+// clipboard contents, or the page URL in the prompt.
+el("copySkill").hidden = el("importer").hidden = false;
+el("copySkill").onclick = async () => {
+  const button = el("copySkill"), message = el("skillStatus");
+  button.disabled = true;
+  el("skillFallback").hidden = true;
+  try {
+    const res = await fetch(el("skill").pathname, {credentials:"omit", redirect:"error"});
+    if (!res.ok) throw Error();
+    const instructions = await res.text();
+    if (!instructions.startsWith("---\nname: unomarchy-lesson\n")) throw Error();
+    const prompt = "Create a beginner lesson about [your topic]. Give me editor-ready JSON, a way to test it and a separate embed template for after publication. Follow these instructions.\n\n" + instructions;
+    try {
+      await navigator.clipboard.writeText(prompt);
+      message.textContent = "Copied. Replace [your topic] when you paste it into your agent.";
+    } catch {
+      message.textContent = "Select the instructions and copy them into your agent.";
+      el("skillFallback").hidden = false;
+      el("skillText").value = prompt;
+      el("skillText").select();
+    }
+  } catch {
+    message.textContent = "Couldn’t load the instructions. Try downloading SKILL.md.";
+  } finally { button.disabled = false; }
+};
+
+const example = json();
+el("loadDraft").onclick = () => {
+  const message = el("importStatus");
+  if (session) {
+    message.textContent = "End the current Linux test before loading another draft.";
+    return;
+  }
+  let item;
+  try {
+    const input = value("incoming");
+    const fenced = /^```(?:json)?\s*\n([\s\S]*?)\n```$/i.exec(input);
+    item = JSON.parse(fenced ? fenced[1] : input);
+    validateLesson(item, typeof item?.slug === "string" ? item.slug + ".json" : "");
+    if (item.track !== "community" || item.solution || item.checks.length !== 1 ||
+        item.checks[0].kind === "absent" || item.checks[0].mode !== undefined)
+      throw Error("The editor supports one community file or directory check. Use the repository for permissions, multiple checks or a solution.");
+    if (lessonFor(item.slug)) throw Error("That lesson ID is in use. Change the slug in the JSON.");
+  } catch (error) {
+    message.textContent = error instanceof SyntaxError ? "Paste just the JSON object. Leave out the embed HTML and explanation." : error.message;
+    return;
+  }
+  if (json() !== example && !confirm("Replace your current draft? Download it first if you want to keep it.")) {
+    message.textContent = "Your current draft is unchanged.";
+    return;
+  }
+
+  for (const key of ["slug","title","goal","minutes","result","hint","variation","author"])
+    el(key).value = item[key] ?? "";
+  el("steps").value = item.steps.join("\n");
+  const check = item.checks[0], content = check.content ?? "";
+  el("kind").value = check.kind;
+  el("path").value = check.path;
+  el("exact").checked = check.content !== undefined;
+  el("newline").checked = content.endsWith("\n");
+  el("content").value = content.endsWith("\n\n") ? content : content.replace(/\n$/, "");
+  refresh();
+  el("incoming").value = "";
+  message.textContent = "Draft loaded. Review the steps below, then choose Test in Linux.";
+  el("title").focus();
+};
+
 track("$pageview");

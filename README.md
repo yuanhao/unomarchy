@@ -168,6 +168,7 @@ The [course](http://localhost:8790/learn) starts with window tiling and ends wit
 Each exercise checks a result locally. This browser can remember which lessons you completed, while lab files disappear when the session ends.
 
 - [Create a lesson](http://localhost:8790/create-lesson) in a browser, test it in a temporary terminal and export the JSON for [community review](docs/contributing-guides.md).
+- [Draft with an agent](docs/contributing-guides.md#draft-with-an-agent) using [SKILL.md](site/skills/unomarchy-lesson/SKILL.md). Paste the JSON into the editor and inspect it before testing.
 - [Embed a lesson or app](docs/embedding.md) in a blog, course or portfolio. Readers can use a separate tab on ordinary sites. Compatible isolated pages also support inline Linux apps.
 - [Check the course build](docs/contributing-guides.md) with `npm run learn:check`. The course generator uses Node and the included theme list.
 

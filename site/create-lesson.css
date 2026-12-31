@@ -2,6 +2,15 @@ header { max-width: 760px; padding: 38px 0 24px }
 .eyebrow, legend span { color: var(--green); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em }
 h1 { margin: 8px 0 14px }
 .lead { font-size: 16px }
+#agent { margin: 0 0 30px; border-block: 1px solid var(--line); font-size: 14px; padding: 4px 0 }
+#agent[open] { padding-bottom: 18px }
+#agent summary { font-weight: 700; padding: 10px 0 }
+#agent p, #agent label, #agent small { max-width: 76ch }
+#agent .row { gap: 12px 20px }
+#agent textarea { white-space: pre-wrap; overflow-wrap: anywhere }
+#agent [role=status] { color: var(--gold); margin: 10px 0 0 }
+#agent [role=status]:empty { display: none }
+#loadDraft { margin-top: 12px }
 #editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .92fr); align-items: start; gap: clamp(24px, 5vw, 72px); font-size: 14px }
 fieldset { min-width: 0; border: 0; padding: 0; margin: 0 0 34px }
 legend { color: var(--text); font-size: 18px; font-weight: 700; width: 100%; padding: 0 0 10px; border-bottom: 1px solid var(--line) }

@@ -25,6 +25,22 @@
     <p class="lead">Start with this example. Write your own steps and check the result in a fresh terminal. Download your draft before leaving this page.</p>
     <a class="jump" href="#preview">Jump to preview ↓</a>
   </header>
+  <details id="agent">
+    <summary>Use an AI agent</summary>
+    <p>Copy the lesson format and embedding instructions into your agent. Add a topic, such as “Teach beginners to count matching log entries.” You can also save the skill for future lessons.</p>
+    <div class="row">
+      <button type="button" id="copySkill" hidden>Copy agent instructions</button>
+      <a id="skill" href="/skills/unomarchy-lesson/SKILL.md" download="SKILL.md">Download SKILL.md ↓</a>
+    </div>
+    <p id="skillStatus" role="status"></p>
+    <label id="skillFallback" hidden>Copy the instructions below<textarea id="skillText" rows="5" readonly></textarea></label>
+    <div id="importer" hidden>
+      <label>Paste lesson JSON<textarea id="incoming" rows="4" maxlength="32768" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder='{"slug":"my-lesson","track":"community",…}'></textarea></label>
+      <small>Paste just the JSON. Loading replaces the example. Read each step before you type it. This page never sends your draft to an agent or runs the steps for you.</small>
+      <button type="button" id="loadDraft">Load draft</button>
+      <p id="importStatus" role="status"></p>
+    </div>
+  </details>
   <noscript>Enable JavaScript to edit and test a lesson.</noscript>
   <div id="editor" hidden>
     <form id="draft" autocomplete="off" spellcheck="false" autocorrect="off" novalidate>

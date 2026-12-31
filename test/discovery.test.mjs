@@ -64,3 +64,24 @@ test("same-day repeats and days outside 2–7 are excluded, one return per brows
     assert(!completedAgain(storage,d + offset*d + 1));
   }
 });
+
+test("the public skill is served as Markdown and the editor example validates",async()=>{
+  const path = "/skills/unomarchy-lesson/SKILL.md";
+  const res = await visit(path);
+  assert.equal(res.status,200);
+  assert.match(res.headers.get("content-type"),/^text\/markdown/);
+  const skill = readFileSync(new URL("../site" + path, import.meta.url),"utf8");
+  const example = JSON.parse(skill.split("```json")[1].split("```")[0]);
+  const {validateLesson} = await import("../site/lesson-schema.mjs");
+  const lesson = validateLesson(example,example.slug+".json");
+  assert.equal(lesson.track,"community");
+  assert.equal(lesson.checks.length,1);
+  const snippet = skill.split("```html")[1].split("```")[0];
+  const urls = Array.from(snippet.matchAll(/(?:src|href)="([^"]+)"/g),m=>new URL(m[1]));
+  assert.deepEqual(urls.map(url=>url.pathname),["/embed/learn/linux","/learn/linux"]);
+  for(const url of urls) {
+    assert.equal(url.origin,"https://unomarchy.com");
+    assert.equal(url.search,"?track=0");
+    assert.equal((await visit(url.pathname)).status,200);
+  }
+});
