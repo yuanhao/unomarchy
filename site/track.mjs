@@ -3,7 +3,7 @@
 import { VERSION } from "./version.mjs";
 import { completedAgain, telemetry } from "./metrics.mjs";
 import { KEY, HOST } from "./posthog.mjs";
-const optedOut = new URLSearchParams(location.search).get("track") === "0";
+const optedOut = new URLSearchParams(location.search).getAll("track").includes("0");
 const off = optedOut || navigator.globalPrivacyControl === true || location.hostname !== "unomarchy.com";
 
 // The only cross-origin handoff is the fixed Learn homepage. Never copy
@@ -45,6 +45,7 @@ export function track(event, props) {
     const path = location.pathname, safe = telemetry(event, path, props);
     if (!safe) return;
     const card = path.startsWith("/embed/");
+    if (!card && globalThis.self !== globalThis.top) return;
     // Never join an embedded lab to a reader's first-party history.
     let id;
     if (card) id = cardID ??= crypto.randomUUID();

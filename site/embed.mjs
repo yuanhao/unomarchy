@@ -77,34 +77,54 @@ function preview({ kind, id }) {
 }
 
 async function run(app, lesson) {
+  let linux, removeKeys, exited = false, ended = false;
+  const check = el("check");
+  const style = document.createElement("link");
   el("start").hidden = el("preview").hidden = true;
   el("kind").textContent = "Temporary session";
   el("close").hidden = el("bench").hidden = false;
-  el("close").onclick = () => location.replace(localLink(location.pathname));
   el("message").textContent = "";
   document.body.classList.add("running", "ready");
   const stage = text => {
+    if (ended) return;
     el("stage").hidden = false;
     el("stage").textContent = text;
   };
-  let removeKeys, exited = false;
+  // Discard the guest immediately, even if the network is down. Neither
+  // an old check nor a late app exit may update the next session.
+  el("close").onclick = () => {
+    ended = true;
+    removeKeys?.();
+    if (linux && (lesson || !exited)) void linux.vm.stop().catch(() => {});
+    el("card").replaceWith(blankCard.cloneNode(true));
+    document.body.classList.remove("running", "ready");
+    style.remove();
+    preview(target);
+    el("start").focus();
+    // Cancel a pending boot or retry a failed module download on a fresh page.
+    if (!linux) location.replace(localLink(location.pathname));
+  };
   try {
     // Defer all kernel and image requests until the reader chooses Run here.
-    const style = document.createElement("link");
     style.rel = "stylesheet";
     style.href = "/playground.css";
     document.head.append(style);
     const [{ startSolo }, { softKeys }, { verifyTask }] = await Promise.all([
       import("./solo.mjs"), import("./touch-keys.mjs"), import("./lab-checks.mjs"), import("/config.js")
     ]);
-    const linux = await startSolo({
-      container: el("surface"), app, exercise: !!lesson, onStatus: stage,
+    if (ended) return;
+    linux = await startSolo({
+      container: el("surface"), app, exercise: !!lesson, clipboard: false, onStatus: stage,
       onExit() {
+        if (ended) return;
         exited = true;
         removeKeys?.();
-        stage("The app closed. Open a new tab to start fresh.");
+        stage(lesson && !check.hidden
+          ? "The app closed. You can still check your work before ending this session."
+          : "The app closed. End this session to start fresh.");
       }
     });
+    if (ended) { await linux.vm.stop(); return; }
     if (!exited) {
       el("stage").hidden = true;
       removeKeys = softKeys(el("surface"), { focus: linux.focus });
@@ -115,25 +135,26 @@ async function run(app, lesson) {
       });
     }
     if (!lesson) return;
-    const check = el("check");
     check.hidden = false;
     check.onclick = async () => {
       check.disabled = true;
       try {
         const retry = await verifyTask(linux.vm, lesson);
+        if (ended) return;
         if (retry) {
           el("message").textContent = retry;
           return;
         }
         check.hidden = true;
+        if (exited) stage("The app closed. End this session to start fresh.");
         track("embed_complete", { mode: "inline" });
         el("message").classList.add("success");
         render(el("message"), "✓ " + lesson.result);
       } catch {
-        el("message").textContent = "Wait for the prompt, then check again.";
+        if (!ended) el("message").textContent = "Couldn’t check your work. Try again.";
       } finally {
         check.disabled = false;
-        if (!exited) linux.focus();
+        if (!ended && !exited) linux.focus();
       }
     };
   } catch {
@@ -142,5 +163,6 @@ async function run(app, lesson) {
 }
 
 const target = embedTarget(location.pathname);
+const blankCard = el("card").cloneNode(true);
 if (target) preview(target);
 else el("message").textContent = "Choose a lesson to get a new link.";

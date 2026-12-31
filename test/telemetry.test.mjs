@@ -6,6 +6,7 @@ test("the tracker excludes private values and respects browser privacy choices",
   const calls = [], values = new Map(), writes = [];
   t.mock.method(globalThis, "fetch", async (host, opts) => { calls.push({host, ...opts}); });
   const globals = {
+    self:globalThis, top:globalThis,
     location: new URL("https://unomarchy.com/play/vim?utm_source=guide&relay=private&app=secret#note"),
     document: Object.assign(new EventTarget(), { referrer: "https://private.example/path" }),
     navigator: { globalPrivacyControl: false },
@@ -43,7 +44,10 @@ test("the tracker excludes private values and respects browser privacy choices",
   (await import("../site/track.mjs?learn-home")).track("$pageview");
   location.hostname = "unomarchy.com";
   writes.length = 0;
-  location.search = "?track=0&private=secret";
+  globalThis.top = {};
+  enabled.track("lesson_complete", {lesson:"vim", seconds:21});
+  globalThis.top = globalThis;
+  location.search = "?track=1&track=0&private=secret";
   const disabled = await import("../site/track.mjs?opt-out");
   disabled.track("app_ready");
   assert.equal(disabled.localLink("/app/vim"), "https://unomarchy.com/app/vim?track=0");
@@ -89,7 +93,7 @@ test("embedded interactions have one ephemeral ID and never include the host or 
     assert.equal(p.channel,"embed");
     assert.equal(p.mode,"inline");
   }
-  location.search="?track=0";
+  location.search="?track=1&track=0";
   (await import("../site/track.mjs?embed-optout")).track("embed_launch",{mode:"tab"});
   location.search="";
   navigator.globalPrivacyControl=true;

@@ -82,12 +82,14 @@ link work without changing a host's isolation policy.
 ## Privacy and scope
 
 - Each launch starts fresh. Inline work and checks stay in the temporary
-  guest. Ending the session or reloading discards the files. A separate tab
-  starts its own session. Browser caches may retain read-only assets.
-- Inline sessions leave course progress unchanged. The iframe has no
-  messaging bridge to the article, no guest network relay and no host
-  clipboard bridge. Gradebook integration and custom project uploads are
-  outside this preview.
+  guest. After quitting the terminal or editor in a lesson, you can still
+  select **Check my work**. Select **End session** to discard the files
+  and return to the card. Reloading also discards the files. A separate
+  tab starts its own session. Browser caches may retain read-only assets.
+- Card sessions leave course progress unchanged. They have no messaging
+  bridge to the article, guest network relay or host clipboard bridge,
+  even when someone opens the card URL directly. Gradebook integration
+  and custom project uploads are outside this preview.
 - Published lesson and app IDs select reviewed activities. A link cannot
   supply a script, files, a system image or credentials. To suggest a new
   activity, see [contributing guides](contributing-guides.md).

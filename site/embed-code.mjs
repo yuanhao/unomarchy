@@ -9,7 +9,7 @@ export function embedCode(path, origin = globalThis.location?.origin || "https:/
   const target = embedTarget("/embed" + path);
   if (!target)
     throw new Error("Choose a published lesson or app.");
-  const suffix = new URLSearchParams(globalThis.location?.search).get("track") === "0" ? "?track=0" : "";
+  const suffix = new URLSearchParams(globalThis.location?.search).getAll("track").includes("0") ? "?track=0" : "";
   const name = { terminal: "Terminal", vim: "Vim", python: "Python", git: "Git", linux: "Linux", omarchy: "Omarchy", hyprland: "Hyprland" };
   const title = Object.hasOwn(name, target.id) ? name[target.id] : target.id.replaceAll("-", " ");
   const label = target.kind === "learn" ? "lesson" : "app";

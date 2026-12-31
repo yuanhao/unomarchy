@@ -29,7 +29,7 @@ export PS1='\\[\\e]2;Ready\\a\\]\\w $ '
 mkdir -m 700 -p "$XDG_RUNTIME_DIR"
 exec /usr/lib/kw/bin/wland /usr/bin/foot -c /dev/null -f "JetBrainsMono Nerd Font:size=12" -o main.pad=14x12 -o colors-dark.foreground=c0caf5 -o colors-dark.background=1a1b26 -F "$@"`;
 
-export async function startSolo({ app, exercise = false, container, onStatus = () => {}, onExit = () => {} }) {
+export async function startSolo({ app, exercise = false, clipboard = true, container, onStatus = () => {}, onExit = () => {} }) {
   if (!Object.hasOwn(programs, app)) throw Error("Unknown Linux app");
   const image = window.UNOMARCHY_IMAGE || "arch.erofs";
   onStatus("Starting Linux…");
@@ -46,7 +46,7 @@ export async function startSolo({ app, exercise = false, container, onStatus = (
       container, scale: phoneScale(),
       link: createStreamLink(vm.vsock.listen(1023)),
       decorations: "server", shortcuts: false, dnd: false,
-      clipboard: window.self === window.top,
+      clipboard: clipboard && window.self === window.top,
       buffers: {
         open: handle => vm.shm.openId(handle.id),
         view: (file, offset, length) => file.inPlace ? file.views(offset, length) : null,

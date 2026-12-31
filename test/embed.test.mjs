@@ -12,6 +12,18 @@ const env = { ASSETS: { fetch(r) {
 } } };
 const visit = path => worker.fetch(new Request(origin + path), env, {});
 
+test("copied HTML preserves any opt-out on both links, without other query data", t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "location");
+  Object.defineProperty(globalThis, "location", { configurable: true,
+    value: new URL(origin + "/learn/linux?track=1&private=secret&track=0#notes") });
+  t.after(() => previous ? Object.defineProperty(globalThis, "location", previous) : delete globalThis.location);
+  const snippet = embedCode("/learn/linux");
+  assert.deepEqual([...snippet.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1]), [
+    origin + "/embed/learn/linux?track=0", origin + "/learn/linux?track=0"
+  ]);
+  assert.doesNotMatch(snippet, /track=1|secret|notes/);
+});
+
 test("only catalog entries get an embed with a standalone fallback", async () => {
   for (const path of [...lessons.map(l => "/learn/" + l.slug), ...apps.map(a => "/app/" + a)]) {
     const snippet = embedCode(path, origin);

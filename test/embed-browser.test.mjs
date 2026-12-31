@@ -26,7 +26,7 @@ const host = createServer((request, response) => {
   if (searchParams.has("deny"))
     response.setHeader("Permissions-Policy", "cross-origin-isolated=(self)");
   const snippet = embedCode(pathname, origin)
-    .replace('" loading=', '?track=0&image=none.erofs&keep=1&relay=1&wipe=1" loading=');
+    .replace('" loading=', '?track=1&track=0&image=none.erofs&keep=1&relay=1&wipe=1" loading=');
   response.end('<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>' + snippet);
 });
 let browser;
@@ -115,6 +115,58 @@ try {
   assert.equal(await card.locator("#open").getAttribute("href"), fallback);
   await context.unroute(config);
   console.log("ok  unavailable runtime leaves the standalone exercise accessible");
+
+  // Open the card directly (no iframe clipboard restriction) with a slow
+  // check. Keep teardown observable even if the server stops returning HTML.
+  const kernel = origin + "/vendor/unkernel/web.mjs", wland = origin + "/vendor/wland/client.mjs";
+  const script = body => route => route.fulfill({ contentType: "text/javascript", body });
+  await page.route(kernel, script(`
+    export function createKernel() {
+      const shell = Promise.withResolvers();
+      window.quit = () => shell.resolve({exitCode: 0});
+      return {
+        vsock: { listen() {} },
+        exec(_, args) {
+          if (args[2] === "solo") return shell.promise;
+          return new Promise(resolve => { window.finishCheck = () => resolve({exitCode: 0}); });
+        },
+        async stop() { window.stopped = true; shell.resolve({exitCode: 0}); }
+      };
+    }
+  `));
+  await page.route(wland, script(`
+    export function createStreamLink() {}
+    export function createWland({clipboard, onWindowsChange}) {
+      window.bridge = clipboard;
+      setTimeout(onWindowsChange);
+      return { windows: () => [{ title: "Ready", raise() {} }], dispose() {} };
+    }
+  `));
+  const direct = origin + "/embed/learn/linux?track=0";
+  await page.goto(direct);
+  await page.route(direct, route => route.fulfill({ status: 204 }));
+  await page.locator("#start").evaluate(button => button.click());
+  assert(await page.locator("#bench").isHidden());
+  await page.click("#start");
+  await page.click("#check");
+  assert.equal(await page.evaluate(() => window.bridge), false);
+  await page.click("#close");
+  assert.equal(await page.evaluate(() => window.stopped), true);
+  await page.click("#start");
+  await page.locator("#check").waitFor();
+  await page.evaluate(() => window.finishCheck());
+  assert(await page.locator("#check:enabled").isVisible());
+  assert.equal(await page.locator("#message").textContent(), "");
+  assert.equal(await page.locator("#open").getAttribute("href"), fallback);
+  await page.evaluate(() => window.quit());
+  await page.getByText("You can still check your work", { exact: false }).waitFor();
+  await page.click("#check");
+  await page.evaluate(() => window.finishCheck());
+  await page.locator("#message.success").waitFor();
+  await page.click("#close");
+  for (const route of [kernel, wland, direct]) await page.unroute(route);
+  assert.deepEqual(failures, []);
+  console.log("ok  direct cards disable clipboard, end locally and ignore an old result after restart");
   if (process.env.IMG) {
     await visit("/learn/linux", true);
     await card.locator("#start").click();
