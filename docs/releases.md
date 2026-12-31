@@ -22,6 +22,23 @@ changelog entry names the image it shipped with: the Omarchy version and the day
 release that changes the image carries an **Image** section, because a machine kept in a visitor's
 browser keeps only its home folder across a new image.
 
+### Browser updates
+
+A page-only release keeps the current Linux image. Use the same image file for testing and
+publishing. The release script reads the deployed image name from `/config.js` before publishing
+and compares it with the local filename and content hash. If they differ, check the selected
+file. Only set `WITH_IMAGE=1` when shipping a new image.
+
+For v0.3.0, use the existing Omarchy 4.6.1 image and its matching packs. In a clean checkout
+of the release branch, run the checks with the following command.
+
+```sh
+IMAGE_FILE=arch-next.erofs bash scripts/release.sh
+```
+
+The expected image is `arch-next-41f8af888f85.erofs`. Keep the same `IMAGE_FILE` setting
+when running the publish step from the merged commit on `main`.
+
 ## Where the version shows
 
 The homepage's footer, the top of the licences page (`site/about.html`), every usage count (`version`),

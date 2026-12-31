@@ -7,6 +7,18 @@ set -euo pipefail
 cd "$(dirname "$0")"; ROOT=..; BUCKET=unomarchy-images; PART=$((32 * 1048576))
 IMAGE_FILE="${IMAGE_FILE:-$ROOT/arch.erofs}"
 W="npx --yes wrangler"
+# Follow symlinks to local image and pack files, including on macOS.
+file_bytes() { node -p 'require("node:fs").statSync(process.argv[1]).size' -- "$1"; }
+sha=$(shasum -a 256 "$IMAGE_FILE" | cut -d' ' -f1)
+name="$(basename "$IMAGE_FILE" .erofs)-${sha:0:12}.erofs"
+
+# The release command supplies the live image name for a page-only update.
+# Publishing the wrong name would switch disks even if no image was uploaded.
+if [ -n "${SKIP_IMAGE:-}" ] && [ -n "${EXPECTED_IMAGE:-}" ] && [ "$name" != "$EXPECTED_IMAGE" ]; then
+  echo "The live site uses $EXPECTED_IMAGE. Select its matching IMAGE_FILE instead of $name." >&2
+  exit 1
+fi
+
 # Optional small-chunk packs stay independent from the original fast and full
 # packs. A page-only rollout may opt in after both matching objects are present.
 if [ -z "${SKIP_IMAGE:-}" ]; then
@@ -33,15 +45,13 @@ rm -f public/vendor/wland/cli.* public/vendor/wland/*.d.mts
 [ -f "${IMAGE_FILE%.erofs}.packages.txt" ] && cp "${IMAGE_FILE%.erofs}.packages.txt" public/packages.txt
 find public -size +25M -print | grep . && { echo "a page file is over the 25 MiB asset limit"; exit 1; } || true
 
-# The image: named by its content, split into parts, uploaded once.
-sha=$(shasum -a 256 "$IMAGE_FILE" | cut -d' ' -f1); size=$(stat -f%z "$IMAGE_FILE" 2>/dev/null || stat -c%s "$IMAGE_FILE"); name="$(basename "$IMAGE_FILE" .erofs)-${sha:0:12}.erofs"
 if [ -z "${SKIP_IMAGE:-}" ]; then
   $W r2 bucket create $BUCKET 2>&1 | grep -qiE "created|already exists" || $W r2 bucket list | grep -q "$BUCKET" || { echo "could not create the bucket $BUCKET"; exit 1; }
   # put FILE NAME: store a file in the bucket as equal parts under NAME, with a manifest written last
   # (its presence means the object is complete). wrangler uploads at most 315 MB per object.
   put() { local file=$1 key=$2 sum bytes tmp n i
     if $W r2 object get "$BUCKET/$key/manifest.json" --remote --pipe >/dev/null 2>&1; then echo "$key is already uploaded"; return; fi
-    sum=$(shasum -a 256 "$file" | cut -d' ' -f1); bytes=$(stat -f%z "$file" 2>/dev/null || stat -c%s "$file"); tmp=$(mktemp -d)
+    sum=$(shasum -a 256 "$file" | cut -d' ' -f1); bytes=$(file_bytes "$file"); tmp=$(mktemp -d)
     python3 -I -c "
 import sys
 f=open(sys.argv[1],'rb'); i=0
@@ -80,4 +90,4 @@ while True:
   fi
 fi
 
-$W deploy --var "COMPACT_PACK:${COMPACT_PACK:-0}" --var "SOLO_PACK:${SOLO_PACK:-0}" --var "BROTLI_PACKS:${BROTLI_PACKS:-0}" --var "IMAGE:$name" --var "START_BYTES:${START_BYTES:-$(stat -f%z "${IMAGE_FILE%.erofs}.pack" 2>/dev/null || stat -c%s "${IMAGE_FILE%.erofs}.pack" 2>/dev/null || echo 330000000)}"
+$W deploy --var "COMPACT_PACK:${COMPACT_PACK:-0}" --var "SOLO_PACK:${SOLO_PACK:-0}" --var "BROTLI_PACKS:${BROTLI_PACKS:-0}" --var "IMAGE:$name" --var "START_BYTES:${START_BYTES:-$(file_bytes "${IMAGE_FILE%.erofs}.pack" 2>/dev/null || echo 330000000)}"

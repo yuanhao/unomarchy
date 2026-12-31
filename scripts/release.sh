@@ -51,7 +51,15 @@ fi
 if [ -z "$PUBLISH" ]; then echo "Checks done. Nothing was changed. To release: bash scripts/release.sh --publish"; exit 0; fi
 
 echo "Deploying..."
-if [ -n "${WITH_IMAGE:-}" ]; then IMAGE_FILE="../$IMAGE_FILE" bash deploy/deploy.sh; else SKIP_IMAGE=1 IMAGE_FILE="../$IMAGE_FILE" bash deploy/deploy.sh; fi
+if [ "${WITH_IMAGE:-0}" = 1 ]; then
+  IMAGE_FILE="../$IMAGE_FILE" bash deploy/deploy.sh
+else
+  # Page-only releases must keep the system the live desktop already uses.
+  current=$(curl -fsS --max-time 20 "${SITE%/}/config.js" |
+    sed -n 's/.*window\.UNOMARCHY_IMAGE="\([a-zA-Z0-9._-]*\.erofs\)".*/\1/p') || stop "could not read the live image name"
+  [ -n "$current" ] || stop "missing live image name in config.js"
+  EXPECTED_IMAGE="$current" SKIP_IMAGE=1 IMAGE_FILE="../$IMAGE_FILE" bash deploy/deploy.sh
+fi
 node tools/live-check.mjs "$SITE" "$V" || stop "deployed, but the live check failed: no tag was made"
 
 # The notes: this version's entry in CHANGELOG.md, without its heading.
