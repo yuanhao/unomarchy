@@ -18,6 +18,20 @@ const rows = () => page.evaluate(() => window.menu.state.rows.map((r) => r.label
 const pick = async (label) => { const i = (await rows()).indexOf(label); if (i < 0) return false; await page.evaluate((i) => { const S = window.menu.state; S.sel = i; S.cursorActive = true; }, i); await page.keyboard.press("Enter"); await sleep(250); return true; };
 const windows = () => page.evaluate(() => window.tiler.windows().length);
 try {
+  // Exercise the new tab without contacting the example site, and keep
+  // both the desktop's clipboard and network requests inside this profile.
+  const context = page.context();
+  await context.route(url => /^https?:$/.test(url.protocol) &&
+    (url.origin !== "http://localhost:" + PORT || url.pathname === "/geo"),
+    route => route.request().url() === "https://example.com/" ?
+      route.fulfill({ contentType: "text/html", body: "<title>Link destination</title>" }) :
+      route.abort("blockedbyclient"));
+  await context.addInitScript(() => {
+    let value = "";
+    Object.defineProperty(navigator, "clipboard", { value: {
+      writeText: async text => { value = text; }, readText: async () => value, write: async () => {}
+    } });
+  });
   let t = Date.now(); await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0&idle=0`);
   await wait(() => window.bootErr || window.readyMs, null, 180000); const err = await page.evaluate(() => window.bootErr || "");
   check("starts", !err, err || `ready ${(await page.evaluate(() => window.readyMs / 1000)).toFixed(1)} s after the page opened`); if (err) throw new Error("no start");
@@ -208,10 +222,15 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   check("a page opens in the visitor's own browser, or as a link when the tab is refused", /^https:\/\/example\.com\/?$/.test(outUrl) && held === "block https://example.net/x" && outApp === "1\n1", `${outUrl}; ${held}; ${outApp.replace("\n", "/")}`);
   check("System has Reset This Machine", sysRows.includes("Reset This Machine") && sysRows.includes("Lock"), sysRows.join(", "));
   await sh("echo 'try me 42' | sudo -S -k rm -f /usr/share/omarchy/shell/plugins/menu/MenuModel.js; sync"); await sleep(2500); await page.reload(); await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 240000 }); await sleep(300);
+  // A delayed pack update used to replace the entire recovery interface.
+  await page.evaluate(() => { window.swStats = { chunks: 100, arrived: 3 }; });
+  await sleep(1100);
   const outs = await page.evaluate(() => ({ err: !!window.bootErr, b: [...document.querySelectorAll("#boot button")].map((b) => b.textContent) })); check("a stored machine that fails to start offers a visit without it and its deletion", outs.err && outs.b.length === 2, JSON.stringify(outs));
   page.once("dialog", (d) => d.accept()); await page.evaluate(() => document.querySelectorAll("#boot button")[1].click()); await sleep(2500); await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 240000 });
   const clean = (await sh("[ -e /usr/share/omarchy/shell/plugins/menu/MenuModel.js ] && echo model; cat /etc/unomarchy-test 2>/dev/null || echo none; sudo -n true && echo root")).replace(/\s+/g, " ");
   check("deleting it starts a clean machine", clean === "model none root" && !(await page.evaluate(() => window.bootErr)), clean);
+  check("reset approval is consumed by this reload", await page.evaluate(() =>
+    !history.state?.unomarchyResetAt && !localStorage.getItem("unomarchy.wipe")));
   await page.evaluate(() => window.menu.close());
   // Appearance > Top Bar and Dock apply at once; the editor rows have an editor; the home folders are there.
   const look = () => page.evaluate(() => ({ bg: document.getElementById("bar").dataset.bg, bar: getComputedStyle(document.getElementById("bar")).display !== "none", dock: window.dock.opened, h: document.getElementById("desktop").offsetHeight }));
@@ -227,8 +246,33 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   // The ways out of a broken machine: a reset link while a stored machine starts, and ?wipe=1, which leaves the address once done.
   await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0&idle=0`);
   check("a stored machine shows a reset link while it starts", await page.waitForSelector("#bootreset", { state: "attached", timeout: 30000 }).then(() => true, () => false));
-  await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0&idle=0&wipe=1`);
-  check("?wipe=1 leaves the address once it has wiped", await page.waitForFunction(() => !/wipe/.test(location.search), null, { timeout: 60000 }).then(() => true, () => false));
+  await page.goto(`http://localhost:${PORT}/options.html?track=0`);
+  await page.selectOption("#keep", "wipe");
+  check("reset requests cannot be copied from options", await page.isDisabled("#copy") && !(await page.textContent("#link")).includes("wipe=1"));
+  const resetURL = await page.getAttribute("#go", "href");
+  check("reset preserves the tracking opt-out", new URL(resetURL).searchParams.get("track") === "0");
+  await page.evaluate(async () => {
+    const disk = await (await navigator.storage.getDirectory()).getDirectoryHandle("kwdisk", { create: true });
+    await disk.getFileHandle("reset-marker", { create: true });
+    // Old builds stored this across tabs. It must never bypass confirmation.
+    localStorage.setItem("unomarchy.wipe", "1");
+  });
+  const marker = () => page.evaluate(async () => {
+    const disk = await (await navigator.storage.getDirectory()).getDirectoryHandle("kwdisk", { create: true });
+    try { await disk.getFileHandle("reset-marker"); return true; }
+    catch (e) { if (e.name === "NotFoundError") return false; throw e; }
+  });
+  for (const accept of [false, true]) {
+    let prompted = false;
+    page.once("dialog", async d => {
+      prompted = d.type() === "confirm" && d.message().includes("Delete the saved machine");
+      await (prompted && accept ? d.accept() : d.dismiss());
+    });
+    await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0&idle=0&wipe=1`);
+    await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 120000 });
+    check("reset asks before deleting and leaves the address", prompted && !new URL(page.url()).searchParams.has("wipe"));
+    check(accept ? "confirmation clears the stored disk" : "cancelling preserves the disk", (await marker()) === !accept);
+  }
   check("and the clean machine starts", await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 120000 }).then(() => page.evaluate(() => !window.bootErr), () => false));
   // The opt-ins apply to a disposable visit only. Reopen the stored machine
   // with the same options to verify that its files and Chromium flags survived.

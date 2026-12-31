@@ -1,32 +1,53 @@
-// Usage counts (PostHog): page views, a desktop start with the options in its address, when it was
-// ready and how long it took, and a few named events the pages send (a click on a Start link, the
-// film's sound turned on, the relay connected). Nothing typed, no address beyond the page's path and
-// the start's options, no automatic click capture, no recording, no cookie. The visitor is a random
-// id kept in this browser. Each event carries unomarchy's version and where the visit came from: the
-// referring site's domain (never its address) and utm_source / utm_medium / utm_campaign. Off on
-// localhost, and on a page opened with ?track=0.
-import { VERSION } from "/version.mjs";
+// Track only known product outcomes and listed routes. No URL parameters,
+// DOM capture, clipboard, commands, exception details, or session replay.
+import { VERSION } from "./version.mjs";
+import { completedAgain, telemetry } from "./metrics.mjs";
 const KEY = "phc_l1jtx4tZRSCf0wcwuvPgC6fXGpyvOxus4bsqOS4BOI2", HOST = "https://us.i.posthog.com/i/v0/e/";
-const off = /^(localhost|127\.|\[::1\])/.test(location.hostname) || location.protocol === "file:" || new URLSearchParams(location.search).get("track") === "0";
-function who() { try { let id = localStorage.getItem("unomarchy.visitor"); if (!id) { id = crypto.randomUUID(); localStorage.setItem("unomarchy.visitor", id); } return id; } catch { return "no-storage"; } }
-// Read on the first tracked page of a tab and kept for that tab (sessionStorage), so a desktop
-// started two pages later still counts toward the channel that brought the visitor. Later pages
-// could not tell anyway: the Worker sends "referrer-policy: no-referrer", so our own pages pass none.
-function source() {
-  try { const saved = JSON.parse(sessionStorage.getItem("unomarchy.source")); if (saved && typeof saved === "object") return saved; } catch {}
-  const s = {};
-  try {
-    const q = new URLSearchParams(location.search), ref = document.referrer ? new URL(document.referrer).hostname : "";
-    if (ref && ref !== location.hostname) s.$referring_domain = ref;
-    for (const k of ["utm_source", "utm_medium", "utm_campaign"]) if (q.get(k)) s[k] = q.get(k).slice(0, 80);
-  } catch {}
-  try { sessionStorage.setItem("unomarchy.source", JSON.stringify(s)); } catch {}
-  return s;
+const optedOut = new URLSearchParams(location.search).get("track") === "0";
+const off = optedOut || navigator.globalPrivacyControl === true || location.hostname !== "unomarchy.com";
+
+// Keep the opt-out on same-site navigation, including links added after boot.
+export function localLink(path) {
+  const url = new URL(path, location.href);
+  if (optedOut && url.origin === location.origin) url.searchParams.set("track", "0");
+  return url.href;
 }
-export function track(event, props = {}) {
+if (optedOut) {
+  const follow = event => {
+    const link = event.target.closest?.("a[href]");
+    if (link && !link.getAttribute("href").startsWith("#") && link.origin === location.origin)
+      link.href = localLink(link.href);
+  };
+  for (const type of ["click", "auxclick", "contextmenu"]) document.addEventListener(type, follow, true);
+}
+
+// Deliberately coarse attribution. Do not retain arbitrary referral URLs or
+// campaign strings supplied by a visitor.
+function source() {
+  const known = ["github", "youtube", "omarchy", "reddit", "x", "class", "guide", "meetup"];
+  const from = new URLSearchParams(location.search).get("utm_source");
+  if (known.includes(from)) return from;
+  try {
+    const host = new URL(document.referrer).hostname;
+    if (host === location.hostname) return "internal";
+    return known.find(name => host === name + ".com" || host.endsWith("." + name + ".com")) ||
+      (host === "omarchy.org" ? "omarchy" : "other");
+  } catch { return "direct"; }
+}
+
+export function track(event, props) {
   if (off) return;
   try {
-    fetch(HOST, { method: "POST", keepalive: true, headers: { "content-type": "application/json" },
-      body: JSON.stringify({ api_key: KEY, event, distinct_id: who(), properties: { site: "unomarchy", version: VERSION, $current_url: location.origin + location.pathname, $process_person_profile: false, ...source(), ...props } }) }).catch(() => {});
-  } catch {}
+    const path = location.pathname, safe = telemetry(event, path, props);
+    if (!safe) return;
+    let id = localStorage.getItem("unomarchy.visitor");
+    if (!id) { id = crypto.randomUUID(); localStorage.setItem("unomarchy.visitor", id); }
+    if (event === "lesson_complete") safe.return_days_2_7 = completedAgain(localStorage);
+    fetch(HOST, { method: "POST", keepalive: true, referrerPolicy: "no-referrer", credentials: "omit",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ api_key: KEY, event, distinct_id: id, properties: {
+        site: "unomarchy", version: VERSION, $current_url: location.origin + path, $process_person_profile: false,
+        channel: source(), ...safe
+      } }) }).catch(() => {});
+  } catch { /* Analytics must not block a visit, including when storage is denied. */ }
 }

@@ -1,3 +1,4 @@
+import { pageFor, previousAddress } from "./site/routes.mjs";
 // The local server: the page, unkernel, the image (by byte range) and a relay for tests, on this
 // computer only. The public deployment is the Worker in deploy/; this is for development and tests.
 import { createServer } from "node:http";
@@ -7,9 +8,9 @@ import { createRelay } from "./relay/relay.mjs";   // the relay a visitor runs o
 
 const HERE = new URL(".", import.meta.url).pathname, SITE = join(HERE, "site"), UK = join(HERE, "node_modules/unkernel/dist"), WL = join(HERE, "node_modules/wland/dist");
 const PORT = +process.env.PORT || 8790, HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]), ORIGINS = new Set([...HOSTS].map((h) => `http://${h}`));
-const TYPES = { ".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".sh": "text/plain; charset=utf-8", ".erofs": "application/octet-stream", ".pack": "application/octet-stream", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".txz": "application/octet-stream" };
+const TYPES = { ".xml": "application/xml", ".txt": "text/plain", ".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".sh": "text/plain; charset=utf-8", ".erofs": "application/octet-stream", ".pack": "application/octet-stream", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".txz": "application/octet-stream" };
 // Only what the page needs is served: no dotfiles, no node_modules, no sources of the build.
-const PUBLIC = /^\/(index\.html|about\.html|home\.html|options\.html|track\.mjs|version\.mjs|assets\/[\w.-]+|internet\.html|relay\.sh|relay\.mjs|app\.mjs|guest-start\.sh|fast\.html|fast(?:-filters|-runtime|-wm|-menu|-apps|-picker|-bt|-extra|-panels|-unavailable|-lock)?\.mjs|guest-fast\.sh|addon(?:-[a-z0-9]+)?\.txz(?:\.\d)?|packages\.txt|sw\.js|config\.js|[\w.-]+\.pack|[\w.-]+\.erofs|vendor\/unkernel\/[\w./-]+|vendor\/wland\/[\w./-]+)$/;
+const PUBLIC = /^\/(touch-keys\.mjs|solo(?:-ui)?\.mjs|solo\.html|playground\.css|playground\.mjs|routes\.mjs|guide\.(?:css|mjs)|theme-list\.mjs|assets\/themes\/[\w-]+\.jpg|robots\.txt|sitemap\.xml|llms\.txt|boot-pack\.mjs|metrics\.mjs|index\.html|about\.html|home\.html|options\.html|track\.mjs|version\.mjs|assets\/[\w.-]+|internet\.html|relay\.sh|relay\.mjs|app\.mjs|guest-start\.sh|fast\.html|fast(?:-filters|-runtime|-wm|-menu|-apps|-picker|-bt|-extra|-panels|-unavailable|-lock)?\.mjs|guest-fast\.sh|addon(?:-[a-z0-9]+)?\.txz(?:\.\d)?|packages\.txt|sw\.js|config\.js|[\w.-]+\.pack|[\w.-]+\.erofs|vendor\/unkernel\/[\w./-]+|vendor\/wland\/[\w./-]+)$/;
 // The headers the machine needs: threads and shared memory want a cross-origin isolated page.
 const ISOLATE = { "cross-origin-opener-policy": "same-origin", "cross-origin-embedder-policy": "require-corp", "cross-origin-resource-policy": "same-origin" };
 // Bytes sent per file, at /stats: the image is read by range, so this is the real download of a run.
@@ -22,15 +23,21 @@ const server = createServer((req, res) => {
   const u = new URL(req.url, "http://x");
   // Where the visitor is, for the weather. The public Worker reads it off the request; here Omarchy's own lookup is asked.
   if (u.pathname === "/geo") { fetch("https://geo.omarchy.org/", { signal: AbortSignal.timeout(6000) }).then((r) => r.text()).then((t) => { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store", ...ISOLATE }); res.end(t); }, () => { res.writeHead(502, ISOLATE).end("{}"); }); return; }
-  if (u.pathname === "/config.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE }); return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(process.env.IMAGE || "arch.erofs")};`); }
+  if (u.pathname === "/config.js") { res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store", ...ISOLATE }); return res.end(`window.UNOMARCHY_IMAGE=${JSON.stringify(process.env.IMAGE || "arch.erofs")};window.UNOMARCHY_COMPACT_PACK=${process.env.COMPACT_PACK === "1"};window.UNOMARCHY_SOLO_PACK=${process.env.SOLO_PACK === "1"};`); }
   if (u.pathname === "/stats" && u.searchParams.has("order")) { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(order)); }
   if (u.pathname === "/stats") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(sent)); }
   let p; try { p = normalize(decodeURIComponent(u.pathname)); } catch { res.writeHead(400).end("bad path"); return; }
-  if (p === "/" || p === "/desktop") p = "/fast.html";   // the site opens on the fast page; the one that runs Hyprland is /index.html
-  if (!PUBLIC.test(p) || p.includes("..")) { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
+  const previous = previousAddress(u);
+  if (previous) { res.writeHead(p === "/" ? 302 : 301, {location: previous + u.search}).end(); return; }
+  const page = pageFor(u.pathname);
+  if (page) p = page;
+  if ((!page && !PUBLIC.test(p)) || p.includes("..")) { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
   const file = p.startsWith("/vendor/unkernel/") ? join(UK, p.slice(17)) : p.startsWith("/vendor/wland/") ? join(WL, p.slice(14)) : /\.(erofs|pack)$|^\/addon|^\/packages\.txt$/.test(p) ? join(HERE, p) : p === "/relay.sh" ? join(HERE, "relay/relay.sh") : p === "/relay.mjs" ? join(HERE, "relay.bundle.mjs") : join(SITE, p);   // built files sit at the top, the pages in site/
   let st; try { st = statSync(file); if (!st.isFile()) throw 0; } catch { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
   const h = { "content-type": TYPES[extname(file)] || "application/octet-stream", "accept-ranges": "bytes", "cache-control": "no-store", ...ISOLATE };
+  h["referrer-policy"] = "no-referrer";
+  h["x-content-type-options"] = "nosniff";
+  if (["/fast.html", "/solo.html", "/index.html"].includes(p)) h["x-robots-tag"] = "noindex";
   const count = (n) => { const k = (sent[p] ||= { bytes: 0, requests: 0 }); k.bytes += n; k.requests++; };
   const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
   if (m) { const a = +m[1], b = m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;

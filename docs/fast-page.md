@@ -60,8 +60,8 @@ web pages by unkernel's author) and draws the bar, Omarchy's menu (`fast-menu.mj
 - **The machine is kept between visits.** Its disk is stored in this browser (unkernel's data disk, in OPFS), so the
   home folder, installed software, `/etc` and the downloaded add-ons are there at the next visit, and `/` has 4 GB instead
   of the 1 GB of a machine in memory. Nothing leaves the browser. A second tab, or a browser that gives no storage, gets
-  a machine in memory and says so. `?keep=0` asks for that; `unomarchy-reset` in a terminal, or `?wipe=1`, deletes the
-  stored disk, and so does System > Reset This Machine. A start that fails or takes too long with a stored
+  a machine in memory and says so. `?keep=0` requests a temporary machine. The `?wipe=1` option asks for confirmation
+  before deleting the stored disk. You can also use `unomarchy-reset` or System > Reset This Machine. A start that fails or takes too long with a stored
   machine offers a visit without it, or its deletion. Under a new image only the home folder is carried over: what
   was changed in the old system is dropped, with one extra start. The browser may still evict it when short of space. When the browser has no room left for the
   disk, the machine stops taking changes: the page says so, runs the next visit in memory, and tries the disk again

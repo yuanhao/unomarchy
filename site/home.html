@@ -16,7 +16,7 @@
 <link rel="canonical" href="https://unomarchy.com/">
 <!-- seo:ld:start (written by tools/build-pages.mjs) -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"unomarchy","alternateName":"Omarchy in your browser","description":"Omarchy (DHH's Arch Linux desktop) running inside a browser tab, on your own computer. Unofficial.","url":"https://unomarchy.com/","applicationCategory":"OperatingSystem","operatingSystem":"Any, in a current browser (Chromium-based; Firefox or Safari with JSPI)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/yuanhao/unomarchy/blob/main/LICENSE","codeRepository":"https://github.com/yuanhao/unomarchy","author":{"@type":"Person","name":"Yuanhao Li","url":"https://x.com/yuanhao"}}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is this real Omarchy?","acceptedAnswer":{"@type":"Answer","text":"Its programs are. It is Omarchy's own package (omarchy 4.6.1) on Arch Linux ARM, and its menu, key bindings, themes and scripts run unchanged. What differs: the page itself places the windows and draws the bar and menu, in place of Hyprland and Omarchy's shell, which are slow on an emulated processor (a page that runs Hyprland itself is at /index.html), and the launcher's search carries one small patch."}},{"@type":"Question","name":"Do I need to install anything?","acceptedAnswer":{"@type":"Answer","text":"No. It runs in a browser tab. The first start downloads about 185 MB; later starts reuse it."}},{"@type":"Question","name":"Is it free?","acceptedAnswer":{"@type":"Answer","text":"Yes. No account, no time limit."}},{"@type":"Question","name":"Where does it run?","acceptedAnswer":{"@type":"Answer","text":"On your computer, inside the tab: a Linux kernel compiled to WebAssembly. What you type is not sent to this site. Your files and settings are kept in your browser's storage."}},{"@type":"Question","name":"How fast is it?","acceptedAnswer":{"@type":"Answer","text":"A first visit reaches a ready desktop in about 13 seconds, a return visit in 6 to 7 (measured on the live site). Programs run slower than on real hardware, because the processor is emulated: from about 5 times for compiled code to about 30 times for scripting languages. Fine for learning Omarchy, not for daily work."}},{"@type":"Question","name":"Can it go online and install software?","acceptedAnswer":{"@type":"Answer","text":"Yes, through a small relay you run on your own computer, so the connections leave from your network. Then pacman works, from Omarchy's repository and Arch Linux ARM."}},{"@type":"Question","name":"Is it official?","acceptedAnswer":{"@type":"Answer","text":"No. unomarchy is not affiliated with Omarchy, its author or 37signals."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is this real Omarchy?","acceptedAnswer":{"@type":"Answer","text":"Its programs are. It is Omarchy's own package (omarchy 4.6.1) on Arch Linux ARM, and its menu, key bindings, themes and scripts run unchanged. What differs: the page itself places the windows and draws the bar and menu, in place of Hyprland and Omarchy's shell, which are slow on an emulated processor (a page that runs Hyprland itself is at /index.html), and the launcher's search carries one small patch."}},{"@type":"Question","name":"Do I need to install anything?","acceptedAnswer":{"@type":"Answer","text":"No. It runs in a browser tab. An earlier version of the desktop downloaded about 185 MB at first start. Later visits can reuse cached data."}},{"@type":"Question","name":"Is it free?","acceptedAnswer":{"@type":"Answer","text":"Yes. No account, no time limit."}},{"@type":"Question","name":"Where does it run?","acceptedAnswer":{"@type":"Answer","text":"On your computer, inside the tab: a Linux kernel compiled to WebAssembly. What you type is not sent to this site. The regular desktop keeps changes locally when storage is available. App links, lessons and theme previews start separate temporary sessions."}},{"@type":"Question","name":"How fast is it?","acceptedAnswer":{"@type":"Answer","text":"An earlier live-site test on one Mac took about 13 seconds to start the desktop and 6 to 7 seconds to return. Your connection and hardware affect startup. Heavy programs take longer on the emulated processor."}},{"@type":"Question","name":"Can it go online and install software?","acceptedAnswer":{"@type":"Answer","text":"Yes, through a small relay you run on your own computer, so the connections leave from your network. Then pacman works, from Omarchy's repository and Arch Linux ARM."}},{"@type":"Question","name":"Is it official?","acceptedAnswer":{"@type":"Answer","text":"No. unomarchy is not affiliated with Omarchy, its author or 37signals."}}]}</script>
 <!-- seo:ld:end -->
 </head>
 <body>
@@ -29,22 +29,40 @@ section{scroll-margin-top:56px}
 .btn{transition:transform .15s,filter .15s}.btn:hover{transform:translateY(-2px);filter:brightness(1.12);color:var(--bg)}
 .tile{transition:border-color .2s,transform .2s}.tile:hover{border-color:var(--accent)!important;transform:translateY(-3px)}
 .chip:hover{border-color:var(--accent)!important}
-.chore{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:3px;animation:strike .5s backwards}
-.yes{animation:rise .7s backwards 2.5s}
 .cur{animation:blink 1.1s steps(1) infinite}
 .bar5{transform-origin:left;animation:fill 15s linear infinite}
-@keyframes strike{from{color:var(--hi);text-decoration-color:transparent}}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}}
 @keyframes blink{50%{opacity:0}}
 @keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .show-s{display:none}
 @media (max-width:820px){.tile{grid-column:1/-1!important}.hide-s{display:none!important}.show-s{display:block}.cta{width:100%;justify-content:center;box-sizing:border-box}}
-@media (prefers-reduced-motion:reduce){.chore,.yes,.cur,.bar5{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.cur,.bar5{animation:none!important}}
 .ws.on{font-size:0}.ws.on::before{content:"";display:inline-block;width:11px;height:11px;background:var(--hi);border-radius:3px}
 .chip{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;background:transparent;border:2px solid var(--line);border-radius:6px;color:var(--fg);font:inherit;cursor:pointer}
 .chip i{display:inline-block;width:14px;height:14px;border-radius:3px;border:2px solid var(--mute);box-sizing:border-box}
 .chip[aria-pressed=true]{background:var(--panel);border-color:var(--accent);color:var(--hi);font-weight:700}.chip[aria-pressed=true] i{background:var(--accent);border-color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#top{display:grid;grid-template-columns:0.9fr 1.15fr;align-items:center;gap:40px;padding:clamp(48px,7vw,100px) 0}
+.prompt{color:var(--green);font-weight:700}.prompt span{color:var(--fg)}
+.invitation h1{font-size:clamp(38px,3.95vw,56px);letter-spacing:-.068em;line-height:1.13;color:var(--hi);margin:18px 0}
+.invitation em{color:var(--accent);font-style:normal}.invitation p{max-width:45ch;margin:22px 0;font-size:clamp(15px,1.3vw,18px)}
+.start-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:28px}
+.start-actions a{padding:0 20px;display:inline-flex;align-items:center;min-height:54px;font-weight:700;text-decoration:none;box-sizing:border-box}
+.start-actions .btn{border-radius:6px;color:var(--bg);background:var(--accent)}
+.browser-note{font-size:13px;margin-top:14px;color:var(--mute)}
+#showcase{margin:0;min-width:0}#preview{display:block}
+#preview img{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 18px 60px #0004}
+#showcase figcaption,.quick-apps,.paths a{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#showcase figcaption{justify-content:space-between;margin-top:16px;font-size:13px}
+#swatches{display:flex;gap:2px}#swatches button{cursor:pointer;background:none;border:0;padding:6px}
+#swatches button::before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px var(--line)}
+#swatches [aria-pressed="true"]::before{outline:2px solid var(--hi);outline-offset:3px}
+.quick-apps{padding:22px 0;gap:14px 32px;border-block:1px solid var(--line);font-size:16px}
+.quick-apps strong,.paths h2{color:var(--hi)}.quick-apps a:last-child,.paths small{margin-left:auto}
+.paths{padding:70px 0}.paths h2{font-size:clamp(26px,3vw,40px);line-height:1.25;letter-spacing:-.04em}
+.paths a{border-top:1px solid var(--line);padding:18px 0;color:var(--hi);font-size:clamp(15px,1.7vw,21px);text-decoration:none}
+.paths small,.paths span{color:var(--mute);font-size:13px}.paths a:hover,.paths a:hover small{color:var(--accent)}
+@media(max-width:940px){#top{grid-template-columns:1fr;gap:26px;padding:38px 0}.invitation h1{font-size:clamp(32px,7.8vw,60px)}.invitation p{max-width:60ch}.quick-apps a:last-child{margin-left:0}}
+@media(max-width:540px){.quick-apps strong{width:100%}.quick-apps{gap:12px 24px}.paths small{display:none}.paths{padding:36px 0}.start-actions a{width:auto;font-size:13px;padding:0 13px}.start-actions{gap:8px}.ws{display:none!important}.browser-note{font-size:12px}}
 </style>
 <div id="page" class="page" style="background: var(--bg); color: var(--fg); font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 15px; line-height: 1.6; min-height: 100vh">
 
@@ -55,28 +73,49 @@ section{scroll-margin-top:56px}
 </nav>
 <div class="hide-s" style="color: var(--hi)" id="clock" aria-label="Local time"></div>
 <div style="display: flex; align-items: center; gap: 18px">
+<a href="/explore">Explore</a>
+<a href="/learn">Learn</a>
 <a class="hide-s" href="#how" style="color: var(--fg); text-decoration: none">How it works</a>
 <a class="hide-s" href="https://github.com/yuanhao/unomarchy" style="color: var(--fg); text-decoration: none">GitHub</a>
-<a href="https://ko-fi.com/yuanhao" rel="noopener" style="color: var(--amber); text-decoration: none">Buy me a coffee</a>
+<a class="hide-s" href="https://ko-fi.com/yuanhao" rel="noopener" style="color: var(--amber); text-decoration: none">Buy me a coffee</a>
 </div>
 </header>
 
 <main style="max-width: 1180px; margin: 0 auto; padding: 0 20px">
 
-<section id="top" style="padding: clamp(36px, 6vw, 80px) 0 56px; display: flex; flex-direction: column; gap: 10px">
-<div aria-hidden="true" style="font-size: clamp(54px, 12.5vw, 168px); line-height: 0.9; font-weight: 800; color: var(--hi); letter-spacing: -0.055em; margin-left: -0.04em"><span style="color: var(--accent)">un</span>omarchy</div>
-<h1 style="margin: 12px 0 clamp(28px, 4vw, 48px); font-size: clamp(21px, 3.9vw, 50px); line-height: 1.05; font-weight: 800; color: var(--hi); letter-spacing: -0.03em"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">unomarchy: </span>Omarchy, in your <span style="color: var(--accent); white-space: nowrap">browser tab.</span></h1>
-<div style="color: var(--green); font-size: 14px; margin-bottom: 14px">~ ❯ what you need to try Omarchy</div>
-<div class="chore" style="font-size: clamp(18px, 2.6vw, 30px); font-weight: 700; animation-delay: 0.5s">a spare laptop</div>
-<div class="chore" style="font-size: clamp(18px, 2.6vw, 30px); font-weight: 700; animation-delay: 1.1s">a USB stick and a wiped disk</div>
-<div class="chore" style="font-size: clamp(18px, 2.6vw, 30px); font-weight: 700; animation-delay: 1.7s">a free afternoon</div>
-<div class="yes" style="font-size: clamp(18px, 2.6vw, 30px); font-weight: 700; color: var(--green)">✓ a browser tab</div>
-<p style="margin: 26px 0 0; max-width: 640px; font-size: clamp(16px, 1.6vw, 20px)">A real Arch Linux machine with Omarchy's desktop, started by opening a page. For fans, and for everyone who was curious but had no machine to give it.</p>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 22px">
-<a class="btn cta" href="/desktop" style="display: inline-flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 34px; background: var(--accent); color: var(--bg); font-weight: 800; font-size: 18px; text-decoration: none; border-radius: 6px">Start Omarchy <span aria-hidden="true">❯</span></a>
-<span style="color: var(--mute); font-size: 13px">Free. No account. Nothing to install.</span>
-</div>
-<p class="show-s" style="margin: 14px 0 0; font-size: 13px; color: var(--amber)">Made for a computer with a keyboard. On a phone it starts, but it is not comfortable yet.</p>
+<section id="top" aria-labelledby="headline">
+  <div class="invitation">
+    <div class="prompt">~ ❯ <span>unomarchy</span></div>
+    <h1 id="headline">Try Omarchy<br>in your <em>browser.</em></h1>
+    <p>Explore a real Arch Linux desktop. Tile windows, try a theme or write a little code without changing your computer.</p>
+    <div class="start-actions">
+      <a class="btn cta" href="/desktop">Start Omarchy ❯</a>
+      <a class="chip cta" href="/play/omarchy">Take the tour</a>
+    </div>
+    <div class="browser-note">Free. No account. Nothing to install.</div>
+    <p class="show-s">On a phone, tap Super then Enter on the desktop’s bottom bar to open a terminal.</p>
+  </div>
+  <figure id="showcase">
+    <a id="preview" href="/try/tokyo-night"><img id="preview-image" alt="Tokyo Night preview with four tiled windows" src="/assets/themes/tokyo-night.jpg" width="1280" height="720"></a>
+    <figcaption>
+      <div id="swatches" aria-label="Preview a theme"></div>
+      <a id="try-theme" href="/try/tokyo-night">Try Tokyo Night →</a>
+    </figcaption>
+  </figure>
+</section>
+<section class="quick-apps" aria-label="Open a single Linux app">
+  <strong>Open just one app</strong>
+  <a href="/app/terminal">Terminal</a>
+  <a href="/app/vim">Vim</a>
+  <a href="/app/python">Python</a>
+  <a href="/explore">Explore everything →</a>
+</section>
+<section class="paths" aria-label="Start with a task">
+  <h2>What would you like to try?</h2>
+  <a href="/learn/omarchy"><span>01</span> Learn the first shortcuts <small>Desktop tour →</small></a>
+  <a href="/themes"><span>02</span> Find your theme <small>24 previews →</small></a>
+  <a href="/learn"><span>03</span> Practice a Linux skill <small>Seven lessons →</small></a>
+  <a href="/explore#teachers"><span>04</span> Share an exercise <small>For teachers →</small></a>
 </section>
 
 <section aria-label="The film" style="display: flex; flex-direction: column; gap: 12px; padding-bottom: clamp(40px, 7vw, 72px)">
@@ -88,13 +127,13 @@ section{scroll-margin-top:56px}
 
 <section aria-label="How long it takes" style="border-top: 1px solid var(--line); padding: clamp(40px, 7vw, 72px) 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 56px">
 <div style="flex: 0 1 auto">
-<div style="color: var(--mute); font-size: 13px">from click to desktop, the first time, about</div>
+<div style="color: var(--mute); font-size: 13px">from click to desktop on an earlier Mac test, about</div>
 <div style="font-size: clamp(72px, 15vw, 210px); font-weight: 800; line-height: 0.9; color: var(--hi); letter-spacing: -0.05em">15<span style="font-size: 0.32em; color: var(--accent); letter-spacing: 0"> seconds</span></div>
 </div>
 <div style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 14px; padding-bottom: 10px">
 <div style="height: 14px; border: 2px solid var(--line); border-radius: 4px; overflow: hidden" aria-hidden="true"><div class="bar5" style="height: 100%; background: var(--accent)"></div></div>
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 13px; color: var(--mute)"><span>the page loads</span><span>Linux boots</span><span>the desktop appears</span><span style="color: var(--green)">a terminal is waiting</span></div>
-<div>This bar takes fifteen seconds to fill. That is the whole install. After the first visit it is about six, because the machine is already in your browser.</div>
+<div>Startup depends on your device and connection. The first visit downloads Linux. Your browser can reuse the system on later visits.</div>
 </div>
 </section>
 
@@ -113,7 +152,7 @@ section{scroll-margin-top:56px}
 <div style="color: var(--accent); font-weight: 700">The real thing</div>
 <div style="font-size: 14px; line-height: 1.9; color: var(--hi); overflow-x: auto; white-space: nowrap">
 <div><span style="color: var(--green)">~ ❯</span> sudo pacman -S htop</div>
-<div><span style="color: var(--green)">~ ❯</span> nvim notes.md</div>
+<div><span style="color: var(--green)">~ ❯</span> vim notes.md</div>
 <div><span style="color: var(--green)">~ ❯</span> omarchy-theme-set gruvbox</div>
 <div><span style="color: var(--green)">~ ❯</span> <span class="cur" aria-hidden="true">▊</span></div>
 </div>
@@ -128,7 +167,7 @@ section{scroll-margin-top:56px}
 </div>
 <div class="tile" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
 <div style="color: var(--accent); font-weight: 700">It remembers you</div>
-<div>Close the tab. Come back later. Your files, settings and installed software are still there, up to 4 GB, kept in this browser.</div>
+<div>Look for “Saved” on the desktop. When browser storage is available, your files, settings and installed software stay in this browser between visits.</div>
 </div>
 <div class="tile" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
 <div style="color: var(--accent); font-weight: 700">Your GPU, not ours</div>
@@ -147,13 +186,13 @@ section{scroll-margin-top:56px}
 
 <section id="machines" style="padding: clamp(64px, 10vw, 120px) 0 0">
 <h2 style="margin: 0 0 12px; font-size: clamp(30px, 5vw, 60px); line-height: 1.05; color: var(--hi); font-weight: 800; letter-spacing: -0.03em">Pick your machine.</h2>
-<p style="margin: 0 0 24px; max-width: 680px">Every link starts a different computer. Same Omarchy, different build.</p>
+<p style="margin: 0 0 24px; max-width: 680px">Choose how Omarchy starts. Presets that save your work share one desktop in this browser.</p>
 <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px">
-<a class="tile" href="/desktop" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Resident</span><span style="font-size: 13px; color: var(--green)">2 GB · kept</span><span>The default. It remembers your files and settings between visits.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
-<a class="tile" href="/desktop?keep=0" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Ghost</span><span style="font-size: 13px; color: var(--green)">2 GB · this visit only</span><span>Leaves no trace. Close the tab and it never existed.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
-<a class="tile" href="/desktop?keep=0&amp;net=0" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Airgap</span><span style="font-size: 13px; color: var(--green)">2 GB · this visit only · offline</span><span>No internet and nothing stored. For trying things you would rather keep away from your own system.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
-<a class="tile" href="/desktop?mem=4096&amp;cpus=4&amp;vk=1" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Heavy Forge</span><span style="font-size: 13px; color: var(--green)">4 GB · 4 processors · Vulkan</span><span>The big one, for heavy programs and small language models on your own GPU. Experimental.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
-<a class="tile" href="/desktop?mem=1024&amp;gpu=0&amp;wallpaper=0&amp;idle=0&amp;warm=0" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Silent Pocket Pencil</span><span style="font-size: 13px; color: var(--green)">1 GB · no GPU · quiet</span><span>The lightest build, for an old laptop or a browser that is already full of tabs.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
+<a class="tile" href="/desktop?keep=1" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Resident</span><span style="font-size: 13px; color: var(--green)">2 GB · kept</span><span>Open your saved desktop when browser storage is available.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
+<a class="tile" href="/desktop?keep=0" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Ghost</span><span style="font-size: 13px; color: var(--green)">2 GB · this visit only</span><span>Changes disappear when you close the tab.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
+<a class="tile" href="/desktop?keep=0&amp;net=0" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Airgap</span><span style="font-size: 13px; color: var(--green)">2 GB · this visit only · offline</span><span>The guest stays offline. Your changes disappear on close. The browser may cache system files.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
+<a class="tile" href="/desktop?mem=4096&amp;cpus=4&amp;vk=1&amp;keep=1" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Heavy Forge</span><span style="font-size: 13px; color: var(--green)">4 GB · 4 processors · Vulkan</span><span>The big one, for heavy programs and small language models on your own GPU. Experimental.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
+<a class="tile" href="/desktop?mem=1024&amp;gpu=0&amp;wallpaper=0&amp;idle=0&amp;warm=0&amp;keep=1" style="grid-column: span 2; border: 2px solid var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--hi); line-height: 1.15">Silent Pocket Pencil</span><span style="font-size: 13px; color: var(--green)">1 GB · no GPU · quiet</span><span>The lightest build, for an old laptop or a browser that is already full of tabs.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Start ❯</span></a>
 <a class="tile" href="/options.html" style="grid-column: span 2; border: 2px dashed var(--line); border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--fg)"><span style="font-size: 26px; font-weight: 800; color: var(--accent); line-height: 1.15">Build your own</span><span style="font-size: 13px; color: var(--green)">144 named machines</span><span>Pick the memory, the graphics, what is kept and more. It gets a name and a link you can share.</span><span style="margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 700">Open the builder ❯</span></a>
 </div>
 </section>
@@ -161,7 +200,7 @@ section{scroll-margin-top:56px}
 <section id="themes" style="padding: clamp(64px, 10vw, 120px) 0 0">
 <h2 style="margin: 0 0 12px; font-size: clamp(30px, 5vw, 60px); line-height: 1.05; color: var(--hi); font-weight: 800; letter-spacing: -0.03em">One menu changes everything.</h2>
 <p style="margin: 0 0 24px; max-width: 680px">In Omarchy, a theme repaints the whole desktop at once. Try it on this page, then try it on the real thing. <a href="/themes">See all of Omarchy's themes</a>.</p>
-<div id="themes" style="display: flex; flex-wrap: wrap; gap: 10px"></div>
+<div id="palette-options" style="display: flex; flex-wrap: wrap; gap: 10px"></div><p><a id="try-selected" href="/try/tokyo-night">Try Tokyo Night →</a></p>
 </section>
 
 <section id="keys" style="padding: clamp(64px, 10vw, 120px) 0 0">
@@ -188,15 +227,15 @@ section{scroll-margin-top:56px}
 <div style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 64px; font-weight: 800; line-height: 1; color: var(--line)" aria-hidden="true">02</div><div style="color: var(--hi); font-weight: 700; font-size: 18px">The page draws Omarchy's shell</div><div>The bar, menu, launcher and window tiling are drawn by the page from Omarchy's own definitions. That is why they are instant.</div></div>
 <div style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 64px; font-weight: 800; line-height: 1; color: var(--line)" aria-hidden="true">03</div><div style="color: var(--hi); font-weight: 700; font-size: 18px">Programs are the real ones</div><div>Everything in a window is the unmodified program from Arch, drawing through your graphics card.</div></div>
 </div>
-<p style="margin: 28px 0 0; font-size: 13px; color: var(--mute)">Want more memory, no internet, or a machine that leaves no trace? <a href="/options.html">Build your own machine</a>: pick the parts, get a name like <span style="color: var(--green)">Heavy Forge</span> or <span style="color: var(--green)">Ghost</span>, and a link that starts it.</p>
-<p style="margin: 10px 0 0; font-size: 13px; color: var(--mute)">Broke it? <a id="clean" href="/desktop?wipe=1">Start a clean machine</a>. It deletes the machine stored in this browser and starts a new one. Inside the desktop, the same is under System &gt; Reset This Machine.</p>
+<p style="margin: 28px 0 0; font-size: 13px; color: var(--mute)">Want more memory, no internet, or a temporary session? <a href="/options.html">Build your own machine</a>: pick the parts, get a name like <span style="color: var(--green)">Heavy Forge</span> or <span style="color: var(--green)">Ghost</span>, and a link that starts it.</p>
+<p style="margin: 10px 0 0; font-size: 13px; color: var(--mute)">Want a clean start? <a href="/desktop?keep=0">Try a temporary machine</a> or <a id="clean" href="/desktop?keep=1&amp;wipe=1">reset the saved machine</a> after confirmation. Inside the desktop, the same is under System &gt; Reset This Machine.</p>
 </section>
 
 <section id="privacy" style="padding: clamp(64px, 10vw, 120px) 0 0">
-<h2 style="margin: 0; font-size: clamp(34px, 7vw, 96px); line-height: 1; color: var(--hi); font-weight: 800; letter-spacing: -0.04em">It runs on your computer.<br><span style="color: var(--green)">Not ours.</span></h2>
+<h2 style="margin: 0; font-size: clamp(34px, 7vw, 96px); line-height: 1; color: var(--hi); font-weight: 800; letter-spacing: -0.04em">Linux runs <span style="color: var(--green)">on your computer.</span></h2>
 <div style="display: flex; flex-wrap: wrap; gap: 14px 48px; margin-top: 28px">
-<div style="flex: 1 1 380px; font-size: 17px">The machine lives in this tab. Your files and settings are stored in your browser and are never uploaded. There is no account to make.</div>
-<div style="flex: 1 1 380px; font-size: 13px; color: var(--mute)">One thing does reach a server: we count simple usage (visits and starts) with PostHog. The machine's internet does not pass through us at all. It goes out through a small relay you run on your own computer, with one command: <a href="/internet.html">how to connect</a>.</div>
+<div style="flex: 1 1 380px; font-size: 17px">Your regular desktop saves files locally when browser storage is available. App links, lessons and theme previews open a fresh session. Closing the tab discards those changes.</div>
+<div style="flex: 1 1 380px; font-size: 13px; color: var(--mute)">We count starts, lesson completions and other usage with PostHog. <a href="/about">What we measure and how to opt out</a>. The machine's internet does not pass through us at all. It goes out through a small relay you run on your own computer, with one command: <a href="/internet.html">how to connect</a>.</div>
 </div>
 </section>
 
@@ -219,13 +258,13 @@ Buy me a coffee</a>
 <h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">Is this real Omarchy?</h3>
 <p style="margin: 0">Its programs are. It is Omarchy's own package (omarchy 4.6.1) on Arch Linux ARM, and its menu, key bindings, themes and scripts run unchanged. What differs: the page itself places the windows and draws the bar and menu, in place of Hyprland and Omarchy's shell, which are slow on an emulated processor (a page that runs Hyprland itself is at /index.html), and the launcher's search carries one small patch.</p>
 <h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">Do I need to install anything?</h3>
-<p style="margin: 0">No. It runs in a browser tab. The first start downloads about 185 MB; later starts reuse it.</p>
+<p style="margin: 0">No. It runs in a browser tab. An earlier version of the desktop downloaded about 185 MB at first start. Later visits can reuse cached data.</p>
 <h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">Is it free?</h3>
 <p style="margin: 0">Yes. No account, no time limit.</p>
 <h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">Where does it run?</h3>
-<p style="margin: 0">On your computer, inside the tab: a Linux kernel compiled to WebAssembly. What you type is not sent to this site. Your files and settings are kept in your browser's storage.</p>
+<p style="margin: 0">On your computer, inside the tab: a Linux kernel compiled to WebAssembly. What you type is not sent to this site. The regular desktop keeps changes locally when storage is available. App links, lessons and theme previews start separate temporary sessions.</p>
 <h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">How fast is it?</h3>
-<p style="margin: 0">A first visit reaches a ready desktop in about 13 seconds, a return visit in 6 to 7 (measured on the live site). Programs run slower than on real hardware, because the processor is emulated: from about 5 times for compiled code to about 30 times for scripting languages. Fine for learning Omarchy, not for daily work.</p>
+<p style="margin: 0">An earlier live-site test on one Mac took about 13 seconds to start the desktop and 6 to 7 seconds to return. Your connection and hardware affect startup. Heavy programs take longer on the emulated processor.</p>
 <h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">Can it go online and install software?</h3>
 <p style="margin: 0">Yes, through a small relay you run on your own computer, so the connections leave from your network. Then pacman works, from Omarchy's repository and Arch Linux ARM.</p>
 <h3 style="margin: 22px 0 6px; font-size: 16px; color: var(--hi)">Is it official?</h3>
@@ -260,8 +299,7 @@ track("$pageview");
 { const film = document.getElementById("film"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData;
   if (!calm) new IntersectionObserver(([e]) => { if (e.isIntersecting) film.play().catch(() => {}); else film.pause(); }, { threshold: 0.5 }).observe(film);
   film.addEventListener("volumechange", () => { if (!film.muted) track("film_sound"); }, { once: true }); }
-document.getElementById("clean").addEventListener("click", (e) => { if (!confirm("Delete the machine stored in this browser (files, settings, installed software) and start a clean one?")) e.preventDefault(); });
-for (const a of document.querySelectorAll('a[href^="/desktop"]')) a.addEventListener("click", () => track("start_click", { machine: a.getAttribute("href").replace("/desktop", "") || "default" }));
+for (const a of document.querySelectorAll('a[href^="/desktop"]')) a.addEventListener("click", () => track("start_click"));
 const page = document.getElementById("page"), ids = ["top", "what", "keys", "how", "support"], ws = [...document.querySelectorAll(".ws")];
 const onScroll = () => { let at = 0; ids.forEach((id, i) => { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= 140) at = i; }); ws.forEach((w, i) => w.classList.toggle("on", i === at)); };
 addEventListener("scroll", onScroll, { passive: true }); onScroll();
@@ -277,11 +315,30 @@ const palettes = [
 { id: 'kanagawa', name: 'Kanagawa', v: ['#1f1f28', '#2a2a37', '#3a3a4c', '#c8c093', '#dcd7ba', '#9a91b0', '#7e9cd8', '#98bb6c', '#e6c384', '#e46876'] },
 { id: 'latte', name: 'Catppuccin Latte', v: ['#eff1f5', '#e6e9ef', '#bcc0cc', '#4c4f69', '#2f3146', '#5f6278', '#1e66f5', '#2c7d1c', '#9a5a00', '#d20f39'] }
 ];
-const box = document.getElementById("themes");
+const box = document.getElementById("palette-options"), swatches = document.getElementById("swatches");
 for (const p of palettes) {
-  const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.setAttribute("aria-pressed", String(p.id === "tokyo")); b.append(document.createElement("i"), p.name);
-  b.onclick = () => { names.forEach((n, i) => page.style.setProperty(n, p.v[i])); document.body.style.background = p.v[0]; for (const o of box.children) o.setAttribute("aria-pressed", String(o === b)); };
-  box.append(b);
+  const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.append(document.createElement("i"), p.name);
+  const dot = document.createElement("button");
+  dot.type = "button"; dot.title = p.name; dot.setAttribute("aria-label", "Preview " + p.name);
+  dot.style.setProperty("--swatch", p.v[6]);
+  const slug = ({tokyo: "tokyo-night", latte: "catppuccin-latte"})[p.id] || p.id;
+  b.onclick = dot.onclick = () => {
+    names.forEach((n, i) => page.style.setProperty(n, p.v[i]));
+    document.body.style.background = p.v[0];
+    for (const button of [...box.children, ...swatches.children]) button.setAttribute("aria-pressed", String(button === b || button === dot));
+    const image = document.getElementById("preview-image");
+    image.src = "/assets/themes/" + slug + ".jpg";
+    image.alt = p.name + " preview with four tiled windows";
+    document.getElementById("preview").href = "/try/" + slug;
+    for (const id of ["try-theme", "try-selected"]) {
+      const link = document.getElementById(id);
+      link.href = "/try/" + slug;
+      link.textContent = "Try " + p.name + " →";
+    }
+  };
+  b.setAttribute("aria-pressed", String(p.id === "tokyo"));
+  dot.setAttribute("aria-pressed", String(p.id === "tokyo"));
+  box.append(b); swatches.append(dot);
 }
 </script>
 </body>

@@ -45,21 +45,9 @@ const BINDINGS = join(pkg("omarchy-settings", PKG_SETTINGS), "usr/share/omarchy/
 
 // ── Page frame ──────────────────────────────────────────────────────────────────────────────────
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const NAV = [["/", "Home"], ["/desktop", "Start Omarchy"], ["/try-omarchy", "Ways to try Omarchy"], ["/keybindings", "Keybindings"], ["/themes", "Themes"], ["/how-it-works", "How it works"], ["/about", "About"]];
-const CSS = `
-  html { background: #1a1b26; color: #a9b1d6; font: 15px/1.65 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; }
-  body { max-width: 860px; margin: 0 auto; padding: 32px 24px 80px; }
-  h1 { font-size: 24px; line-height: 1.3; color: #c0caf5; margin: 18px 0 8px; } h2 { font-size: 17px; color: #c0caf5; margin: 38px 0 10px; } h3 { font-size: 15px; color: #c0caf5; margin: 24px 0 6px; }
-  a { color: #7aa2f7; } p, li { margin: 8px 0; } ul { padding-left: 20px; } .dim { color: #737aa2; } code { color: #c0caf5; }
-  nav { font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 16px; } nav a { color: #737aa2; text-decoration: none; } nav a:hover, nav a[aria-current] { color: #c0caf5; }
-  table { border-collapse: collapse; width: 100%; } th, td { padding: 6px 14px 6px 0; vertical-align: top; text-align: left; border-bottom: 1px solid #24283b; } th { color: #c0caf5; font-weight: 600; }
-  kbd { display: inline-block; font: inherit; font-size: 12px; color: #c0caf5; background: #24283b; border: 1px solid #414868; border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; margin: 1px 2px 1px 0; white-space: nowrap; }
-  .cta { display: inline-block; margin: 14px 0; padding: 10px 18px; background: #7aa2f7; color: #1a1b26; font-weight: 700; text-decoration: none; border-radius: 6px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; margin: 18px 0; } .grid a { text-decoration: none; color: #c0caf5; } .grid img, .shot { width: 100%; height: auto; border-radius: 6px; border: 1px solid #24283b; display: block; }
-  .sw { display: inline-block; width: 22px; height: 22px; border-radius: 4px; border: 1px solid #414868; vertical-align: middle; margin-right: 6px; }
-  footer { margin-top: 56px; font-size: 13px; } .note { border-left: 3px solid #414868; padding: 2px 0 2px 14px; }
-`;
-function page(path, { title, description, h1, body, jsonld = [], image = "/assets/social-preview.png" }) {
+const NAV = [["/explore", "Explore"], ["/learn", "Learn"], ["/themes", "Themes"], ["/keybindings", "Shortcuts"], ["/try-omarchy", "Ways to try"], ["/about", "About"], ["/desktop", "Start Omarchy ❯"]];
+const copy = (path, label = "Copy link") => `<button hidden type="button" aria-live="polite" data-copy="${esc(path)}">${esc(label)}</button>`;
+function page(path, { title, description, h1, body, wide = false, jsonld = [], image = "/assets/social-preview.png" }) {
   const url = ORIGIN + path;
   const crumbs = path.split("/").filter(Boolean);
   const breadcrumb = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "unomarchy", item: ORIGIN + "/" },
@@ -77,13 +65,17 @@ function page(path, { title, description, h1, body, jsonld = [], image = "/asset
 <meta property="og:type" content="article">
 <meta property="og:image" content="${ORIGIN}${image}">
 <meta name="twitter:card" content="summary_large_image">
-<style>${CSS}</style>
+<link rel="stylesheet" href="/guide.css">
 ${[breadcrumb, ...jsonld].map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join("\n")}
-<nav>${NAV.map(([h, t]) => `<a href="${h}"${h === path ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+<body${wide ? ' class="wide"' : ""}>
+<nav aria-label="Main"><a href="/"><span>un</span>omarchy</a>${NAV.map(([h, t]) => `<a href="${h}"${h === path ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+<main>
 <h1>${esc(h1)}</h1>
 ${body}
+</main>
 <footer class="dim"><p>unomarchy is an unofficial project, not affiliated with Omarchy, its author or 37signals. Omarchy is a project of David Heinemeier Hansson and 37signals. <a href="https://github.com/yuanhao/unomarchy">Source</a> · <a href="/about">What is inside, and your data</a></p></footer>
-<script type="module">import { track } from "/track.mjs"; track("$pageview");</script>
+<script type="module" src="/guide.mjs"></script>
+</body>
 </html>
 `;
 }
@@ -154,7 +146,7 @@ add("/keybindings", {
   h1: "Omarchy keybindings",
   body: `<p>Every default key binding in Omarchy ${esc(VERSION)} (settings ${esc(SETTINGS)}), read from the package the desktop here runs, so this list matches what you get. Inside Omarchy, <kbd>SUPER</kbd><kbd>K</kbd> lists them too.</p>
 <p class="note"><b>Try them without installing anything:</b> unomarchy runs Omarchy in this browser tab. There, <b>Alt acts as SUPER</b>, because the browser keeps the Windows and ⌘ keys for itself. To use ⌘ or the Windows key instead, start with <a href="/desktop?super=meta"><code>/desktop?super=meta</code></a>. Some apps below (Obsidian, 1Password and others) are not in the browser version until you install them.</p>
-${START}
+<div class="actions"><a class="cta" href="/play/omarchy">Practice these shortcuts ❯</a><a href="/learn/hyprland">Learn window tiling</a></div>
 ${bindSections}
 <h2>Learn them hands-on</h2>
 <p>The fastest way to learn these is to use them. <a href="/desktop">Start Omarchy</a>, press <kbd>Alt</kbd><kbd>Space</kbd> for the menu, <kbd>Alt</kbd><kbd>Return</kbd> for a terminal, and <kbd>Alt</kbd><kbd>K</kbd> for this list inside the desktop.</p>`,
@@ -189,18 +181,20 @@ const themeData = THEMES.map((t) => {
   const colors = Object.fromEntries([...readFileSync(join(OMARCHY, "themes", t, "colors.toml"), "utf8").matchAll(/^(\w+)\s*=\s*"([^"]*)"/gm)].map((m) => [m[1], m[2]]));
   return { t, name: titleOf(t), colors, img: picture(t), mode: colors.mode === "light" ? "light" : "dark" };
 });
+// The runtime accepts only IDs from the package used to generate these pages.
+writeFileSync(join(SITE, "theme-list.mjs"), `// Generated by tools/build-pages.mjs from Omarchy ${VERSION}.\nexport const themes = ${JSON.stringify(themeData.map(({t: slug, name}) => ({ slug, name })), null, 2)};\n`);
 const SWATCHES = ["background", "foreground", "accent", "red", "yellow", "green", "cyan", "blue", "magenta"];
 const HOWTO = `<ol>
-<li><a href="/desktop">Start Omarchy</a> in this tab (free, nothing to install).</li>
+<li>To change the theme on your own browser desktop, <a href="/desktop">open Omarchy</a>.</li>
 <li>Press <kbd>Alt</kbd><kbd>Ctrl</kbd><kbd>T</kbd> for the theme picker (<kbd>SUPER</kbd><kbd>Ctrl</kbd><kbd>T</kbd> on an installed Omarchy), or open the menu with <kbd>Alt</kbd><kbd>Space</kbd> and choose <b>Appearance</b> › <b>Theme</b>.</li>
 <li>Pick it. The whole desktop changes at once: the bar, the terminal, the editor, the wallpaper.</li>
 </ol>`;
 add("/themes", {
   title: `All ${THEMES.length} Omarchy themes, with previews · unomarchy`,
   description: `Every theme that ships with Omarchy ${VERSION}: ${themeData.slice(0, 6).map((d) => d.name).join(", ")} and more. See each one, then switch to it live in a browser tab.`,
-  h1: `Omarchy themes: all ${THEMES.length}`,
+  h1: `All ${THEMES.length} Omarchy themes`, wide: true,
   body: `<p>The themes that ship with Omarchy ${esc(VERSION)}, from the package the desktop here runs. Each one restyles the whole desktop at once. Pictures are Omarchy's own theme previews; the themes belong to their authors.</p>
-${START}
+<div class="actions"><a class="cta" href="/play/themes">Learn to switch themes ❯</a><a href="/explore#themes">Browse runnable previews</a></div>
 <div class="grid">${themeData.map((d) => `<a href="/themes/${d.t}">${d.img ? `<img src="${d.img}" width="1280" height="720" loading="lazy" alt="The ${esc(d.name)} theme for Omarchy">` : ""}<div>${esc(d.name)} <span class="dim">· ${d.mode}</span></div></a>`).join("\n")}</div>
 <h2>How to switch themes in Omarchy</h2>${HOWTO}`,
   jsonld: [{ "@context": "https://schema.org", "@type": "ItemList", itemListElement: themeData.map((d, i) => ({ "@type": "ListItem", position: i + 1, url: `${ORIGIN}/themes/${d.t}`, name: `${d.name} Omarchy theme` })) }],
@@ -214,7 +208,8 @@ themeData.forEach((d, i) => {
     image: d.img || undefined,
     body: `${d.img ? `<img class="shot" src="${d.img}" width="1280" height="720" alt="The Omarchy desktop in the ${esc(d.name)} theme">` : ""}
 <p>${esc(d.name)} is one of the ${THEMES.length} themes that ship with Omarchy ${esc(VERSION)}. It is a ${d.mode} theme.</p>
-${START}
+<div class="actions"><a class="cta" href="/try/${d.t}">Try ${esc(d.name)} in this tab ❯</a>${copy(`/try/${d.t}`, "Copy theme link")}</div>
+<p class="dim">This link starts a temporary desktop. Your saved setup stays separate.</p>
 <h2>Colours</h2>
 <table>${SWATCHES.filter((k) => d.colors[k]).map((k) => `<tr><td><span class="sw" style="background:${esc(d.colors[k])}"></span>${k}</td><td><code>${esc(d.colors[k])}</code></td></tr>`).join("")}</table>
 <h2>Switch to ${esc(d.name)}</h2>${HOWTO}
@@ -222,13 +217,206 @@ ${START}
   });
 });
 
+// ── Hands-on guides ──────────────────────────────────────────────────────────────────────────
+// These are editorial pages. The guest only accepts a known exercise ID, never
+// a URL-supplied command. Keep the written steps aligned with its checks.
+const lessons = [
+  {
+    slug: "omarchy", title: "Your first five minutes in Omarchy", audience: "new students teachers",
+    goal: "Open two terminals and switch workspaces without touching the mouse.",
+    steps: [
+      "Focus the desktop. Press <kbd>Alt</kbd><kbd>Return</kbd> to launch a terminal. On a Mac use <kbd>Option</kbd> for <kbd>Alt</kbd>.",
+      "Press the same keys again. Watch how the two terminals divide the space.",
+      "Press <kbd>Alt</kbd><kbd>2</kbd> to enter another workspace. Press <kbd>Alt</kbd><kbd>1</kbd> to come back.",
+    ],
+    result: "Both windows stay open on workspace 1 while you visit workspace 2.",
+    variation: "Open a terminal on workspace 2. Run <code>pwd</code>, switch away and return. Which terminal still shows the output?",
+    hint: "Click the desktop before typing. If your computer takes a shortcut, try full screen. <a href=\"/keybindings\">Search the shortcut list</a> for another action.",
+  },
+  {
+    slug: "hyprland", title: "Practice Hyprland window tiling", audience: "new students developers",
+    goal: "Move keyboard focus between tiled windows and leave them on a separate workspace.",
+    steps: [
+      "Press <kbd>Alt</kbd><kbd>Return</kbd> twice to open a pair of terminals.",
+      "Press <kbd>Alt</kbd><kbd>←</kbd> and then <kbd>Alt</kbd><kbd>→</kbd>. If the terminals are stacked, use the up and down arrows instead. Look for the active border.",
+      "Press <kbd>Alt</kbd><kbd>2</kbd> to switch workspaces. This leaves both terminals on workspace 1.",
+    ],
+    result: "Focus changes which terminal receives your keystrokes. Switching workspaces changes which windows you see.",
+    variation: "Return with <kbd>Alt</kbd><kbd>1</kbd>. Type <code>echo first</code> in one window and <code>echo second</code> in the other.",
+    hint: "The fast browser desktop draws the windows itself. For the full compositor and Quickshell, try the <a href=\"/index.html\">slower Hyprland desktop</a>. It has separate startup behavior.",
+  },
+  {
+    slug: "themes", title: "Change your Omarchy theme", audience: "new themes students",
+    goal: "Switch to Gruvbox and see how one choice changes the whole desktop.",
+    steps: [
+      "Press <kbd>Alt</kbd><kbd>Ctrl</kbd><kbd>T</kbd> to open the theme picker.",
+      "Find <b>Gruvbox</b> and select it. Give the wallpaper and bar a moment to update.",
+      "Open a terminal with <kbd>Alt</kbd><kbd>Return</kbd> and compare the colors.",
+    ],
+    result: "The theme changes in the running desktop. You can compare the colors with the <a href=\"/themes/gruvbox\">Gruvbox palette</a>.",
+    variation: "Open the picker again and choose a light theme. Which terminal is easier to read?",
+    hint: "If the shortcut opens a terminal on your host computer, use <kbd>Alt</kbd><kbd>Space</kbd> and choose <b>Appearance</b> then <b>Theme</b>.",
+  },
+  {
+    slug: "linux", title: "Make a directory in Linux", audience: "new students teachers",
+    goal: "Use a terminal to create a folder and inspect it.",
+    steps: [
+      "At the shell prompt, type <code>pwd</code> and press Enter to see the current directory.",
+      "Run <code>mkdir practice</code> to create a directory called <code>practice</code>.",
+      "Run <code>ls</code> to see what changed. Select <b>Check my work</b> before moving on.",
+    ],
+    result: "The directory listing includes <code>practice</code>. A successful <code>mkdir</code> usually prints nothing.",
+    variation: "Run <code>cd practice</code> and then <code>pwd</code>. Look for the new path ending in <code>/practice</code>.",
+    hint: "If the directory already exists, use <code>ls</code> to check it. For an empty session, <a href=\"/app/terminal\">open a fresh terminal</a>.",
+  },
+  {
+    slug: "vim", title: "Write and save a file in Vim", audience: "students teachers developers",
+    goal: "Switch between insert and normal mode and save a line to notes.md.",
+    steps: [
+      "Start the exercise and click inside Vim. Press <kbd>i</kbd> to enter insert mode.",
+      "Type <code>hello</code> in lowercase. Press <kbd>Esc</kbd> to go back to normal mode.",
+      "Type <code>:w</code> and press <kbd>Enter</kbd> to write the file. Select <b>Check my work</b> before moving on.",
+    ],
+    result: "Vim reports a write to <code>notes.md</code>. The file lives inside this temporary session.",
+    variation: "Press <kbd>o</kbd> to insert a new line below the current one. Write a second line, save it and quit with <code>:q</code> followed by Enter.",
+    hint: "If <code>:w</code> appears in the file, you were typing in insert mode. Remove those characters, press <kbd>Esc</kbd> and retry. For free practice, <a href=\"/app/vim\">open Vim by itself</a>.",
+  },
+  {
+    slug: "python", title: "Run your first Python calculation", audience: "students teachers developers",
+    goal: "Multiply two numbers in a live Python session and check the result.",
+    steps: [
+      "At the Python prompt, type <code>6 * 7</code> and press Enter. The star means multiplication.",
+      "Run <code>check(6 * 7)</code>. This helper evaluates your answer.",
+      "Try a different expression that gives the same answer, such as <code>check(84 / 2)</code>. Select <b>Check my work</b> before moving on.",
+    ],
+    result: "Python evaluates the expression to <code>42</code>. The lesson checks that value.",
+    variation: "Try <code>6 ** 2</code>. What does a second star change?",
+    hint: "Type only the expression, leaving out the prompt symbols. In <a href=\"/app/python\">standalone Python</a> you can use <code>print(6 * 7)</code> without the lesson helper.",
+  },
+  {
+    slug: "git", title: "Create a local Git repository", audience: "students teachers developers",
+    goal: "Initialize a repository and inspect its status without a GitHub account.",
+    steps: [
+      "Run <code>git init demo</code> at the terminal prompt. Git will create a folder for the repository.",
+      "Run <code>git -C demo status</code>. The <code>-C</code> option asks Git to work in that folder.",
+      "Look for the branch name and the message about commits. Select <b>Check my work</b> before moving on.",
+    ],
+    result: "The new repository has no commits. This local exercise needs no remote, email address or access token.",
+    variation: "Run <code>touch demo/notes.md</code> and repeat the status command. Why does Git call the new file untracked?",
+    hint: "If Git reports that the folder is missing, check the spelling of <code>demo</code> in both commands.",
+  },
+];
+
+const listSchema = (items) => ({
+  "@context": "https://schema.org", "@type": "ItemList",
+  itemListElement: items.map(({title, path}, i) => ({ "@type": "ListItem", position: i + 1, name: title, url: ORIGIN + path })),
+});
+const temp = "Each exercise opens a fresh session. Reloading or closing it discards changes. Your saved desktop stays separate.";
+add("/learn", {
+  title: "Learn Omarchy, Vim, Linux, Python and Git in your browser · unomarchy",
+  description: "Open a terminal, tile windows, switch themes, write in Vim and run Python or Git in a live Linux environment. Seven lessons with no signup.",
+  h1: "Learn Omarchy by doing",
+  body: `<p class="lead">Choose a lesson and try it on a real Linux machine in this tab. On a phone, use the shortcut bar at the bottom of the session.</p>
+<p class="dim">${temp}</p>
+<ol class="lessons">${lessons.map((lesson, i) => `<li><a class="lesson-link" href="/learn/${lesson.slug}"><span>${String(i + 1).padStart(2, "0")}</span><div><strong>${esc(lesson.title)}</strong><small>${esc(lesson.goal)}</small></div><i aria-hidden="true">→</i></a></li>`).join("\n")}</ol>
+<h2>Teaching a class?</h2>
+<p>Copy a lesson link and give it to the group. Each person gets the instructions and a clean start. Ask learners to show the result, then change one input. Check your lab’s devices and network before class.</p>
+<p><a href="/explore#teachers">Find examples for a class</a> or <a href="/explore#contribute">suggest a lesson</a>.</p>`,
+  jsonld: [listSchema(lessons.map(({ slug, title }) => ({ title, path: "/learn/" + slug })))],
+});
+lessons.forEach((lesson, i) => {
+  const {slug, title, goal, steps, result, variation, hint} = lesson;
+  const next = lessons[i + 1];
+  const phoneHint = ["omarchy", "hyprland", "themes"].includes(slug)
+    ? "<p>On a phone, tap <kbd>Super</kbd> for <kbd>Alt</kbd>, then tap the next key. Use <kbd>Enter</kbd> for Return.</p>\n"
+    : "";
+  add("/learn/" + slug, {
+    title: `${title} in your browser · unomarchy`,
+    description: `${goal} Follow the steps in a temporary Linux session, then try a variation. Free, no installation or account.`,
+    h1: title,
+    body: `<p class="lead">${esc(goal)}</p>
+<div class="actions"><a class="cta" href="/play/${slug}">Start exercise ❯</a>${copy(`/learn/${slug}`, "Copy lesson link")}</div>
+<p class="dim">${temp}</p>
+<h2>Try it</h2>
+${phoneHint}<ol class="practice">${steps.map(step => `<li>${step}</li>`).join("\n")}</ol>
+<p class="note">${result}</p>
+<h2>Try a variation</h2>
+<p>${variation}</p>
+<h2>If you need help</h2>
+<p>${hint}</p>
+<div class="next"><a href="/learn">← All lessons</a>${next ? `<a href="/learn/${next.slug}">${esc(next.title)} →</a>` : '<a href="/explore">Explore more examples →</a>'}</div>`,
+  });
+});
+
+// ── Curated examples ─────────────────────────────────────────────────────────────────────────
+// Paths are generated here from a small reviewed set. Copying any link starts
+// the recipient in their own session. The guide contains no user upload form.
+const apps = [
+  ["terminal", "Terminal", "Run Linux commands in a shell. Start with pwd to see where you are.", "new students teachers developers"],
+  ["vim", "Vim", "Write a note in Vim. Press i to type, then Esc and :w to save it during this visit.", "students teachers developers"],
+  ["python", "Python", "Experiment with a live Python prompt. Try sum(range(11)) and change the limit.", "students teachers developers"],
+].map(([slug, title, goal, audience]) => ({ title, goal, audience, path: "/app/" + slug }));
+const activities = lessons.map(({slug, title, goal, audience}) => ({ title, goal, audience, path: "/learn/" + slug }));
+const picks = ["gruvbox", "tokyo-night", "catppuccin-latte"];
+const previews = [...themeData.filter(d => picks.includes(d.t)), ...themeData.filter(d => !picks.includes(d.t))]
+  .map(({ t, name, img, mode }) => ({
+    title: name, img, mode, path: "/try/" + t, detail: "/themes/" + t,
+    audience: picks.includes(t) ? "new themes" : "themes", more: !picks.includes(t),
+  }));
+const filters = [["all", "Featured"], ["new", "New to Omarchy"], ["students", "Students"], ["developers", "Developers"], ["teachers", "Teachers"], ["themes", "Theme fans"]];
+function collection(title, items, more, action) {
+  return `<section data-collection>
+<div class="group"><h2>${esc(title)}</h2>${more}</div>
+<div class="shelf">${items.map(item => `<article data-for="${item.audience}"${item.more ? " data-extra hidden" : ""}>
+${item.img ? `<a class="preview" href="${item.detail}"><img width="1280" height="720" loading="lazy" src="${item.img}" alt="Preview the ${esc(item.title)} palette"></a>` : ""}
+<span class="credit">${item.mode ? `Omarchy / ${item.mode}` : item.path.startsWith("/app/") ? "Unomarchy / Linux app" : "Unomarchy / Lesson"}</span>
+<h3><a href="${item.detail || item.path}">${esc(item.title)}</a></h3>
+${item.goal ? `<p>${esc(item.goal)}</p>` : ""}
+<div class="actions"><a href="${item.path}" aria-label="${action} · ${esc(item.title)}">${action} ❯</a>${copy(item.path)}</div>
+</article>`).join("\n")}</div></section>`;
+}
+add("/explore", {
+  title: "Explore Omarchy themes, Linux apps and interactive lessons · unomarchy",
+  description: "Try a themed Omarchy desktop, run Vim or Python, or share a Linux exercise with a class. A curated collection of temporary browser sessions.",
+  h1: "Explore Omarchy", wide: true,
+  body: `<p class="lead">Try a theme, open a Linux app or share a lesson. Every example gives the next person a fresh start. Your files stay with you.</p>
+<div class="filters" role="group" aria-label="Find examples" hidden>${filters.map(([id, label]) => `<button type="button" data-audience="${id}">${label}</button>`).join("")}<span role="status"></span></div>
+${collection("Try a theme", previews, `<a href="/themes">All ${THEMES.length} palettes →</a>`, "Try theme")}
+${collection("Open one Linux app", apps, '<a href="/desktop">Open the desktop →</a>', "Open app")}
+${collection("Practice a skill", activities, '<a href="/learn">Learning guide →</a>', "View lesson")}
+<h2 id="contribute">Teach the next person</h2>
+<p>Have a shortcut, setup or exercise you want to share? <a href="https://github.com/yuanhao/unomarchy/issues/new">Propose an example on GitHub</a>. Include the steps, the expected result and the credit you want displayed. Read the <a href="https://github.com/yuanhao/unomarchy/blob/main/docs/contributing-guides.md">contribution guide</a> for the review steps.</p>
+<p class="dim">This starter collection comes from Unomarchy. Theme previews come from the Omarchy ${esc(VERSION)} package and belong to their creators. <a href="/themes">Browse the original palettes</a>.</p>`,
+  jsonld: [listSchema([...previews.filter(p => !p.more), ...apps, ...activities])],
+});
+add("/omarchy-vs-traditional-desktop", {
+  title: "Omarchy vs a traditional desktop, with hands-on examples · unomarchy",
+  description: "Try keyboard-driven tiling, workspaces and themes in an Omarchy browser session. Compare the workflow with manually arranging overlapping windows.",
+  h1: "Omarchy vs a traditional desktop",
+  body: `<p class="lead">Try arranging two terminals, switching to a new workspace and coming back. Which approach feels easier on your keyboard?</p>
+<div class="actions"><a class="cta" href="/play/hyprland">Try tiling in the browser ❯</a>${copy("/omarchy-vs-traditional-desktop")}</div>
+<table>
+<thead><tr><th>Task</th><th>With overlapping windows</th><th>With Omarchy defaults</th></tr></thead>
+<tbody>
+<tr><td>Open two terminals</td><td>Drag and resize each window, or use your desktop’s snap controls.</td><td>Press <kbd>Alt</kbd><kbd>Return</kbd> twice in the tab. The windows tile automatically.</td></tr>
+<tr><td>Move focus</td><td>Click another window or cycle through the open apps.</td><td>Use <kbd>Alt</kbd> and an arrow to focus a neighboring window.</td></tr>
+<tr><td>Set work aside</td><td>Minimize windows or move to another virtual desktop.</td><td>Switch to workspace 2 with <kbd>Alt</kbd><kbd>2</kbd>. Return with <kbd>Alt</kbd><kbd>1</kbd>.</td></tr>
+</tbody>
+</table>
+<h2>Which workflow suits you?</h2>
+<p>Automatic tiling helps when you often pair an editor with a terminal. If you like to position windows freely, compare how much time you spend resizing them with the time it takes to learn the keys. Many desktops support both approaches.</p>
+<h2>What this trial covers</h2>
+<p>The fast browser version draws the shell in the page and uses Alt or Option for SUPER. It lets you practice a workflow. For everyday performance, hardware support or a full system session, <a href="/try-omarchy">compare other ways to try Omarchy</a>.</p>
+<p><a href="/keybindings">Browse the shortcuts</a> or <a href="/learn/themes">try a theme</a>.</p>`,
+});
+
 // ── Ways to try Omarchy ─────────────────────────────────────────────────────────────────────────
 // Facts about the other ways, here and in PLATFORMS below, checked 2026-12-15 against their own
 // READMEs and pages (the Linux Flatpak's repository is archived). unomarchy's own come from README.md
 // and docs/measurements.md.
-const WAYS = `<table>
+const WAYS = `<table class="ways">
 <tr><th></th><th>What it is</th><th>Needs</th><th>Good for</th></tr>
-<tr><td><b>unomarchy</b> (this site)</td><td>Omarchy's own programs on Arch Linux ARM, running inside your browser tab on your own computer; the page draws the windows in place of Hyprland</td><td>A current Chrome, Edge or other Chromium browser (Firefox or Safari where they have JSPI). About 185 MB downloaded the first time.</td><td>Trying it in a minute on any computer; learning the keys; no time limit; your changes kept in the browser</td></tr>
+<tr><td><b>unomarchy</b> (this site)</td><td>Omarchy's own programs on Arch Linux ARM, running inside your browser tab on your own computer; the page draws the windows in place of Hyprland</td><td>A current Chrome, Edge or other Chromium browser (Firefox or Safari where they have JSPI). First visits need a substantial download.</td><td>Trying shortcuts on a compatible computer. The regular desktop can keep changes in the browser when storage is available.</td></tr>
 <tr><td><a href="https://tryomarchy.dev/" rel="noopener">tryomarchy.dev</a></td><td>Real Omarchy running on a server near you, streamed to your tab as video (unofficial, by Emir Beganovic)</td><td>A browser and a good connection</td><td>A quick, fast look; sessions are 15 minutes (extendable) and thrown away after</td></tr>
 <tr><td><a href="https://github.com/omacom/try-omarchy" rel="noopener">Try Omarchy</a> for Mac</td><td>Omarchy's official app: a virtual machine</td><td>An Apple Silicon Mac, macOS 15 or newer, about 15 GB free; a 3 GB download on first launch</td><td>Full speed on a Mac, for days of use</td></tr>
 <tr><td><a href="https://github.com/omacom/try-omarchy-windows" rel="noopener">Try Omarchy</a> for Windows</td><td>The same idea for Windows: a virtual machine</td><td>Windows 10 or 11, x86-64, hardware virtualisation; about 2 GB downloaded</td><td>Full speed on a Windows PC</td></tr>
@@ -238,7 +426,7 @@ const WAYS = `<table>
 const PLATFORMS = {
   mac: { name: "Mac", body: `<p>Two good ways, and they suit different moments.</p>
 <ul>
-<li><b>In this browser tab, with unomarchy.</b> Nothing to download or install. It needs a current Chrome, Edge or other Chromium browser. It is slower than a real install, because the processor is emulated in the page; it is for trying Omarchy and learning its keys.</li>
+<li><b>In this browser tab, with unomarchy.</b> No installer needed. The first visit downloads the desktop into browser storage. It needs a current Chrome, Edge or other Chromium browser. It is slower than a real install, because the processor is emulated in the page; it is for trying Omarchy and learning its keys.</li>
 <li><b>The official <a href="https://github.com/omacom/try-omarchy" rel="noopener">Try Omarchy</a> app.</b> A virtual machine at close to full speed. It needs an Apple Silicon Mac with macOS 15 or newer and about 15 GB free, and downloads a 3 GB image on first launch.</li>
 </ul>
 <p>Start in the tab to see whether you like it; move to the app or an install when you want speed.</p>
@@ -247,14 +435,14 @@ const PLATFORMS = {
 <li><b>In this browser tab, with unomarchy.</b> Nothing to install, no virtualisation settings, no admin rights: open Chrome or Edge and start it. Slower than a real install (the processor is emulated in the page), made for trying Omarchy and learning its keys.</li>
 <li><b>The official <a href="https://github.com/omacom/try-omarchy-windows" rel="noopener">Try Omarchy for Windows</a>.</b> A virtual machine at close to full speed. It needs Windows 10 or 11 on x86-64 with hardware virtualisation, and downloads about 2 GB.</li>
 </ul>
-<p>On a work laptop where you cannot install a virtual machine, the tab is the way that works.</p>
+<p>A browser tab may work on a managed laptop if the browser allows the download and has enough memory.</p>
 <h2>Keys on Windows</h2><p>In the tab, <kbd>Alt</kbd> acts as SUPER, because the browser and Windows keep the Windows key. To try the Windows key, start with <a href="/desktop?super=meta"><code>/desktop?super=meta</code></a> in full screen.</p>` },
   linux: { name: "Linux", body: `<ul>
 <li><b>In this browser tab, with unomarchy.</b> Nothing to install on your distribution. A current Chromium-based browser, or Firefox where it has JSPI. Slower than a real install; made for trying Omarchy and learning its keys.</li>
 <li><b>A virtual machine.</b> Omarchy's ISO in virt-manager, GNOME Boxes or VirtualBox. The official Linux app (a Flatpak) is archived and no longer updated.</li>
 <li><b>Install it.</b> Omarchy installs on its own disk or partition from its ISO.</li>
 </ul>` },
-  chromebook: { name: "Chromebook", body: `<p>A Chromebook cannot run Omarchy's virtual-machine apps, and installing Linux distributions on one is work. unomarchy runs in Chrome itself: open the page and start it.</p>
+  chromebook: { name: "Chromebook", body: `<p>A Chromebook cannot run Omarchy's virtual-machine apps, and installing Linux distributions on one is work. You can try running unomarchy in a current Chrome tab. Device policies and memory limits may affect startup.</p>
 <ul>
 <li>It needs the current Chrome, which ChromeOS keeps updated.</li>
 <li>The machine uses 2 GB of memory by default, on top of Chrome itself; on a Chromebook with little memory, close other tabs, or lower it with <a href="/options.html">a start option</a>.</li>
@@ -263,10 +451,10 @@ const PLATFORMS = {
 };
 const FAQ = [
   ["Is this real Omarchy?", `Its programs are. It is Omarchy's own package (omarchy ${VERSION}) on Arch Linux ARM, and its menu, key bindings, themes and scripts run unchanged. What differs: the page itself places the windows and draws the bar and menu, in place of Hyprland and Omarchy's shell, which are slow on an emulated processor (a page that runs Hyprland itself is at /index.html), and the launcher's search carries one small patch.`],
-  ["Do I need to install anything?", "No. It runs in a browser tab. The first start downloads about 185 MB; later starts reuse it."],
+  ["Do I need to install anything?", "No. It runs in a browser tab. An earlier version of the desktop downloaded about 185 MB at first start. Later visits can reuse cached data."],
   ["Is it free?", "Yes. No account, no time limit."],
-  ["Where does it run?", "On your computer, inside the tab: a Linux kernel compiled to WebAssembly. What you type is not sent to this site. Your files and settings are kept in your browser's storage."],
-  ["How fast is it?", "A first visit reaches a ready desktop in about 13 seconds, a return visit in 6 to 7 (measured on the live site). Programs run slower than on real hardware, because the processor is emulated: from about 5 times for compiled code to about 30 times for scripting languages. Fine for learning Omarchy, not for daily work."],
+  ["Where does it run?", "On your computer, inside the tab: a Linux kernel compiled to WebAssembly. What you type is not sent to this site. The regular desktop keeps changes locally when storage is available. App links, lessons and theme previews start separate temporary sessions."],
+  ["How fast is it?", "An earlier live-site test on one Mac took about 13 seconds to start the desktop and 6 to 7 seconds to return. Your connection and hardware affect startup. Heavy programs take longer on the emulated processor."],
   ["Can it go online and install software?", "Yes, through a small relay you run on your own computer, so the connections leave from your network. Then pacman works, from Omarchy's repository and Arch Linux ARM."],
   ["Is it official?", "No. unomarchy is not affiliated with Omarchy, its author or 37signals."],
 ];
@@ -278,6 +466,7 @@ add("/try-omarchy", {
   h1: "How to try Omarchy without installing it",
   body: `<p>There are several ways to try <a href="https://omarchy.org" rel="noopener">Omarchy</a> before giving it a disk. They differ in what they need from your computer and in how close they are to the real thing.</p>
 ${START}
+<p>Curious about the shortcuts? <a href="/learn/omarchy">Try a first lesson</a> or <a href="/omarchy-vs-traditional-desktop">compare the workflow with a traditional desktop</a>.</p>
 ${WAYS}
 <h2>By computer</h2>
 <ul>${Object.entries(PLATFORMS).map(([k, p]) => `<li><a href="/try-omarchy-on-${k}">Try Omarchy on ${p.name}</a></li>`).join("")}</ul>
@@ -289,7 +478,10 @@ for (const [k, p] of Object.entries(PLATFORMS)) add(`/try-omarchy-on-${k}`, {
   title: `Try Omarchy on ${p.name} without installing Linux · unomarchy`,
   description: `How to try Omarchy on a ${p.name}: in a browser tab with nothing to install, or ${k === "mac" || k === "windows" ? "in the official Try Omarchy app" : k === "linux" ? "in a virtual machine" : "in Chrome itself"}. What each needs.`,
   h1: `Try Omarchy on ${p.name}`,
-  body: `${p.body}\n${START}\n<p><a href="/try-omarchy">All the ways to try Omarchy, compared</a></p>`,
+  body: `${p.body}\n${START}
+<h2>What to try first on ${p.name}</h2>
+<p>Try <a href="/learn/omarchy">opening a terminal and switching workspaces</a>. Use <kbd>${k === "mac" ? "Option" : "Alt"}</kbd> for SUPER. If the host keeps a shortcut, try full screen or use the menu. For a single application, <a href="/app/vim">try Vim</a> in its own tab.</p>
+<p><a href="/try-omarchy">All the ways to try Omarchy, compared</a></p>`,
 });
 
 // ── How it works ────────────────────────────────────────────────────────────────────────────────
@@ -306,8 +498,8 @@ add("/how-it-works", {
 </ul>
 <h2>The disk</h2>
 <ul>
-<li>A first visit downloads the part of the system image a start reads, about 185 MB, in one stream, cached at the edge; a return visit reuses it. The rest of the image is read in pieces when it is first used (opening Chromium the first time reads about 190 MB more).</li>
-<li>Your own changes (files, settings, installed software, up to 4 GB) are kept in the browser's storage, on your computer. <code>?keep=0</code> starts a machine that stores nothing.</li>
+<li>The browser downloads the parts of the system image needed to start and can reuse cached data later. A previous desktop build downloaded about 185 MB to start and read about 190 MB more when Chromium first opened. Standalone app links have a separate startup path.</li>
+<li>The ordinary desktop can keep your changes in browser storage, up to 4 GB. If storage is unavailable or full, changes may be temporary. <code>?keep=0</code> starts a machine that stores nothing.</li>
 </ul>
 <h2>The screen and the keys</h2>
 <ul>
@@ -318,7 +510,7 @@ add("/how-it-works", {
 <h2>The network</h2>
 <p>The machine starts offline. It goes online through a small relay you run on your own computer (<a href="/internet.html">how, and why</a>), so its connections leave from your network and none pass through this site.</p>
 <h2>Speed</h2>
-<p>A first visit reaches a ready desktop in about 13 seconds, a return visit in 6 to 7 (measured on the live site); Omarchy's menu opens in about 10 ms. Programs run about 5 times slower than on real hardware for compiled code and about 30 times for scripting languages, because the processor is emulated. The measurements are in <a href="https://github.com/yuanhao/unomarchy/blob/main/docs/measurements.md">the repository</a>.</p>
+<p>An earlier live-site test on one Mac took about 13 seconds to reach the desktop and 6 to 7 seconds on a return visit. Timing varies by device, network and workload. The measurements are in <a href="https://github.com/yuanhao/unomarchy/blob/main/docs/measurements.md">the repository</a>.</p>
 ${START}`,
 });
 
@@ -367,6 +559,10 @@ writeFileSync(join(SITE, "llms.txt"), `# unomarchy
 > Omarchy (DHH's Arch Linux + Hyprland desktop) running inside a browser tab, on the visitor's own computer. Free, no account, nothing to install. Unofficial: not affiliated with Omarchy or 37signals.
 
 - Start it: ${ORIGIN}/desktop
+- Curated apps, lessons and temporary theme previews: ${ORIGIN}/explore
+- Hands-on lessons in shortcuts, tiling, themes, Vim, Linux, Python and Git: ${ORIGIN}/learn
+- Try one app in a temporary session: ${ORIGIN}/app/vim, ${ORIGIN}/app/terminal or ${ORIGIN}/app/python
+- How window management works: ${ORIGIN}/omarchy-vs-traditional-desktop
 - Ways to try Omarchy without installing it, compared (browser tab, Try Omarchy app for Mac and Windows, tryomarchy.dev, a VM): ${ORIGIN}/try-omarchy
 - Every default Omarchy key binding (Omarchy ${VERSION}): ${ORIGIN}/keybindings
 - All ${THEMES.length} Omarchy themes with previews: ${ORIGIN}/themes

@@ -50,14 +50,14 @@ dates and the method for every number here.
 
 ```console
 ~ ❯ sudo pacman -S htop
-~ ❯ nvim notes.md
+~ ❯ vim notes.md
 ~ ❯ omarchy-theme-set gruvbox
 ```
 
 - **The real thing.** Omarchy's own programs, menus, themes, key bindings and `omarchy-*` scripts. The
   terminal is a real shell and `pacman` installs real packages.
-- **It remembers you.** Files, settings and installed software stay in your browser between visits, up to
-  4 GB. Nothing is uploaded.
+- **Local storage.** Check the desktop’s storage indicator. A saved desktop keeps files, settings
+  and installed software in this browser. Temporary sessions discard changes on reload or close.
 - **Your GPU, not ours.** Programs draw on your graphics card through WebGL2. Video is decoded by the
   browser. With Vulkan on, a small language model ran at 13 to 17 tokens a second on the GPU.
 - **A browser inside, yours outside.** Chromium runs in the machine; a heavy site can be handed to your
@@ -66,15 +66,15 @@ dates and the method for every number here.
 
 ## Pick your machine
 
-Every link starts a different computer. Same Omarchy, different build.
+These presets change how Omarchy starts. Saved presets use the same disk in this browser.
 
 | Machine | Build | For |
 | --- | --- | --- |
-| [**Resident**](https://unomarchy.com/desktop) | 2 GB · kept | The default. It remembers you between visits. |
-| [**Ghost**](https://unomarchy.com/desktop?keep=0) | 2 GB · this visit only | Leaves no trace. |
-| [**Airgap**](https://unomarchy.com/desktop?keep=0&net=0) | 2 GB · this visit only · offline | Trying things you would keep away from your own system. |
-| [**Heavy Forge**](https://unomarchy.com/desktop?mem=4096&cpus=4&vk=1) | 4 GB · 4 processors · Vulkan | Heavy programs and small language models. Experimental. |
-| [**Silent Pocket Pencil**](https://unomarchy.com/desktop?mem=1024&gpu=0&wallpaper=0&idle=0&warm=0) | 1 GB · no GPU · quiet | An old laptop, or a browser already full of tabs. |
+| [**Resident**](https://unomarchy.com/desktop?keep=1) | 2 GB · kept | Open your saved desktop when browser storage is available. |
+| [**Ghost**](https://unomarchy.com/desktop?keep=0) | 2 GB · this visit only | Discards changes on reload or close. |
+| [**Airgap**](https://unomarchy.com/desktop?keep=0&net=0) | 2 GB · this visit only · offline | Run the guest offline. The browser may cache system files. |
+| [**Heavy Forge**](https://unomarchy.com/desktop?mem=4096&cpus=4&vk=1&keep=1) | 4 GB · 4 processors · Vulkan | Heavy programs and small language models. Experimental. |
+| [**Silent Pocket Pencil**](https://unomarchy.com/desktop?mem=1024&gpu=0&wallpaper=0&idle=0&warm=0&keep=1) | 1 GB · no GPU · quiet | An old laptop, or a browser already full of tabs. |
 
 There are 21 start options in the address and 144 named combinations. [Build your own](https://unomarchy.com/options.html).
 
@@ -101,7 +101,7 @@ flowchart LR
     page["The page<br/>tiling, bar, menu, panels"]
     wland["wland<br/>Wayland compositor"]
     subgraph vm["unkernel: Linux in WebAssembly"]
-      apps["Real programs<br/>foot, Chromium, nvim"]
+      apps["Real programs<br/>foot, Chromium, Vim"]
       scripts["Omarchy's own scripts<br/>and menu definitions"]
     end
   end
@@ -145,6 +145,22 @@ how it responds (key to pixel, opens, frames).
 
 A lighter Debian image is kept as an alternative: `node tools/fetch-base.mjs`, the same `docker run` with
 `image/build-image.sh`, `node tools/make-pack.mjs desktop.erofs`, then open `/?image=desktop.erofs`.
+
+## Try a single app or lesson
+
+Open [Explore](http://localhost:8790/explore) on the local server. A link can start a real Linux
+program on its own or take you through one task. Each visit to these links starts fresh.
+
+| Open locally | What to try |
+|---|---|
+| [Vim](http://localhost:8790/app/vim) · [Terminal](http://localhost:8790/app/terminal) · [Python](http://localhost:8790/app/python) | Edit `notes.md`, try Bash or use the Python prompt. |
+| [Learn](http://localhost:8790/learn) · [First steps](http://localhost:8790/play/omarchy) | Follow seven lessons with checks inside the browser. |
+| [Themes](http://localhost:8790/themes) · [Gruvbox](http://localhost:8790/try/gruvbox) | Preview a theme, then open it in a temporary desktop. |
+
+These links use the Arch image. They leave the saved desktop alone, skip the guest internet relay and
+discard changes on reload or close. Sharing sends a route only. For a persistent workspace open
+`/desktop` and check the storage indicator. See [playground behavior and tests](docs/playground.md),
+[optional smaller downloads](docs/compact-packs.md) and [contributing a guide](docs/contributing-guides.md).
 
 ## Where things are
 
@@ -192,7 +208,12 @@ Built files (`*.erofs`, `*.pack`, `addon*.txz`) land at the top of the repositor
 ## Test
 
     node --test test/relay.test.mjs      # who the relay answers
-    node test/fast.test.mjs              # the machine's page end to end (about 1 minute)
+    node --test test/{discovery,guides,compact-pack,telemetry}.test.mjs
+    node test/startup.test.mjs           # opt-out and startup recovery without an image
+    node test/touch-keys.test.mjs        # touch shortcuts and keyboard focus
+    node test/solo.test.mjs              # three Linux apps and four exercises
+    node test/playground.test.mjs        # three desktop lessons and one theme
+    node test/fast.test.mjs              # the machine's page end to end
     node test/desktop.test.mjs           # the Hyprland page end to end (about 4 minutes)
     node test/return.test.mjs            # return visits download next to nothing
 
@@ -209,11 +230,10 @@ the pages. Nothing else runs on a server: no container, no database, no secret.
 The machine lives in the tab. Files and settings are stored in the browser and are never uploaded. There
 is no account.
 
-One thing reaches a server: **usage counts.** `track.mjs` sends PostHog page views, a desktop start with
-the options in its address and how long it took, and a few named events (a click on a Start link, the
-film's sound, the relay connected). Each carries where the visit came from: the referring site's domain
-(never its address) and any `utm_source` / `utm_medium` / `utm_campaign`. A random id per browser, no
-cookie, nothing typed. Off on localhost and on a page opened with `?track=0`.
+On unomarchy.com, `track.mjs` sends PostHog a random browser ID, a known page path, a coarse referral
+category and usage events. These include startup times, storage mode, verified lesson completions,
+repeat completions and copies of known links. It omits arbitrary URL parameters, typed input and file
+contents. Analytics are off locally, with Global Privacy Control or when you open a page with `?track=0`.
 
 ## The internet goes through your computer
 

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Linux app · Unomarchy</title>
+<link rel="stylesheet" href="/playground.css">
+</head>
+<body class="single">
+<header class="solo-nav">
+  <a class="wordmark" href="/" aria-label="Unomarchy home"><span>un</span>omarchy</a>
+  <nav aria-label="Linux apps">
+    <a href="/app/terminal">Terminal</a>
+    <a href="/app/vim">Vim</a>
+    <a href="/app/python">Python</a>
+  </nav>
+  <a class="solo-explore" href="/explore">Explore</a>
+</header>
+<main id="lab">
+  <div class="bench">
+    <div id="surface" aria-label="Linux app"></div>
+    <div id="waiting" role="status"><p id="stage">Loading Linux…</p><a id="retry" hidden href="">Start again</a></div>
+  </div>
+  <aside id="tutorial" hidden aria-labelledby="task">
+    <a id="guideLink" href="/learn">Read the guide</a>
+    <h1 id="task"></h1>
+    <ol id="steps"></ol>
+    <div id="answer" aria-live="polite"></div>
+    <button id="check" class="primary" type="button" disabled>Check my work</button>
+    <a id="continue" hidden>Next lesson</a>
+  </aside>
+</main>
+<footer class="tools">
+  <span id="sessionState">Temporary session</span>
+  <a id="help" href="/learn">Try a lesson</a>
+  <button id="restart" type="button">Reset</button>
+  <button id="share" type="button">Copy link</button>
+</footer>
+<noscript>Enable JavaScript to run this Linux app.</noscript>
+<script src="/config.js"></script>
+<script type="module" src="/solo-ui.mjs"></script>
+</body></html>
