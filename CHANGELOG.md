@@ -7,6 +7,30 @@ a new image.
 
 How releases are made: [`docs/releases.md`](docs/releases.md).
 
+## v0.3.0 · 2026-12-31
+
+### New
+
+- **Try Omarchy in a browser.** Start the desktop or take a short tour. The storage indicator tells you whether this browser can save your work.
+- **Share one task.** Open [Terminal](https://unomarchy.com/app/terminal), [Vim](https://unomarchy.com/app/vim) or [Python](https://unomarchy.com/app/python) directly. Each link starts a fresh Linux session. Your files stay with you.
+- [Explore](https://unomarchy.com/explore) 24 themes and [practice seven lessons](https://unomarchy.com/learn) covering Omarchy, window tiling, themes, Linux, Vim, Git and Python. You can check your work in the browser.
+- On touch screens, tap the terminal to type or use the shortcut bar to send keys such as Super, Ctrl and Escape.
+- Usage counts now include completed lessons and link copies. Global Privacy Control and `?track=0` disable tracking. [Read about your data](https://unomarchy.com/about).
+
+### Fixed
+
+- A reset link asks before deleting the saved desktop. Temporary sessions leave it alone.
+- Startup can continue when the browser blocks the download cache. Recovery controls remain available during a stalled download.
+- Improved window resizing and keyboard focus after closing a guide or cancelling a reset.
+
+### Image
+
+- Browser update only. The existing Omarchy 4.6.1 image on Arch Linux ARM, built 2026-12-10, stays in place. No new installation is needed.
+
+### Known limits
+
+- Opening Chromium inside the Linux desktop can still cause the browser tab to close on an iPhone.
+
 ## v0.2.1 · 2026-12-13
 
 ### New
