@@ -22,7 +22,7 @@ const exercises = {
   python: {
     title: "Calculate with Python",
     steps: ["At the Python prompt, type `check(6 * 7)` and press Enter.", "The lesson helper prints your result. Can you get 42 with a different expression?"],
-    verify: "test -f /tmp/lesson-answer && test \"$(head -c 8 /tmp/lesson-answer)\" = 42",
+    verify: "test -f /tmp/lesson-answer && test \"$(head -c 8 /tmp/lesson-answer)\" = pass",
     retry: "Use check() around an expression that gives 42.",
     success: "Your expression returned 42.", next: "git"
   },
@@ -49,6 +49,14 @@ function message(text, retry = false) {
 }
 function reset() {
   if (!linux || exited || confirm("Start over? Files in this temporary session will be lost.")) location.reload();
+  else linux.focus();
+}
+async function share() {
+  const button = el("share");
+  await copyLink(button, location.pathname);
+  // Disabling the copied button can move focus to the body. Leave any
+  // other control the visitor chose during the clipboard request alone.
+  if (!exited && (document.activeElement === button || document.activeElement === document.body)) linux?.focus();
 }
 
 function lesson(task) {
@@ -88,14 +96,14 @@ async function start() {
   nav.setAttribute("aria-current", "page");
   el("surface").setAttribute("aria-label", label);
   el("restart").onclick = reset;
-  el("share").onclick = () => copyLink(el("share"), location.pathname);
+  el("share").onclick = share;
   el("help").href = exercise ? "/app/" + input : "/play/" + (input === "terminal" ? "linux" : input);
   if (exercise) { el("help").textContent = "Just " + label; lesson(exercise); }
+  track("app_start");
   if (!window.crossOriginIsolated || typeof SharedArrayBuffer !== "function" || !globalThis.WebAssembly?.Suspending) {
     track("start_failed");
     return message("Open this page in an up-to-date desktop browser with WebAssembly JSPI and cross-origin isolation enabled.");
   }
-  track("app_start");
   const reminder = setTimeout(() => message("Still loading this app. Check your connection or retry.", true), 35000);
   try {
     linux = await startSolo({

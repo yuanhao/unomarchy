@@ -1,4 +1,5 @@
 // The page-drawn shell (fast.html). See the comment at the top of fast.html for what this is and is not.
+import { bootWorker } from "/boot-pack.mjs";
 import { createKernel, createAudioOut } from "/vendor/unkernel/web.mjs";
 import { readFonts, readWallpaper, decodeBytes, coalesce } from "/fast-runtime.mjs";
 import { phoneScale, softKeys, touchDevice } from "/touch-keys.mjs";
@@ -89,25 +90,64 @@ const zoneNow = () => { if (!clockZone || clockZone === browserZone) return new 
 const drawClock = () => { const t = qtDate(zoneNow(), barUp() ? clockVertical : barStep ? "HH:mm" : clockFormat); if ($("clock").textContent !== t) $("clock").textContent = t; };
 const tick = () => { const before = $("clock").textContent.length; drawClock(); if ($("clock").textContent.length !== before) fitBar(); }; tick(); setInterval(tick, 1000);
 addEventListener("resize", () => fitBar()); barWatch = new MutationObserver(() => fitBar()); barWatch.observe($("bar"), { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
-const fail = (title, detail) => { track("start_failed"); $("intro").hidden = true; window.bootErr = `${title}: ${detail}`; const b = $("boot"); b.textContent = `${title}. ${detail}`; b.style.opacity = 1; console.error(title, detail); rescue(); if (!keep) {
-  b.style.pointerEvents = "auto"; b.style.flexDirection = "column";
-  const retry = document.createElement("button"); retry.textContent = "Retry"; retry.onclick = () => location.reload();
-  const guides = document.createElement("a"); guides.href = "/learn"; guides.textContent = "Read the guides"; guides.style.color = "var(--accent)";
+// A stalled download can keep posting progress while recovery actions are
+// visible. Never replace those controls or overwrite the failure message.
+let arriving;
+function bootMessage(message) {
+  const b = $("boot");
+  if (!window.bootErr && !b.querySelector("button")) b.textContent = message;
+}
+function fail(title, detail, offerDiskRecovery = keep) {
+  clearInterval(arriving);
+  clearTimeout(slow);
+  clearInterval(nextTip);
+  track("start_failed");
+  $("intro").hidden = true;
+  window.bootErr = title + ": " + detail;
+  const b = $("boot");
+  b.textContent = title + ". " + detail;
+  b.style.opacity = 1;
+  console.error(title, detail);
+  if (offerDiskRecovery) return rescue();
+  $("bootreset")?.remove();
+  b.style.pointerEvents = "auto";
+  b.style.flexDirection = "column";
+  const retry = document.createElement("button");
+  retry.textContent = "Retry";
+  retry.onclick = () => location.reload();
+  const guides = document.createElement("a");
+  guides.href = localLink("/learn");
+  guides.textContent = "Read the guides";
+  guides.style.color = "var(--accent)";
   b.append(retry, guides);
-} };
+}
+
+// Release the running disk before resetting it. Confirmation belongs to
+// this history entry's next reload only, never to another tab or a later visit.
+const resetAt = history.state?.unomarchyResetAt;
+if (resetAt != null) history.replaceState(null, "");
+function resetDesktop() {
+  const temporary = !keep || (window.readyMs && !kept);
+  const warning = temporary ? "Restart this temporary session? Its changes will be lost." :
+    "Delete the saved machine, including files and settings, from this browser? Cancel keeps it.";
+  if (!confirm(warning)) return;
+  if (!temporary) history.replaceState({ unomarchyResetAt: Date.now() }, "");
+  window.leaving = true;
+  location.reload();
+}
 // A stored machine can be the reason a start fails or hangs (something inside was broken, or an update did not sit well with
 // it). The way out is offered on the spot: one visit without it, or deleting it.
 const rescue = (why) => { const b = $("boot"); if (!keep || b.querySelector("button") || document.body.classList.contains("ready")) return; b.style.pointerEvents = "auto"; b.style.flexDirection = "column"; b.style.gap = "14px"; b.style.opacity = 1;
   if (why) { const p = document.createElement("div"); p.textContent = why; b.append(p); }
   const row = document.createElement("div"); row.style.cssText = "display:flex;gap:10px"; const btn = (label, fn) => { const x = document.createElement("button"); x.textContent = label; x.style.cssText = "font:inherit;color:inherit;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:6px 12px;cursor:pointer"; x.onclick = fn; row.append(x); };
   btn("Start without the stored machine", () => { window.leaving = true; const u = new URL(location.href); u.searchParams.set("keep", "0"); location.href = u.href; });
-  btn("Delete the stored machine and start clean", () => { if (!confirm("Delete this machine as stored in this browser (files, settings, installed software)?")) return; store.set("wipe", "1"); window.leaving = true; const u = new URL(location.href); u.searchParams.delete("keep"); location.href = u.href; });
+  btn("Delete the stored machine and start clean", resetDesktop);
   $("bootreset")?.remove(); b.append(row); };
 // The same way out from the first second, for a visitor who knows the machine inside is broken: shown while it starts,
 // only when this browser holds a stored machine.
 if (keep) navigator.storage?.getDirectory?.().then((d) => d.getDirectoryHandle("kwdisk")).then(() => { if (document.body.classList.contains("ready") || $("boot").querySelector("button")) return;
   const a = document.createElement("button"); a.id = "bootreset"; a.textContent = "Broke it? Reset this machine";
-  a.onclick = () => { if (!confirm("Delete this machine as stored in this browser (files, settings, installed software) and start a clean one?")) return; store.set("wipe", "1"); window.leaving = true; location.reload(); };
+  a.onclick = resetDesktop;
   document.body.append(a); }, () => {});
 
 // What Omarchy's app library reads from the desktop entries, as one list (its DesktopEntries is Qt's).
@@ -186,9 +226,9 @@ print(json.dumps(out))
 async function main() {
   // Which of the three things is missing is said, with what to do about it: "needs a current browser" told a phone's owner nothing.
   const inApp = /FBAN|FBAV|Instagram|Line\/|Twitter|TikTok|; wv\)|MicroMessenger|Telegram/i.test(navigator.userAgent), phone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-  if (typeof WebAssembly !== "object") return fail("This browser cannot run it", "It has no WebAssembly.");
-  if (typeof SharedArrayBuffer !== "function" || !self.crossOriginIsolated) return fail("This browser cannot run it", inApp ? "This is an app's built-in browser, which lacks what the machine needs. Open this address in Chrome, Safari or Firefox itself." : "It lacks shared memory between threads (cross-origin isolation). A current Chrome, Edge, Firefox or Safari has it; a browser built into another app often does not.");
-  if (typeof WebAssembly.Suspending !== "function") return fail("This browser cannot run it", phone ? "It lacks a WebAssembly feature the machine needs (JSPI). On an iPhone or iPad every browser uses Safari's engine, and that has it from iOS 27." : "It lacks a WebAssembly feature the machine needs (JSPI). A current Chrome, Edge or Firefox has it; please update the browser.");
+  if (typeof WebAssembly !== "object") return fail("This browser cannot run it", "It has no WebAssembly.", false);
+  if (typeof SharedArrayBuffer !== "function" || !self.crossOriginIsolated) return fail("This browser cannot run it", inApp ? "This is an app's built-in browser, which lacks what the machine needs. Open this address in Chrome, Safari or Firefox itself." : "It lacks shared memory between threads (cross-origin isolation). A current Chrome, Edge, Firefox or Safari has it; a browser built into another app often does not.", false);
+  if (typeof WebAssembly.Suspending !== "function") return fail("This browser cannot run it", phone ? "It lacks a WebAssembly feature the machine needs (JSPI). On an iPhone or iPad every browser uses Safari's engine, and that has it from iOS 27." : "It lacks a WebAssembly feature the machine needs (JSPI). A current Chrome, Edge or Firefox has it; please update the browser.", false);
   // The internet: through a relay the visitor runs on their own computer (/internet.html says how and why), so the machine's
   // traffic leaves from their network and none of it passes through this site. It is used only once they have connected it
   // there, because the browser asks before a page may reach a program on the same computer. ?relay= names one for this visit:
@@ -323,30 +363,37 @@ async function main() {
   const compact = !!window.UNOMARCHY_COMPACT_PACK && image === window.UNOMARCHY_IMAGE;
   let swOn = false; const packId = image + "~fast";
   if (q.get("sw") !== "0" && "serviceWorker" in navigator) {
-    try { const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
-      if (!navigator.serviceWorker.controller) await Promise.race([new Promise((r) => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true })), new Promise((r) => setTimeout(r, 4000))]);
-      (navigator.serviceWorker.controller || reg.active)?.postMessage({ type: "image", image, fast: true, compact });
+    try { const controller = await bootWorker(navigator.serviceWorker);
+      controller?.postMessage({ type: "image", image, fast: true, compact });
       navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.type === "stats") window.swStats = e.data.stats[packId] || e.data.stats[image]; });
-      swOn = window.swOn = !!navigator.serviceWorker.controller;
+      swOn = window.swOn = !!controller;
     } catch (e) { console.warn("no service worker:", e); }
   } else if (q.get("sw") === "0") { try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch {} }
   // While the system arrives: how much of it is here.
-  const arriving = setInterval(() => { try { navigator.serviceWorker?.controller?.postMessage({ type: "stats" }); const st = window.swStats; if (st?.chunks && st.arrived < st.chunks && !window.readyMs) $("boot").textContent = `Getting the system… ${Math.round(st.arrived * (st.chunkSize || 262144) / 1048576)} of ${Math.round(st.chunks * (st.chunkSize || 262144) / 1048576)} MB`; } catch {} }, 500);
+  arriving = setInterval(() => {
+    try { navigator.serviceWorker?.controller?.postMessage({ type: "stats" }); } catch {}
+    const st = window.swStats;
+    if (st?.chunks && st.arrived < st.chunks) {
+      const mb = n => Math.round(n * (st.chunkSize || 262144) / 1048576);
+      bootMessage("Getting the system… " + mb(st.arrived) + " of " + mb(st.chunks) + " MB");
+    }
+  }, 500);
 
   let vm;
   try {
     // A copied reset link is a request, never permission to erase a disk.
-    let reset = store.get("wipe", "0") === "1";
+    const age = Date.now() - resetAt;
+    let reset = keep && age >= 0 && age < 60000 && performance.getEntriesByType("navigation")[0]?.type === "reload";
     if (q.get("wipe") === "1") {
       const u = new URL(location.href);
       u.searchParams.delete("wipe");
       history.replaceState(null, "", u.href);
-      reset ||= confirm("Delete the saved machine, including files and settings, from this browser? Cancel keeps it.");
+      reset = q.get("keep") !== "0" && confirm("Delete the saved machine, including files and settings, from this browser? Cancel keeps it.");
     }
     if (reset) {
-      store.set("wipe", "0");
       try { await (await navigator.storage.getDirectory()).removeEntry("kwdisk", { recursive: true }); }
       catch (e) { if (e?.name !== "NotFoundError") return fail("Could not reset", "Close the other tab and try again."); }
+      store.set("full", "0");
     }
     slow = setTimeout(() => rescue("This is taking longer than it should."), +(q.get("slow") || 75) * 1000);
     const url = new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href;
@@ -381,7 +428,8 @@ async function main() {
     const wasFull = keep && store.get("full", "0") === "1"; if (wasFull) { store.set("full", "0"); kept = false; keptWhy = "This browser's storage was full last time, so this visit is not kept. Free disk space on your computer and reload, or use System > Reset This Machine."; }
     try { vm = await boot(keep && !wasFull); } catch (e) { if (!keep) throw e; console.warn("stored disk:", e); kept = false; keptWhy = /InUse|in use|held/i.test(e?.name + " " + e?.message) ? "Open in another tab, so this visit's changes are not kept." : "This browser gave no storage, so this visit's changes are not kept."; vm = await boot(false); }
   } catch (e) { return fail("The machine did not start", String(e?.message || e)); }
-  window.vm = vm; mark.boot = Math.round(performance.now() - t0); $("boot").textContent = "Starting Omarchy…" + (trail.text ? "\n" + trail.text : ""); trail.at("linux up, starting the desktop");
+  clearInterval(arriving);
+  window.vm = vm; mark.boot = Math.round(performance.now() - t0); bootMessage("Starting Omarchy…" + (trail.text ? "\n" + trail.text : "")); trail.at("linux up, starting the desktop");
   const dec = new TextDecoder(), str = (x) => (typeof x === "string" ? x : dec.decode(x));
   const ENV = ". ~/.desktop-env 2>/dev/null; ";
   // The stored disk brings back every change to the machine, the home folder's too. The page needs root at each start, so the
@@ -395,7 +443,7 @@ u=/data/distros/$(cat /usr/lib/kw-distro)/upper; [ -d "$u" ] || exit 0
 find "$u" -mindepth 1 -maxdepth 1 ! -name home -exec rm -rf {} +
 sync; echo carried`;
   if (kept) { try { const r = await vm.exec("bash", ["-c", NEW_IMAGE], { user: "root" }); if (/carried/.test(str(r?.stdout || "")) && sessionStorage.getItem("unomarchy-carried") !== "1") { sessionStorage.setItem("unomarchy-carried", "1"); store.set("updated", "1");
-        $("boot").textContent = "Updating Omarchy…"; await vm.requestSync?.(); await new Promise((r) => setTimeout(r, 1500)); window.leaving = true; location.reload(); return; } } catch (e) { console.warn("new image:", e); } }
+        bootMessage("Updating Omarchy…"); await vm.requestSync?.(); await new Promise((r) => setTimeout(r, 1500)); window.leaving = true; location.reload(); return; } } catch (e) { console.warn("new image:", e); } }
   if (keep) { try { sessionStorage.removeItem("unomarchy-carried"); } catch {} }
   if (store.get("updated", "0") === "1") { store.set("updated", "0"); setTimeout(() => toast("Omarchy was updated. Your home folder was kept; software installed into the system was not.", 9000), 7000); }
   // unkernel's safe mode: the stored changes would not boot (a broken shell or C library), so it started the plain image in memory and left them alone.
@@ -414,7 +462,7 @@ sync; echo carried`;
     // a mark when it is set but not running, and "no connection" without one.
     window.netGlyph = () => (!relay ? "\u{f092e}" : up ? "\u{f0200}" : up === false ? "\u{f0202}" : "\u{f092e}");
     let up = null; window.onRelay = (now) => { if (now === up) return; up = now; try { barButtons["omarchy.network"].textContent = window.netGlyph(); } catch {} setTimeout(() => { if (up === now) say(now ? "Relay connected" : "Relay unavailable", now ? "Website access depends on this computer’s network." : "Check the relay address and start the relay on this computer."); }, document.body.classList.contains("ready") ? 0 : 9000); };
-    addEventListener("storage", (e) => { if (e.key === "unomarchy.relay" && e.newValue && !relay) say("The relay is connected", "Reload this page to go online.", [{ label: "Reload", run: () => { window.leaving = true; location.reload(); } }]); }); }
+    if (q.get("net") !== "0") addEventListener("storage", (e) => { if (e.key === "unomarchy.relay" && e.newValue && !relay) say("The relay is connected", "Reload this page to go online.", [{ label: "Reload", run: () => { window.leaving = true; location.reload(); } }]); }); }
   window.kept = () => ({ kept, why: keptWhy }); if (keptWhy) setTimeout(() => toast(keptWhy, 8000), 6000);
   // out(cmd): a command's standard output. sh(cmd): output and errors together, for tests.
   // Every command the page runs in the machine, with when and how long (window.execLog): what the start costs is read from here.
@@ -734,7 +782,7 @@ echo done`;
     awake: async () => !!marks.wake || !!window.audio9?.playing || !!marks.rec || (await out("[ -f ~/.local/state/omarchy/indicators/stay-awake ] && echo 1 || echo 0")).trim() === "1" } });
   window.unomarchy = { record: () => recToggle(), recording: () => !!marks.rec, night: (on) => { setNight(on); menu?.evaluateGuards?.(); }, nightOn: () => marks.night, shot, pick, zone, lock: () => locker.lock(), screensaver: (force) => locker.screensaver(force),
     // Start again from the image: the stored disk is deleted at the next start (the running machine holds it until then).
-    reset: () => setTimeout(() => { if (!confirm("Delete this machine as stored in this browser (files, settings, installed software) and start again from a clean one?")) return; store.set("wipe", "1"); window.leaving = true; location.reload(); }, 50) };
+    reset: () => setTimeout(resetDesktop, 50) };
   const wakeToggle = async () => { if (marks.wake) { const w = marks.wake; marks.wake = null; try { await w.release(); } catch {} return drawDnd(); }
     try { marks.wake = await navigator.wakeLock.request("screen"); } catch { return toast("This browser cannot keep the screen awake."); } drawDnd(); };
   document.addEventListener("visibilitychange", async () => { if (marks.wake && document.visibilityState === "visible") { try { marks.wake = await navigator.wakeLock.request("screen"); } catch {} } });
@@ -886,7 +934,7 @@ echo done`;
   const readTheme = "cat ~/.local/state/omarchy/current/theme.name";
   if (session?.theme) {
     const slug = session.theme.slug;
-    $("boot").textContent = "Applying " + session.theme.name + "…";
+    bootMessage("Applying " + session.theme.name + "…");
     try {
       if ((await out(readTheme)).trim() !== slug) await out("OMARCHY_THEME_HEADLESS=1 omarchy-theme-set " + sq(slug), 90000);
       themeApplied = (await out(readTheme)).trim() === slug;
@@ -897,7 +945,7 @@ echo done`;
       }
     } catch (e) { console.warn("Could not apply theme", e); }
   }
-  clearTimeout(slow); mark.ready = window.readyMs = Math.round(performance.now() - t0); track("desktop_ready", { seconds: Math.round(window.readyMs / 100) / 10, kept: kept ? 1 : 0 }); document.body.classList.add("ready"); clearInterval(arriving);
+  clearTimeout(slow); mark.ready = window.readyMs = Math.round(performance.now() - t0); track("desktop_ready", { seconds: Math.round(window.readyMs / 100) / 10, kept: kept ? 1 : 0 }); document.body.classList.add("ready");
   setTimeout(moreFonts, 400);
   $("st").textContent = `ready in ${(mark.ready / 1000).toFixed(1)} s`; setTimeout(() => ($("st").textContent = ""), 8000);
   menu.evaluateGuards(); loadApps().catch((e) => console.warn("apps", e)); fontsRead.then(() => {});

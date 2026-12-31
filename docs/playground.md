@@ -35,6 +35,9 @@ clipboard contents, a relay address, campaign parameters or a login.
 `?track=0` follows same-site links and the copy controls. The desktop options
 builder is separate. Reset requests cannot be copied there, and a reset URL
 asks before deleting anything. Use `?keep=0` to try an ordinary desktop once.
+With `?keep=1`, the desktop requests this browser’s saved disk. If another tab
+holds it or storage is unavailable, the indicator says “Temporary”. Check the
+indicator before starting work you plan to keep.
 
 ## Check a change
 
@@ -44,12 +47,17 @@ profiles. If changing the image, rebuild packs for that exact image.
 
 ```sh
 node --test test/{discovery,guides,compact-pack,telemetry,stream-pack,scroll-option}.test.mjs
+node test/startup.test.mjs
 IMG=arch.erofs node test/solo.test.mjs
 IMG=arch.erofs node test/touch-keys.test.mjs
 IMG=arch.erofs ALL_THEMES=1 node test/playground.test.mjs
 IMG=arch.erofs node test/fast.test.mjs
 IMG=arch.erofs node test/fast-pack.test.mjs
 ```
+
+The startup test serves local pages in an isolated browser profile, intercepts
+usage events and simulates unsupported browsers, blocked service workers and
+stalled downloads. It needs no system image.
 
 Omit `ALL_THEMES` to check only Gruvbox alongside the desktop lessons.
 The complete sweep checks the guest theme name, wallpaper and terminal for

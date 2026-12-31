@@ -1,3 +1,22 @@
+// Registration and navigator.serviceWorker.ready can both stay pending.
+// The image supports ordinary HTTP ranges, so never block Linux on the cache.
+export function bootWorker(sw, timeout = 4000) {
+  return new Promise(resolve => {
+    const done = () => {
+      clearTimeout(timer);
+      sw.removeEventListener?.("controllerchange", done);
+      resolve(sw.controller || null);
+    };
+    const timer = setTimeout(done, timeout);
+    sw.addEventListener?.("controllerchange", done);
+    sw.register("/sw.js").then(reg => {
+      // An update uses skipWaiting + clients.claim. Give it a chance to
+      // take control before asking the previous worker for a newer pack.
+      if (!reg || (sw.controller && !reg.installing && !reg.waiting)) done();
+    }, done);
+  });
+}
+
 // An existing desktop service worker controls /app/* as well. Let an older worker
 // upgrade before asking for app data to avoid loading a desktop pack by mistake.
 export async function soloDistro(image) {
@@ -7,23 +26,14 @@ export async function soloDistro(image) {
   let supportsSolo = false;
   if (sw && (enabled || sw.controller)) {
     try {
-      const reg = await sw.register("/sw.js");
-      const worker = reg.installing || reg.waiting;
-      if (worker && worker.state !== "activated") {
-        await new Promise(resolve => {
-          const done = () => { clearTimeout(timer); worker.removeEventListener("statechange", change); resolve(); };
-          const change = () => { if (["activated", "redundant"].includes(worker.state)) done(); };
-          const timer = setTimeout(done, 4000);
-          worker.addEventListener("statechange", change);
-        });
-      }
-      if (sw.controller) {
+      const worker = await bootWorker(sw);
+      if (worker) {
         supportsSolo = await new Promise(resolve => {
           const {port1, port2} = new MessageChannel();
           const done = ok => { clearTimeout(timer); port1.close(); resolve(ok); };
           const timer = setTimeout(() => done(false), 350);
           port1.onmessage = e => done(e.data === "solo");
-          sw.controller.postMessage({type: "supportsSolo"}, [port2]);
+          worker.postMessage({type: "supportsSolo"}, [port2]);
         });
       }
     } catch { /* browser can still serve ordinary HTTP ranges */ }

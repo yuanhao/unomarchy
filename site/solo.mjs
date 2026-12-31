@@ -11,7 +11,7 @@ const pythonGreeting = `print('\\x1b]2;Ready\\x07Python', __import__('sys').vers
 `;
 const pythonLesson = `def check(value):
     with open('/tmp/lesson-answer', 'w') as answer:
-        answer.write(str(value))
+        answer.write('pass' if value == 42 else 'retry')
     print(value)
 `;
 const programs = {

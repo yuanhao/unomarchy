@@ -85,10 +85,12 @@ try {
   await visit("/play/themes");
   await press("Alt+Control+t");
   await wait(() => window.picker?.opened && window.picker.state.rows.length > 5);
+  assert.equal(await page.locator("#field-guide").isVisible(), false, "picker obscured by guide");
   await page.keyboard.type("gruvbox");
   await wait(() => window.picker.state.shown.length === 1);
   await press("Enter");
   await step("Lesson complete");
+  await page.locator("#field-guide").waitFor({ state: "visible" });
   console.log("ok theme picker lesson");
 
   const chosen = process.env.ALL_THEMES === "1" ? themes : themes.filter(t => t.slug === "gruvbox");

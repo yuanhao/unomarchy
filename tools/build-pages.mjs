@@ -287,7 +287,7 @@ const lessons = [
     steps: [
       "At the Python prompt, type <code>6 * 7</code> and press Enter. The star means multiplication.",
       "Run <code>check(6 * 7)</code>. This helper evaluates your answer.",
-      "Try a different expression that gives the same answer, such as <code>84 // 2</code>. Select <b>Check my work</b> before moving on.",
+      "Try a different expression that gives the same answer, such as <code>check(84 / 2)</code>. Select <b>Check my work</b> before moving on.",
     ],
     result: "Python evaluates the expression to <code>42</code>. The lesson checks that value.",
     variation: "Try <code>6 ** 2</code>. What does a second star change?",

@@ -43,8 +43,18 @@ export function desktopGuide({ session, tiler, storage, getTheme, modifier: mod,
   const text = document.createElement("p");
   text.setAttribute("aria-live", "polite");
   const controls = document.createElement("div");
+  function focusGuest() {
+    const current = tiler.windows().find(w => w.focused);
+    if (current) tiler.focusKey(current.key);
+  }
+  async function share(control, path) {
+    await copyLink(control, path);
+    if (document.activeElement === control || document.activeElement === document.body) focusGuest();
+  }
   function show(visible) {
+    const closing = !visible && !guide.hidden;
     guide.hidden = !visible;
+    if (closing) focusGuest();
     toggle.setAttribute("aria-expanded", String(visible));
   }
   const hide = button("×", () => show(false));
@@ -75,9 +85,10 @@ export function desktopGuide({ session, tiler, storage, getTheme, modifier: mod,
   show(!!session);
 
   function shareControls(path) {
-    controls.replaceChildren(button("Copy link", b => copyLink(b, path)));
+    controls.replaceChildren(button("Copy link", b => share(b, path)));
     if (session) controls.append(button("Reset", () => {
       if (confirm("Restart this temporary session? Its changes will be lost.")) location.reload();
+      else focusGuest();
     }));
     controls.append(link("Explore", "/explore"));
   }
@@ -125,7 +136,7 @@ export function desktopGuide({ session, tiler, storage, getTheme, modifier: mod,
         text.textContent = id === "themes" ? "Gruvbox is active on this desktop." :
           id === "hyprland" ? "You tiled and focused windows, then switched workspaces." : "You opened two terminals and found them again.";
         controls.replaceChildren(link("Next lesson →", "/play/" + ({ omarchy: "hyprland", hyprland: "themes", themes: "linux" })[id]));
-        controls.append(button("Copy link", b => copyLink(b, "/play/" + id)), link("Explore", "/explore"));
+        controls.append(button("Copy link", b => share(b, "/play/" + id)), link("Explore", "/explore"));
         track("lesson_complete", { lesson: id, seconds: performance.now() / 1000 });
         return;
       }
@@ -156,7 +167,7 @@ export function desktopGuide({ session, tiler, storage, getTheme, modifier: mod,
       } else runTour();
     }), link("Explore", "/explore"), button("Share theme", b => {
       const current = themes.find(t => t.slug === getTheme());
-      if (current) copyLink(b, "/try/" + current.slug);
+      if (current) share(b, "/try/" + current.slug);
       else text.textContent = "Only packaged themes can be shared. Pick one in Appearance → Theme.";
     }));
   }

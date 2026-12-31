@@ -137,6 +137,8 @@ async function segment(p, number) {
     const response = await p.cache.match(p.base + "/seg/" + number);
     if (!response) return null;
     const value = await response.blob();
+    // Pack segments are padded to whole chunks, including the image tail.
+    if (value.size !== Math.min(p.seg, p.total - number * p.seg) * p.chunk) return null;
     rememberSegment(p, number, value);
     return value;
   })();
@@ -165,24 +167,37 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(serve(e.request, url.pathname.slice(1), +range[1], +range[2], url.searchParams.get("pack") === "fast", solo).catch(() => fetch(e.request)));
 });
 async function serve(request, image, a, b, fast, solo) {
+  // Leave unsupported requests to the origin, which caps reads at 64 MiB.
+  if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || b < a || b - a >= 64 * 1048576) return fetch(request);
   const p = pack(image, fast, solo ? "solo" : ""); if (!p.index && p.state !== "failed") await new Promise((r) => p.waiters.push(r));
-  if (!p.index) return fetch(request);
-  const first = Math.floor(a / p.chunk), last = Math.floor(b / p.chunk), out = new Array(last - first + 1); let total = 0;
+  if (!p.index || (p.size && a >= p.size)) return fetch(request);
+  if (p.size) b = Math.min(b, p.size - 1);
+  const first = Math.floor(a / p.chunk), last = Math.floor(b / p.chunk), out = new Array(last - first + 1);
   // Chunks this request covers: from the pack, from chunks kept earlier, else from the network in runs.
   // Loose 256 KiB chunks (including the browser pack) are valid for all
   // modes. Never store smaller pieces under the legacy chunk numbers.
   const key = c => (p.chunk === CHUNK ? "/__chunk/" : "/__small/") + image + "/" + c;
   const missing = [];
+  // A loose chunk may be short only at EOF. A short middle chunk would
+  // otherwise shift all following bytes when adjacent reads are combined.
+  async function cached(key, start, chunk) {
+    const r = await p.cache.match(key);
+    if (!r) return null;
+    const blob = await r.blob();
+    if (blob.size === chunk) return blob;
+    if (blob.size && blob.size < chunk && start + blob.size === await sizeOf(p, request.url)) return blob;
+    return null;
+  }
   async function loose(k) {
     const c = first + k;
-    const r = await p.cache.match(key(c));
-    if (r) { out[k] = await r.blob(); p.fromCache++; return; }
+    const blob = await cached(key(c), c * p.chunk, p.chunk);
+    if (blob) { out[k] = blob; p.fromCache++; return; }
     if (p.chunk === SMALL) {
       const parent = Math.floor(c * SMALL / CHUNK);
-      const full = await p.cache.match("/__chunk/" + image + "/" + parent);
+      const full = await cached("/__chunk/" + image + "/" + parent, parent * CHUNK, CHUNK);
       if (full) {
         const offset = c * SMALL % CHUNK;
-        out[k] = (await full.blob()).slice(offset, offset + SMALL);
+        out[k] = full.slice(offset, offset + SMALL);
         p.fromCache++; return;
       }
     }
@@ -209,16 +224,39 @@ async function serve(request, image, a, b, fast, solo) {
   for (let m = 0; m < missing.length;) { let n = m; while (n + 1 < missing.length && missing[n + 1] === missing[n] + 1) n++;
     const from = (first + missing[m]) * p.chunk, to = (first + missing[n] + 1) * p.chunk - 1;
     const r = await fetch(request.url, { headers: { range: `bytes=${from}-${to}` } }); if (r.status !== 206) throw new Error(`range: HTTP ${r.status}`);
-    const size = +(/\/(\d+)\s*$/.exec(r.headers.get("content-range") || "")?.[1] || 0); if (size) total = size;
-    const blob = await r.blob(); p.fromNetwork += n - m + 1; p.networkBytes += blob.size;
-    for (let k = m; k <= n; k++) { const piece = blob.slice((k - m) * p.chunk, (k - m + 1) * p.chunk); out[missing[k]] = piece; p.cache.put(key(first + missing[k]), new Response(piece)).catch(() => {}); }
+    const range = /^bytes (\d+)-(\d+)\/(\d+)$/i.exec(r.headers.get("content-range") || "");
+    if (!range) throw new Error("missing image range");
+    const size = Number(range[3]), end = Math.min(to, size - 1);
+    if (!Number.isSafeInteger(size) || size <= from || +range[1] !== from || +range[2] !== end) throw new Error("invalid image range");
+    const blob = await r.blob();
+    if (blob.size !== end - from + 1 || (p.size && p.size !== size)) throw new Error("inconsistent image length");
+    p.size = size;
+    p.networkBytes += blob.size;
+    for (let k = m; k <= n && (k - m) * p.chunk < blob.size; k++) {
+      const piece = blob.slice((k - m) * p.chunk, (k - m + 1) * p.chunk);
+      out[missing[k]] = piece;
+      p.fromNetwork++;
+      p.cache.put(key(first + missing[k]), new Response(piece)).catch(() => {});
+    }
     m = n + 1; }
-  if (!total) total = p.size || (p.size = await sizeOf(request.url));
+  const total = await sizeOf(p, request.url);
+  if (a >= total) return fetch(request);
   // A run of adjacent chunks occupies one slot in out.
   const parts = out.filter(Boolean);
   const whole = parts.length === 1 ? parts[0] : new Blob(parts);
   const offset = a - first * p.chunk, length = Math.min(b + 1, total) - a;
   const body = offset === 0 && length === whole.size ? whole : whole.slice(offset, offset + length);
+  if (body.size !== length) throw new Error("incomplete image range");
   return new Response(body, { status: 206, headers: { "content-type": "application/octet-stream", "content-range": `bytes ${a}-${a + body.size - 1}/${total}`, "content-length": String(body.size), "accept-ranges": "bytes", "cross-origin-resource-policy": "same-origin" } });
 }
-async function sizeOf(url) { const r = await fetch(url, { method: "HEAD" }); return +(r.headers.get("content-length") || 0); }
+async function sizeOf(p, url) {
+  if (p.size) return p.size;
+  const r = await fetch(url, { method: "HEAD" });
+  const value = r.headers.get("content-length"), size = Number(value);
+  // Errors can have their own Content-Length. Let the original range
+  // request go through unchanged and retry the metadata on a later read.
+  if (r.status !== 200 || !/^\d+$/.test(value) || !Number.isSafeInteger(size) || !size ||
+      (p.size && p.size !== size)) throw new Error("invalid image length");
+  p.size = size;
+  return size;
+}

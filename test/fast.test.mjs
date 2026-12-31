@@ -222,10 +222,15 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   check("a page opens in the visitor's own browser, or as a link when the tab is refused", /^https:\/\/example\.com\/?$/.test(outUrl) && held === "block https://example.net/x" && outApp === "1\n1", `${outUrl}; ${held}; ${outApp.replace("\n", "/")}`);
   check("System has Reset This Machine", sysRows.includes("Reset This Machine") && sysRows.includes("Lock"), sysRows.join(", "));
   await sh("echo 'try me 42' | sudo -S -k rm -f /usr/share/omarchy/shell/plugins/menu/MenuModel.js; sync"); await sleep(2500); await page.reload(); await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 240000 }); await sleep(300);
+  // A delayed pack update used to replace the entire recovery interface.
+  await page.evaluate(() => { window.swStats = { chunks: 100, arrived: 3 }; });
+  await sleep(1100);
   const outs = await page.evaluate(() => ({ err: !!window.bootErr, b: [...document.querySelectorAll("#boot button")].map((b) => b.textContent) })); check("a stored machine that fails to start offers a visit without it and its deletion", outs.err && outs.b.length === 2, JSON.stringify(outs));
   page.once("dialog", (d) => d.accept()); await page.evaluate(() => document.querySelectorAll("#boot button")[1].click()); await sleep(2500); await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 240000 });
   const clean = (await sh("[ -e /usr/share/omarchy/shell/plugins/menu/MenuModel.js ] && echo model; cat /etc/unomarchy-test 2>/dev/null || echo none; sudo -n true && echo root")).replace(/\s+/g, " ");
   check("deleting it starts a clean machine", clean === "model none root" && !(await page.evaluate(() => window.bootErr)), clean);
+  check("reset approval is consumed by this reload", await page.evaluate(() =>
+    !history.state?.unomarchyResetAt && !localStorage.getItem("unomarchy.wipe")));
   await page.evaluate(() => window.menu.close());
   // Appearance > Top Bar and Dock apply at once; the editor rows have an editor; the home folders are there.
   const look = () => page.evaluate(() => ({ bg: document.getElementById("bar").dataset.bg, bar: getComputedStyle(document.getElementById("bar")).display !== "none", dock: window.dock.opened, h: document.getElementById("desktop").offsetHeight }));
@@ -249,6 +254,8 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   await page.evaluate(async () => {
     const disk = await (await navigator.storage.getDirectory()).getDirectoryHandle("kwdisk", { create: true });
     await disk.getFileHandle("reset-marker", { create: true });
+    // Old builds stored this across tabs. It must never bypass confirmation.
+    localStorage.setItem("unomarchy.wipe", "1");
   });
   const marker = () => page.evaluate(async () => {
     const disk = await (await navigator.storage.getDirectory()).getDirectoryHandle("kwdisk", { create: true });

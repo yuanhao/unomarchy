@@ -1,6 +1,7 @@
 // unomarchy: the page. It boots a Linux machine in this tab (unkernel), starts Omarchy in it, draws the
 // machine's screen on a canvas and sends it the keyboard and pointer. Nothing here knows about AI
 // models or keys: agents are set up inside the desktop, over the machine's own network.
+import { bootWorker } from "/boot-pack.mjs";
 import { createKernel, domCodeToLinux } from "/vendor/unkernel/web.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -62,11 +63,10 @@ async function main() {
   // Without it everything still works, only slower from far away. ?sw=0 leaves it out.
   if (q.get("sw") !== "0" && "serviceWorker" in navigator) {
     try { stage("Getting ready…", "");
-      const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
-      if (!navigator.serviceWorker.controller) await Promise.race([new Promise((r) => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true })), new Promise((r) => setTimeout(r, 4000))]);
-      (navigator.serviceWorker.controller || reg.active)?.postMessage({ type: "image", image });
+      const controller = await bootWorker(navigator.serviceWorker);
+      controller?.postMessage({ type: "image", image });
       navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.type === "stats") window.swStats = e.data.stats[image]; });
-      window.swOn = !!navigator.serviceWorker.controller;
+      window.swOn = !!controller;
     } catch (e) { console.warn("no service worker:", e); }
   } else if (q.get("sw") === "0") { try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch {} }
   stage("Starting Linux…", "the kernel and its processor, in WebAssembly");
