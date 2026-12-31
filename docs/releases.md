@@ -29,7 +29,7 @@ publishing. The release script reads the deployed image name from `/config.js` b
 and compares it with the local filename and content hash. If they differ, check the selected
 file. Only set `WITH_IMAGE=1` when shipping a new image.
 
-For v0.3.0, use the existing Omarchy 4.6.1 image and its matching packs. In a clean checkout
+For the v0.4.0 Unomarchy Learn public beta, use the existing Omarchy 4.6.1 image and its matching packs. In a clean checkout
 of the release branch, run the checks with the following command.
 
 ```sh
@@ -46,13 +46,15 @@ and the issue templates ask for it.
 
 ## Making one
 
-1. On a branch: raise the number in `site/version.mjs` and `package.json` (`npm version --no-git-tag-version 0.2.0`
-   does the second), and add the entry at the top of `CHANGELOG.md` as `## v0.2.0 · 2026-12-30`
-   with **New**, **Fixed** and **Image** as they apply. Open a pull request and merge it.
-2. On `main`, up to date:
+1. On a release branch, update `site/version.mjs` and the project version in `package.json`
+   and `package-lock.json`. Add the release entry at the top of `CHANGELOG.md` with a heading
+   such as `## v0.4.0 · 2026-12-31`. The first line below that heading introduces the GitHub
+   release. Include **New**, **Fixed** and **Image** as they apply. Open a pull request and merge it.
+2. From the merged commit on `main`, run the checks. Run the second command only when
+   authorized to deploy, tag and publish. These examples use the current browser image.
 
-       bash scripts/release.sh             # checks only; changes nothing
-       bash scripts/release.sh --publish   # the same checks, then deploy, live check, tag, GitHub Release
+       IMAGE_FILE=arch-next.erofs bash scripts/release.sh
+       IMAGE_FILE=arch-next.erofs bash scripts/release.sh --publish
 
 The checks: the three places agree on the number; the tag does not exist yet; nothing is uncommitted
 and `main` matches GitHub; no key, token or private path in the tracked files; the course checks, the relay's tests and

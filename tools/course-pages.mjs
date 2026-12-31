@@ -35,7 +35,7 @@ function overview(lessons) {
     description: "Practice window tiling and Linux commands in your browser. Find failed backups from two logs, then try Vim, Python and Git. Free, with no signup.",
     h1: "Omarchy and Linux fundamentals", wide: true,
     body: `<section class="course-head">
-<div><p class="eyebrow">Unomarchy Learn</p>
+<div><p class="eyebrow">Unomarchy Learn · Public beta</p>
 <h1>Omarchy &amp; Linux<br>fundamentals</h1>
 <p class="lead">Tile your first windows, learn the shell and find out which backups still fail after a retry. Run every exercise in your browser for free.</p>
 <div class="actions"><a class="cta" id="resume" href="/learn/omarchy">Start the course →</a><a href="#linux">Skip to Linux ↓</a></div></div>
@@ -55,7 +55,7 @@ ${group("extra", lessons)}
 ${group("community", lessons)}
 <section id="teach"><h2>Teach from a link</h2>
 <p>Choose a lesson and copy its link, or use <strong>Embed on your site</strong> to add a practice card to an article or class page. Each learner gets a fresh session. Ask them to change one input and explain what happened.</p>
-<p><a href="/explore#teachers">Find a classroom example</a> · <a href="${proposal}">Suggest a lesson</a> · <a href="/create-lesson">Write a lab</a></p></section>`,
+<p><a href="/explore#teachers">Find a classroom example</a> · <a href="${proposal}">Suggest a lesson or correction</a> · <a href="/create-lesson">Write a lab</a></p></section>`,
     jsonld:[listSchema(lessons.map(l=>({title:l.title,path:"/learn/"+l.slug})))]
   };
 }
