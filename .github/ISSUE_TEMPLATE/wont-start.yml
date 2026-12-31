@@ -23,8 +23,8 @@ body:
     id: version
     attributes:
       label: unomarchy version
-      description: At the bottom of the homepage, such as v0.1.0
-      placeholder: v0.1.0
+      description: See the footer on unomarchy.com or the top of unomarchy.com/about.
+      placeholder: v0.4.0
   - type: input
     id: address
     attributes:

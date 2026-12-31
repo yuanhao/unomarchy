@@ -7,6 +7,33 @@ a new image.
 
 How releases are made: [`docs/releases.md`](docs/releases.md).
 
+## v0.4.0 · 2026-12-31
+
+**[Unomarchy Learn](https://learn.unomarchy.com/) is in public beta.** Open a lesson, try it in Linux and check your work in the browser. No installation or account required.
+
+### New
+
+- **20 guided lessons.** Start by [tiling windows in Omarchy](https://unomarchy.com/learn/omarchy) or [opening a Linux terminal](https://unomarchy.com/learn/linux). Eight desktop lessons and twelve shell lessons lead up to a [project](https://unomarchy.com/learn/project) where you compare two backup logs to find out which jobs still fail.
+- **Three bonus labs.** Save a file in [Vim](https://unomarchy.com/learn/vim), evaluate an expression in [Python](https://unomarchy.com/learn/python) and inspect an untracked file in [Git](https://unomarchy.com/learn/git).
+- **Create a lesson.** [Write and test a terminal exercise](https://unomarchy.com/create-lesson), or start with the [agent instructions](https://unomarchy.com/skills/unomarchy-lesson/SKILL.md). Export the lesson as JSON for community review.
+- **Teach from a link.** Share a guide or [embed a practice card](https://github.com/yuanhao/unomarchy/blob/v0.4.0/docs/embedding.md) in a blog or course. Supported sites can run a terminal exercise inline. Every card offers a separate tab.
+
+### Fixed
+
+- Desktop exercises check that you moved the original windows and restored the visible tiles.
+- Lessons warn when your browser cannot save progress. Ending an embedded session stops the running guest even when the network is unavailable.
+- The course and copied embeds honor `?track=0` even if another tracking setting appears in the link.
+
+### Image
+
+- Browser update only. The existing Omarchy 4.6.1 image on Arch Linux ARM, built 2026-12-10, stays in place.
+
+### Beta notes
+
+- The first exercise downloads Linux. Completion marks stay in this browser when storage is available. Each exercise starts fresh, so copy any work you want to keep before leaving.
+- Desktop lessons open in a separate tab from embeds. On iPhone, opening Chromium inside the Linux desktop can still cause the browser tab to close.
+- [Suggest a lesson or correction](https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml). Include the lesson link and the step you tried. Leave personal information out of public issues.
+
 ## v0.3.0 · 2026-12-31
 
 ### New

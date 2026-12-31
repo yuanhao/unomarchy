@@ -49,7 +49,7 @@ function page({lessons,editor}, link) {
 <nav aria-label="Main"><a href="#lessons">Lessons</a><a href="#teach">For teachers</a><a href="${link("/")}">Unomarchy ↗</a></nav></header>
 <main>
 <section class="hero" aria-labelledby="headline">
-<div><p class="label"><i></i> Free interactive lessons</p>
+<div><p class="label"><i></i> Free lessons · Public beta</p>
 <h1 id="headline">Learn Linux<br><em>by doing.</em></h1>
 <p class="intro">Open a terminal, tile your first windows and try real Linux tools in your browser. No setup or account needed.</p>
 <div class="actions"><a class="primary" href="${link("/learn/omarchy")}">Start with Omarchy <b aria-hidden="true">→</b></a><a href="${link("/learn/linux")}">Start with Linux</a></div>

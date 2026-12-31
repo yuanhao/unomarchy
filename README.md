@@ -162,9 +162,9 @@ discard changes on reload or close. Sharing sends a route only. For a persistent
 `/desktop` and check the storage indicator. See [playground behavior and tests](docs/playground.md),
 [optional smaller downloads](docs/compact-packs.md) and [contributing a guide](docs/contributing-guides.md).
 
-## Teach a Linux skill
+## Unomarchy Learn · Public beta
 
-[Unomarchy Learn](https://learn.unomarchy.com/) has a quick practice quiz and a directory of published exercises. It opens each guide on the main site, keeping all Linux sessions and course progress in one place. See [the homepage guide](docs/learn-home.md) for short links, local verification and the separate deployment.
+[Start with the three-question quiz](https://learn.unomarchy.com/) or jump into [20 guided lessons and three bonus labs](https://unomarchy.com/learn). The course is free and requires no account. The guides open on unomarchy.com so your Linux downloads and course progress stay in one place. See [the homepage guide](docs/learn-home.md) for short links, local verification and the separate deployment.
 
 The [course](http://localhost:8790/learn) starts with window tiling and ends with a [shell project](http://localhost:8790/learn/project).
 Each exercise checks a result locally. This browser can remember which lessons you completed, while lab files disappear when the session ends.
@@ -172,6 +172,7 @@ Each exercise checks a result locally. This browser can remember which lessons y
 - [Create a lesson](http://localhost:8790/create-lesson) in a browser, test it in a temporary terminal and export the JSON for [community review](docs/contributing-guides.md).
 - [Draft with an agent](docs/contributing-guides.md#draft-with-an-agent) using [SKILL.md](site/skills/unomarchy-lesson/SKILL.md). Paste the JSON into the editor and inspect it before testing.
 - [Embed a lesson or app](docs/embedding.md) in a blog, course or portfolio. Readers can use a separate tab on ordinary sites. Compatible isolated pages also support inline Linux apps.
+- [Suggest a lesson or correction](https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml). Include the lesson link and the step you tried.
 - [Check the course build](docs/contributing-guides.md) with `npm run learn:check`. The course generator uses Node and the included theme list.
 
 ## Where things are
