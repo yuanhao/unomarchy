@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Find your way through folders · Unomarchy Learn</title>
-<meta name="description" content="Create a drafts folder inside a studio and move back to its parent. Follow the steps and check your work in a temporary Linux session.">
+<meta name="description" content="Create a nested folder and use its parent directory to find it again. Follow the steps and check your work in a temporary Linux session.">
 <link rel="canonical" href="https://unomarchy.com/learn/paths">
 <meta property="og:title" content="Find your way through folders · Unomarchy Learn">
-<meta property="og:description" content="Create a drafts folder inside a studio and move back to its parent. Follow the steps and check your work in a temporary Linux session.">
+<meta property="og:description" content="Create a nested folder and use its parent directory to find it again. Follow the steps and check your work in a temporary Linux session.">
 <meta property="og:url" content="https://unomarchy.com/learn/paths">
 <meta property="og:type" content="article">
 <meta property="og:image" content="https://unomarchy.com/assets/social-preview.png">
@@ -21,17 +21,17 @@
 <div class="lesson-top"><a href="/learn#linux">← Linux terminal</a><span>Lesson 02 · ~3 min</span>
 <span data-done="paths" hidden>✓ Completed here</span></div>
 <h1>Find your way through folders</h1>
-<p class="lead">Create a drafts folder inside a studio and move back to its parent.</p>
+<p class="lead">Create a nested folder and use its parent directory to find it again.</p>
 <div class="actions"><a class="cta" href="/play/paths">Start exercise →</a><button hidden type="button" aria-live="polite" data-copy="/learn/paths">Copy lesson link</button></div>
 <p class="dim">This temporary session starts fresh. Reloading or closing it discards your files. Your saved desktop stays separate.</p>
 <h2>Try it</h2>
 <ol class="practice"><li>Run <code>mkdir studio</code> and then <code>cd studio</code>. The current directory sets the starting point for relative paths.</li>
 <li>Type <code>mkdir drafts</code>, then <code>cd drafts</code> to step inside.</li>
 <li>Check <code>pwd</code>. Your path should end in <code>/studio/drafts</code>.</li>
-<li>Run <code>cd ..</code> to go up one level. Run <code>ls</code> to find the drafts folder from its parent.</li></ol>
-<p class="note">The folder <code>studio/drafts</code> exists under your home directory.</p>
+<li>Run <code>cd ..</code> to go up one level. Run <code>ls</code> to find the drafts folder. Make its sibling with <code>mkdir photos</code>.</li></ol>
+<p class="note">Both <code>drafts</code> and <code>photos</code> are directly inside <code>studio</code>. If you skip <code>cd ..</code>, the second folder lands inside the first.</p>
 
-<details class="help"><summary>Show a hint</summary><p>Run <code>pwd</code> after each move. From home, <code>mkdir -p studio/drafts</code> creates any missing parent directories.</p></details>
+<details class="help"><summary>Show a hint</summary><p>Use <code>pwd</code> before making the second folder. You want the path to end in <code>/studio</code>.</p></details>
 
 <h2>Try a variation</h2><p>Run <code>cd ~</code> to return home. Enter both folders in one step with <code>cd studio/drafts</code>.</p>
 

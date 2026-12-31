@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copy a template · Unomarchy Learn</title>
-<meta name="description" content="Create a working copy of a blank template and keep the original. Follow the steps and check your work in a temporary Linux session.">
+<meta name="description" content="Make a working copy of a template and check that both files contain the same heading. Follow the steps and check your work in a temporary Linux session.">
 <link rel="canonical" href="https://unomarchy.com/learn/copy">
 <meta property="og:title" content="Copy a template · Unomarchy Learn">
-<meta property="og:description" content="Create a working copy of a blank template and keep the original. Follow the steps and check your work in a temporary Linux session.">
+<meta property="og:description" content="Make a working copy of a template and check that both files contain the same heading. Follow the steps and check your work in a temporary Linux session.">
 <meta property="og:url" content="https://unomarchy.com/learn/copy">
 <meta property="og:type" content="article">
 <meta property="og:image" content="https://unomarchy.com/assets/social-preview.png">
@@ -18,22 +18,22 @@
 <nav aria-label="Main"><a href="/"><span>un</span>omarchy</a><a href="/explore">Explore</a><a href="/learn" aria-current="page">Learn</a><a href="/themes">Themes</a><a href="/keybindings">Shortcuts</a><a href="/try-omarchy">Ways to try</a><a href="/about">About</a><a href="/desktop">Start Omarchy ❯</a></nav>
 <main>
 
-<div class="lesson-top"><a href="/learn#linux">← Linux terminal</a><span>Lesson 04 · ~2 min</span>
+<div class="lesson-top"><a href="/learn#linux">← Linux terminal</a><span>Lesson 05 · ~2 min</span>
 <span data-done="copy" hidden>✓ Completed here</span></div>
 <h1>Copy a template</h1>
-<p class="lead">Create a working copy of a blank template and keep the original.</p>
+<p class="lead">Make a working copy of a template and check that both files contain the same heading.</p>
 <div class="actions"><a class="cta" href="/play/copy">Start exercise →</a><button hidden type="button" aria-live="polite" data-copy="/learn/copy">Copy lesson link</button></div>
 <p class="dim">This temporary session starts fresh. Reloading or closing it discards your files. Your saved desktop stays separate.</p>
 <h2>Try it</h2>
-<ol class="practice"><li>Run <code>touch template.txt</code> to create the empty template.</li>
+<ol class="practice"><li>Run <code>echo agenda &gt; template.txt</code> to save a meeting heading.</li>
 <li>Run <code>mkdir drafts</code> to make space for the first draft.</li>
 <li>Use <code>cp template.txt drafts/first.txt</code>. The source comes first, followed by the destination.</li>
-<li>Run <code>ls -l template.txt drafts/first.txt</code> to inspect both files.</li></ol>
-<p class="note">The original <code>template.txt</code> and its copy <code>drafts/first.txt</code> are both in place.</p>
+<li>Run <code>cat template.txt drafts/first.txt</code>. You should see the heading twice.</li></ol>
+<p class="note">The original and the copy each contain one line that says <code>agenda</code>.</p>
 
 <details class="help"><summary>Show a hint</summary><p>Create <code>drafts</code> before copying. The slash in <code>drafts/first.txt</code> separates a directory from a file name.</p></details>
 
-<h2>Try a variation</h2><p>Try <code>cp template.txt drafts/</code>. Which name does the copy get when the destination is a directory?</p>
+<h2>Try a variation</h2><p>Run <code>echo friday &gt; drafts/first.txt</code> and read both files again. Which one kept the original heading?</p>
 
 <details data-embed="/learn/copy" hidden><summary>Embed on your site</summary>
 <p>Readers can explore steps here and open a temporary session in a new tab. Compatible sites can run terminal apps inline.</p>

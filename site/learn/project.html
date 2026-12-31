@@ -2,38 +2,40 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Project · Build an error report · Unomarchy Learn</title>
-<meta name="description" content="Turn a noisy log into a concise report using the shell skills you learned. Follow the steps and check your work in a temporary Linux session.">
+<title>Project · Which backup jobs still fail? · Unomarchy Learn</title>
+<meta name="description" content="Overnight backups failed. Make a retry list, then tell the next shift which jobs still need attention. Follow the steps and check your work in a temporary Linux session.">
 <link rel="canonical" href="https://unomarchy.com/learn/project">
-<meta property="og:title" content="Project · Build an error report · Unomarchy Learn">
-<meta property="og:description" content="Turn a noisy log into a concise report using the shell skills you learned. Follow the steps and check your work in a temporary Linux session.">
+<meta property="og:title" content="Project · Which backup jobs still fail? · Unomarchy Learn">
+<meta property="og:description" content="Overnight backups failed. Make a retry list, then tell the next shift which jobs still need attention. Follow the steps and check your work in a temporary Linux session.">
 <meta property="og:url" content="https://unomarchy.com/learn/project">
 <meta property="og:type" content="article">
 <meta property="og:image" content="https://unomarchy.com/assets/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/guide.css">
 <link rel="stylesheet" href="/learn.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"unomarchy","item":"https://unomarchy.com/"},{"@type":"ListItem","position":2,"name":"learn","item":"https://unomarchy.com/learn"},{"@type":"ListItem","position":3,"name":"Project · Build an error report","item":"https://unomarchy.com/learn/project"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"unomarchy","item":"https://unomarchy.com/"},{"@type":"ListItem","position":2,"name":"learn","item":"https://unomarchy.com/learn"},{"@type":"ListItem","position":3,"name":"Project · Which backup jobs still fail?","item":"https://unomarchy.com/learn/project"}]}</script>
 <body>
 <nav aria-label="Main"><a href="/"><span>un</span>omarchy</a><a href="/explore">Explore</a><a href="/learn" aria-current="page">Learn</a><a href="/themes">Themes</a><a href="/keybindings">Shortcuts</a><a href="/try-omarchy">Ways to try</a><a href="/about">About</a><a href="/desktop">Start Omarchy ❯</a></nav>
 <main>
 
-<div class="lesson-top"><a href="/learn#linux">← Linux terminal</a><span>Lesson 12 · ~8 min</span>
+<div class="lesson-top"><a href="/learn#linux">← Linux terminal</a><span>Lesson 12 · ~10 min</span>
 <span data-done="project" hidden>✓ Completed here</span></div>
-<h1>Project · Build an error report</h1>
-<p class="lead">Turn a noisy log into a concise report using the shell skills you learned.</p>
+<h1>Project · Which backup jobs still fail?</h1>
+<p class="lead">Overnight backups failed. Make a retry list, then tell the next shift which jobs still need attention.</p>
 <div class="actions"><a class="cta" href="/play/project">Start exercise →</a><button hidden type="button" aria-live="polite" data-copy="/learn/project">Copy lesson link</button></div>
 <p class="dim">This temporary session starts fresh. Reloading or closing it discards your files. Your saved desktop stays separate.</p>
 <h2>Try it</h2>
-<ol class="practice"><li>Create a folder called <code>report</code> at home and change into it.</li>
-<li>Use <code>printf 'error sync\nok start\nerror disk\nerror sync\n' &gt; events.log</code> for the sample data. Keep all four original lines.</li>
-<li>Select the error lines, sort them and remove duplicates. Save the result in <code>summary.txt</code> beside the log.</li>
-<li>Set <code>summary.txt</code> so its owner can read and write, the group can read and others have no permissions. Inspect its contents and permissions.</li></ol>
-<p class="note">The report contains <code>error disk</code> then <code>error sync</code>, one per line. Its mode is <code>640</code> and the input log is intact.</p>
+<ol class="practice"><li>Create a folder called <code>report</code> at home and change into it. Keep both logs intact so a teammate can check your work.</li>
+<li>Make the overnight log with <code>printf 'error sync\nok start\nerror disk\nerror sync\n' &gt; events.log</code>. Each line starts with a status followed by a job name.</li>
+<li>A repeated failure needs only one retry. Save the complete error lines in <code>summary.txt</code>, sorted alphabetically with no duplicates.</li>
+<li>The team retries the jobs. Make the new log with <code>printf 'ok sync\nwarn quota\nerror disk\nerror disk\n' &gt; retry.log</code>.</li>
+<li>Apply the same rule to the new log. Save its unique error lines in <code>remaining.txt</code>. Leave out warnings and successful jobs. Compare both reports. Which job recovered?</li>
+<li>Limit both reports to owner read and write, group read and no access for others. Check with <code>ls -l</code>.</li></ol>
+<details class="help"><summary>Show the expected result</summary><p>The first list contains <code>error disk</code> and <code>error sync</code>. Only <code>error disk</code> remains after the retry. Both reports have mode <code>640</code> and both logs are intact.</p></details>
 
-<details class="help"><summary>Show a hint</summary><p>Test each stage by itself. Use <code>grep</code> to select lines and a pipe into <code>sort</code> before <code>uniq</code>. Add the output file last.</p></details>
-<details class="help"><summary>Show one solution</summary><ol><li><code>mkdir report</code></li><li><code>cd report</code></li><li><code>printf 'error sync\nok start\nerror disk\nerror sync\n' &gt; events.log</code></li><li><code>grep error events.log | sort | uniq &gt; summary.txt</code></li><li><code>chmod 640 summary.txt</code></li><li><code>cat summary.txt</code></li><li><code>ls -l summary.txt</code></li></ol></details>
-<h2>Try a variation</h2><p>Append another error to the original log. Repeat the pipeline with <code>uniq -c</code> to show how often each error occurred.</p>
+<details class="help"><summary>Show a hint</summary><p>Test the filter on each log with <code>grep</code>. Pipe the matches into <code>sort</code> before <code>uniq</code>. Redirect each result to a new file. The permission digits describe owner, group and others.</p></details>
+<details class="help"><summary>Show one solution</summary><ol><li><code>mkdir report</code></li><li><code>cd report</code></li><li><code>printf 'error sync\nok start\nerror disk\nerror sync\n' &gt; events.log</code></li><li><code>grep error events.log | sort | uniq &gt; summary.txt</code></li><li><code>printf 'ok sync\nwarn quota\nerror disk\nerror disk\n' &gt; retry.log</code></li><li><code>grep error retry.log | sort | uniq &gt; remaining.txt</code></li><li><code>cat summary.txt remaining.txt</code></li><li><code>chmod 640 summary.txt remaining.txt</code></li></ol></details>
+<h2>Try a variation</h2><p>Try <code>grep error retry.log | sort | uniq -c</code>. Why does one job on the handoff list account for two reported failures?</p>
 
 <details data-embed="/learn/project" hidden><summary>Embed on your site</summary>
 <p>Readers can explore steps here and open a temporary session in a new tab. Compatible sites can run terminal apps inline.</p>

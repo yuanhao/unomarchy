@@ -2,37 +2,38 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Start a Git repository · Unomarchy Learn</title>
-<meta name="description" content="Find out what Git tracks before the first commit. Follow the steps and check your work in a temporary Linux session.">
+<title>Spot an untracked file in Git · Unomarchy Learn</title>
+<meta name="description" content="Find out what Git counts as a change before the first commit. Follow the steps and check your work in a temporary Linux session.">
 <link rel="canonical" href="https://unomarchy.com/learn/git">
-<meta property="og:title" content="Start a Git repository · Unomarchy Learn">
-<meta property="og:description" content="Find out what Git tracks before the first commit. Follow the steps and check your work in a temporary Linux session.">
+<meta property="og:title" content="Spot an untracked file in Git · Unomarchy Learn">
+<meta property="og:description" content="Find out what Git counts as a change before the first commit. Follow the steps and check your work in a temporary Linux session.">
 <meta property="og:url" content="https://unomarchy.com/learn/git">
 <meta property="og:type" content="article">
 <meta property="og:image" content="https://unomarchy.com/assets/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/guide.css">
 <link rel="stylesheet" href="/learn.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"unomarchy","item":"https://unomarchy.com/"},{"@type":"ListItem","position":2,"name":"learn","item":"https://unomarchy.com/learn"},{"@type":"ListItem","position":3,"name":"Start a Git repository","item":"https://unomarchy.com/learn/git"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"unomarchy","item":"https://unomarchy.com/"},{"@type":"ListItem","position":2,"name":"learn","item":"https://unomarchy.com/learn"},{"@type":"ListItem","position":3,"name":"Spot an untracked file in Git","item":"https://unomarchy.com/learn/git"}]}</script>
 <body>
 <nav aria-label="Main"><a href="/"><span>un</span>omarchy</a><a href="/explore">Explore</a><a href="/learn" aria-current="page">Learn</a><a href="/themes">Themes</a><a href="/keybindings">Shortcuts</a><a href="/try-omarchy">Ways to try</a><a href="/about">About</a><a href="/desktop">Start Omarchy ❯</a></nav>
 <main>
 
 <div class="lesson-top"><a href="/learn#extra">← Bonus labs</a><span>~4 min</span>
 <span data-done="git" hidden>✓ Completed here</span></div>
-<h1>Start a Git repository</h1>
-<p class="lead">Find out what Git tracks before the first commit.</p>
+<h1>Spot an untracked file in Git</h1>
+<p class="lead">Find out what Git counts as a change before the first commit.</p>
 <div class="actions"><a class="cta" href="/play/git">Start exercise →</a><button hidden type="button" aria-live="polite" data-copy="/learn/git">Copy lesson link</button></div>
 <p class="dim">This temporary session starts fresh. Reloading or closing it discards your files. Your saved desktop stays separate.</p>
 <h2>Try it</h2>
 <ol class="practice"><li>Run <code>git init demo</code> in the terminal. Git creates a directory for your project.</li>
 <li>Run <code>git -C demo status</code>. The <code>-C</code> option lets Git work inside that directory.</li>
-<li>Read the branch name and the message about commits. Select Check my work.</li></ol>
-<p class="note">The new repository has no commits. It lives inside this session and needs no account or remote server.</p>
+<li>Run <code>touch demo/notes.md</code>. Predict what will change, then run <code>git -C demo status</code> again.</li>
+<li>Find <code>notes.md</code> under untracked files. Leave it untracked and select Check my work.</li></ol>
+<p class="note">The file exists on disk. Git sees it as untracked. The repository has no commits yet.</p>
 
-<details class="help"><summary>Show a hint</summary><p>If Git cannot find the directory, run <code>ls</code> and compare the name with <code>demo</code>.</p></details>
+<details class="help"><summary>Show a hint</summary><p>Run <code>ls demo</code> to check the file location. If you staged the note by accident, restart this temporary exercise.</p></details>
 
-<h2>Try a variation</h2><p>Run <code>touch demo/notes.md</code> and repeat the status command. Why does Git call the new file untracked?</p>
+<h2>Try a variation</h2><p>Run <code>git -C demo add notes.md</code> and repeat the status command. What changed about the note? Did that create a commit?</p>
 
 <details data-embed="/learn/git" hidden><summary>Embed on your site</summary>
 <p>Readers can explore steps here and open a temporary session in a new tab. Compatible sites can run terminal apps inline.</p>

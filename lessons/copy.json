@@ -1,21 +1,21 @@
 {
   "slug": "copy",
   "track": "linux",
-  "order": 4,
+  "order": 5,
   "title": "Copy a template",
-  "goal": "Create a working copy of a blank template and keep the original.",
+  "goal": "Make a working copy of a template and check that both files contain the same heading.",
   "minutes": 2,
   "steps": [
-    "Run `touch template.txt` to create the empty template.",
+    "Run `echo agenda > template.txt` to save a meeting heading.",
     "Run `mkdir drafts` to make space for the first draft.",
     "Use `cp template.txt drafts/first.txt`. The source comes first, followed by the destination.",
-    "Run `ls -l template.txt drafts/first.txt` to inspect both files."
+    "Run `cat template.txt drafts/first.txt`. You should see the heading twice."
   ],
-  "result": "The original `template.txt` and its copy `drafts/first.txt` are both in place.",
-  "variation": "Try `cp template.txt drafts/`. Which name does the copy get when the destination is a directory?",
+  "result": "The original and the copy each contain one line that says `agenda`.",
+  "variation": "Run `echo friday > drafts/first.txt` and read both files again. Which one kept the original heading?",
   "hint": "Create `drafts` before copying. The slash in `drafts/first.txt` separates a directory from a file name.",
   "checks": [
-    { "kind": "file", "path": "template.txt", "content": "" },
-    { "kind": "file", "path": "drafts/first.txt", "content": "" }
+    { "kind": "file", "path": "template.txt", "content": "agenda\n" },
+    { "kind": "file", "path": "drafts/first.txt", "content": "agenda\n" }
   ]
 }

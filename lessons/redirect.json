@@ -1,7 +1,7 @@
 {
   "slug": "redirect",
   "track": "linux",
-  "order": 6,
+  "order": 4,
   "title": "Save output in a file",
   "goal": "Capture a line of terminal output and read it back.",
   "minutes": 2,

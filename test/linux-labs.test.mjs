@@ -30,18 +30,20 @@ console.log("ok  the verifier rejects invalid checks and keeps file contents out
 // contribution, even when running an automated test.
 const actions = {
   linux: ["mkdir practice"],
-  paths: ["mkdir studio", "cd studio", "mkdir drafts", "cd drafts", "pwd", "cd ..", "ls"],
+  paths: ["mkdir studio", "cd studio", "mkdir drafts", "cd drafts", "pwd", "cd ..", "ls", "mkdir photos"],
   files: ["mkdir notes", "cd notes", "touch ideas.txt tasks.txt", "ls -l"],
-  copy: ["touch template.txt", "mkdir drafts", "cp template.txt drafts/first.txt"],
-  move: ["touch draft.txt", "mkdir archive", "mv draft.txt archive/final.txt"],
   redirect: ["echo welcome > greeting.txt"],
+  copy: ["echo agenda > template.txt", "mkdir drafts", "cp template.txt drafts/first.txt"],
+  move: ["echo ready > draft.txt", "mkdir archive", "mv draft.txt archive/final.txt"],
   append: ["echo north > route.txt", "echo east >> route.txt"],
   search: ["printf 'ok start\\nerror disk\\nerror sync\\n' > jobs.log", "grep error jobs.log > errors.txt"],
   pipes: ["printf 'zoe\\nada\\nzoe\\n' > signups.txt", "sort signups.txt | uniq > guests.txt"],
   permissions: ["echo draft > journal.txt", "chmod 600 journal.txt"],
   challenge: ["echo map > packing.txt", "mkdir backup", "cp packing.txt backup/", "echo water >> packing.txt"],
   project: ["mkdir report", "cd report", "printf 'error sync\\nok start\\nerror disk\\nerror sync\\n' > events.log",
-    "grep error events.log | sort | uniq > summary.txt", "chmod 640 summary.txt"]
+    "grep error events.log | sort | uniq > summary.txt",
+    "printf 'ok sync\\nwarn quota\\nerror disk\\nerror disk\\n' > retry.log",
+    "cp summary.txt remaining.txt", "chmod 640 summary.txt remaining.txt"]
 };
 const linux = lessons.filter(l => l.track === "linux");
 assert.deepEqual(linux.map(l => l.slug), Object.keys(actions));
@@ -125,6 +127,12 @@ try {
       assert.match(await feedback(), /permissions/);
     }
     for (const command of actions[id]) await press(command);
+    if (id === "project") {
+      await page.waitForTimeout(500);
+      assert.equal(await check(),false,"Repeating the overnight result should fail after a retry");
+      assert.match(await feedback(),/remaining.txt.*retry.log/);
+      await press("grep error retry.log | sort -u > remaining.txt");
+    }
     const deadline = Date.now() + 12000;
     while (!await check()) {
       if (Date.now() > deadline) assert.fail(id + " failed grading: " + await feedback());

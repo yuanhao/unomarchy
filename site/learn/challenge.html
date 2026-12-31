@@ -29,7 +29,7 @@
 <li>Make a directory called <code>backup</code> and copy the original list into it under the same name.</li>
 <li>Add <code>water</code> as the second line of your working list. Leave the backup unchanged.</li>
 <li>Read both files to make sure they differ by one line.</li></ol>
-<p class="note">Your working list contains <code>map</code> and <code>water</code>. The backup contains only <code>map</code>.</p>
+<details class="help"><summary>Show the expected result</summary><p>Your working list contains <code>map</code> and <code>water</code>. The backup contains only <code>map</code>.</p></details>
 
 <details class="help"><summary>Show a hint</summary><p>A directory can be the destination for <code>cp</code>. Make the copy before appending with <code>&gt;&gt;</code>.</p></details>
 <details class="help"><summary>Show one solution</summary><ol><li><code>echo map &gt; packing.txt</code></li><li><code>mkdir backup</code></li><li><code>cp packing.txt backup/</code></li><li><code>echo water &gt;&gt; packing.txt</code></li><li><code>cat packing.txt</code></li><li><code>cat backup/packing.txt</code></li></ol></details>
@@ -40,7 +40,7 @@
 <label>HTML for your page<textarea readonly rows="5" spellcheck="false"></textarea></label>
 <div class="actions"><button type="button" data-snippet>Copy HTML</button><button type="button" data-preview>Preview</button><small role="status"></small></div>
 </details>
-<div class="next"><a href="/learn">← All lessons</a><a href="/learn/project">Project · Build an error report →</a></div>
+<div class="next"><a href="/learn">← All lessons</a><a href="/learn/project">Project · Which backup jobs still fail? →</a></div>
 </main>
 <footer class="dim"><p>unomarchy is an unofficial project, not affiliated with Omarchy, its author or 37signals. Omarchy is a project of David Heinemeier Hansson and 37signals. <a href="https://github.com/yuanhao/unomarchy">Source</a> · <a href="/about">What is inside, and your data</a></p></footer>
 <script type="module" src="/guide.mjs"></script>

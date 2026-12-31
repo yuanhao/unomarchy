@@ -32,16 +32,16 @@ function overview(lessons) {
   const course = lessons.filter(core);
   return {
     title: "Omarchy and Linux fundamentals · Unomarchy Learn",
-    description: "Practice window tiling and Linux commands in your browser. Build an error report from a log, then try Vim, Python and Git. Free, with no signup.",
+    description: "Practice window tiling and Linux commands in your browser. Find failed backups from two logs, then try Vim, Python and Git. Free, with no signup.",
     h1: "Omarchy and Linux fundamentals", wide: true,
     body: `<section class="course-head">
 <div><p class="eyebrow">Unomarchy Learn</p>
 <h1>Omarchy &amp; Linux<br>fundamentals</h1>
-<p class="lead">Tile your first windows, learn the shell and turn a messy log into an error report. Run every exercise in your browser for free.</p>
+<p class="lead">Tile your first windows, learn the shell and find out which backups still fail after a retry. Run every exercise in your browser for free.</p>
 <div class="actions"><a class="cta" id="resume" href="/learn/omarchy">Start the course →</a><a href="#linux">Skip to Linux ↓</a></div></div>
 <aside aria-label="Course progress">
-<div class="monitor" aria-hidden="true"><div class="titlebar">● <b>●</b> <i>●</i><span>~/report</span></div>
-<div class="prompt"><span>❯</span> grep error events.log | sort -u<br>error disk<br>error sync<br><span>❯</span> <b>▊</b></div></div>
+<div class="monitor" aria-hidden="true"><div class="titlebar">● <b>●</b> <i>●</i><span>~/practice</span></div>
+<div class="prompt"><span>❯</span> sort names.txt | uniq<br>ada<br>zoe<br><span>❯</span> <b>▊</b></div></div>
 <div class="progress-label"><strong id="score" aria-live="polite">${course.length} lessons</strong><button hidden id="clear" type="button">Reset progress</button></div>
 <div id="marks" aria-hidden="true">${course.map(l => `<i data-mark="${l.slug}"></i>`).join("")}</div>
 <small class="dim" id="storage">Each lab starts fresh. This browser can remember completed lessons.</small></aside>
@@ -76,7 +76,7 @@ function guide(l, next) {
 <p class="dim">This temporary session starts fresh. Reloading or closing it discards your files. Your saved desktop stays separate.</p>
 <h2>Try it</h2>
 <ol class="practice">${steps.map(step=>`<li>${render(step)}</li>`).join("\n")}</ol>
-<p class="note">${render(result)}</p>
+${solution ? `<details class="help"><summary>Show the expected result</summary><p>${render(result)}</p></details>` : `<p class="note">${render(result)}</p>`}
 ${desktop ? '<p class="dim">Use Alt for Super, or Option on a Mac. On a touch screen use the Super button and tap the keys in sequence. The fast desktop draws the shell in the browser.</p>' : ''}
 <details class="help"><summary>Show a hint</summary><p>${render(hint)}</p></details>
 ${solution ? `<details class="help"><summary>Show one solution</summary><ol>${solution.map(s=>`<li>${desktop ? render(s) : "<code>" + esc(s) + "</code>"}</li>`).join("")}</ol></details>` : ""}

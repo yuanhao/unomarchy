@@ -3,18 +3,19 @@
   "track": "linux",
   "order": 2,
   "title": "Find your way through folders",
-  "goal": "Create a drafts folder inside a studio and move back to its parent.",
+  "goal": "Create a nested folder and use its parent directory to find it again.",
   "minutes": 3,
   "steps": [
     "Run `mkdir studio` and then `cd studio`. The current directory sets the starting point for relative paths.",
     "Type `mkdir drafts`, then `cd drafts` to step inside.",
     "Check `pwd`. Your path should end in `/studio/drafts`.",
-    "Run `cd ..` to go up one level. Run `ls` to find the drafts folder from its parent."
+    "Run `cd ..` to go up one level. Run `ls` to find the drafts folder. Make its sibling with `mkdir photos`."
   ],
-  "result": "The folder `studio/drafts` exists under your home directory.",
+  "result": "Both `drafts` and `photos` are directly inside `studio`. If you skip `cd ..`, the second folder lands inside the first.",
   "variation": "Run `cd ~` to return home. Enter both folders in one step with `cd studio/drafts`.",
-  "hint": "Run `pwd` after each move. From home, `mkdir -p studio/drafts` creates any missing parent directories.",
+  "hint": "Use `pwd` before making the second folder. You want the path to end in `/studio`.",
   "checks": [
-    { "kind": "directory", "path": "studio/drafts" }
+    { "kind": "directory", "path": "studio/drafts" },
+    { "kind": "directory", "path": "studio/photos" }
   ]
 }

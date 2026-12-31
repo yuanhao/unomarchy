@@ -76,8 +76,10 @@ const extras = {
     retry: "Use check() around an expression that gives 42."
   },
   git: {
-    script: "test -d /home/user/demo/.git && git -C /home/user/demo rev-parse --is-inside-work-tree | grep -qx true",
-    retry: "Create a Git repository called demo in your home directory."
+    script: `cd /home/user/demo && test -d .git && test -f notes.md && test ! -L notes.md &&
+      ! git rev-parse --verify --quiet HEAD >/dev/null &&
+      test "$(git ls-files --others --exclude-standard -- notes.md)" = notes.md`,
+    retry: "Initialize demo with Git, then leave demo/notes.md untracked. Check its state with git -C demo status."
   }
 };
 
@@ -99,7 +101,13 @@ export async function verifyTask(vm, task) {
   if (!check) throw Error("The lab check could not run.");
   const name = "~/" + check.path;
   switch (failure % 4) {
-    case 1: return check.content === "" ? `Make sure ${name} is empty.` :
+    case 1:
+      if (task.slug === "project" && task.track === "linux") {
+        if (check.path.endsWith(".log")) return `Check the four original lines in ${name}. Write the report to a separate file.`;
+        const log = check.path.endsWith("remaining.txt") ? "retry.log" : "events.log";
+        return `Compare ${name} with ${log}. Include each complete error line once, in alphabetical order.`;
+      }
+      return check.content === "" ? `Make sure ${name} is empty.` :
       `Check the contents of ${name}, including line order and line breaks.`;
     case 2: return `Check the permissions on ${name}. The goal is ${check.mode}.`;
     case 3: return `Use a direct path for ${name}. A link points elsewhere.`;
