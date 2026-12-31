@@ -65,8 +65,8 @@
 <tr><th>Option</th><th>Default</th><th>What it does</th></tr>
 <tr><td>boost=1</td><td>off</td><td>With <code>keep=0</code>, add <code>uno-gzip</code> for streaming gzip on pipes up to 32 MiB. Use <code>uno-gzip -d</code> to decode a single member. GNU gzip remains available.</td></tr>
 <tr><td>scroll=instant</td><td>Chromium default</td><td>With <code>keep=0</code>, skip smooth scrolling in Linux Chromium. Wheel steps feel more abrupt.</td></tr>
-<tr><td>keep=0 | 1</td><td>1</td><td><code>keep=0</code>: a machine in memory for this visit only. Nothing is stored and the stored machine is left untouched.</td></tr>
-<tr><td>wipe=1</td><td>off</td><td>Deletes the stored machine before starting, for a clean one. The option leaves the address once done. The same as System › Reset This Machine.</td></tr>
+<tr><td>keep=0 | 1</td><td>1</td><td><code>keep=0</code>: a machine in memory for this visit only. Changes to its files disappear on reload or close. Your saved machine stays separate.</td></tr>
+<tr><td>wipe=1</td><td>off</td><td>Asks before deleting your saved machine. Cancel to keep it. The reset request is removed from the address before startup.</td></tr>
 <tr><td>sw=0</td><td>on</td><td>Skips the helper that keeps the system's start-up files in this browser. Every start then downloads them again.</td></tr>
 </table></div>
 
@@ -105,7 +105,7 @@
 <p class="dim">The text size is remembered by this browser once you change it in the desktop, and the SUPER key and whether the machine is kept are remembered once set with the settings button of the other page; an option in the address wins for that visit. These options belong to this page. The version that runs Hyprland itself (<a href="/index.html">/index.html</a>) has its own settings button.</p>
 
 <script type="module">
-import { track } from "/track.mjs";
+import { track, localLink } from "/track.mjs";
 track("$pageview");
 const $ = (id) => document.getElementById(id), ids = ["mem", "cpus", "gpu", "keep", "net", "super", "text"];
 const presets = [{}, { keep: "0" }, { keep: "0", net: "0" }, { mem: "4096", cpus: "4", gpu: "vk" }, { mem: "1024", gpu: "0", quiet: true }, { keep: "wipe" }];
@@ -131,7 +131,7 @@ function naming() {
   const craft = v("gpu") === "vk" ? "Forge" : v("gpu") === "0" ? "Pencil" : "", quiet = $("quiet").checked ? "Silent" : "";
   const why = [
     mem <= 1024 ? "Light enough for an old laptop." : mem >= 4096 ? "Room for the heavy programs." : mem === 3072 ? "A little more room than usual." : "The usual size.",
-    wipe ? "Deletes the stored machine and starts a clean one." : once ? "Leaves no trace: nothing is stored when you close the tab." : "Remembers your files and settings in this browser.",
+    wipe ? "Asks before deleting your saved machine. For a fresh session without deleting anything, choose This visit only." : once ? "Changes in this session disappear on reload or close." : "Remembers your files and settings in this browser.",
     off ? "Cut off from the internet." : "",
     v("gpu") === "vk" ? "Vulkan on, for local language models." : v("gpu") === "0" ? "Draws without your graphics card." : "",
     $("quiet").checked ? "No wallpaper, no screensaver, no background browser." : "",
@@ -141,8 +141,8 @@ function naming() {
 function render() {
   $("instant").disabled = $("keep").value !== "0";
   if ($("instant").disabled) $("instant").checked = false;
-  const url = location.origin + "/desktop" + query(), n = naming();
-  $("name").textContent = n.name; $("why").textContent = n.why; $("link").textContent = url; $("go").href = url; $("go").textContent = "Start " + n.name; $("copy").textContent = "Copy link";
+  const url = localLink("/desktop" + query()), n = naming(), reset = $("keep").value === "wipe";
+  $("name").textContent = n.name; $("why").textContent = n.why; $("link").textContent = reset ? "Reset applies only to your saved machine." : url; $("go").href = url; $("go").textContent = "Start " + n.name; $("copy").disabled = reset; $("copy").textContent = reset ? "Reset link unavailable" : "Copy link";
 }
 function apply(set) {
   for (const id of ids) $(id).value = set[id] ?? ({ mem: "2048", text: "14" }[id] || "");

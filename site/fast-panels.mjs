@@ -211,7 +211,7 @@ export function createPanels({ root, host }) {
           return h("div", "ew-row", [zones.length > 1 ? rm : null, h("div", "top", [h("div", "nm", [h("b", "", r.label), h("span", "", r.date + (r.dayLabel ? ` · ${r.dayLabel}` : ""))]), f ? h("div", "wx", [M.tempLabel(f, units, null), h("i", "", kind[M.weatherKind(f.w)] || "")]) : null,
             h("div", "tm", [h("b", "", [r.time, r.meridiem ? h("small", "", r.meridiem) : null]), h("span", "", `${r.abbr} ${r.relative}`.trim())])]),
             h("div", "ew-strip", [h("div", "tk", spans.map((s) => Object.assign(h("div", "lit"), { style: `left:${s.x0 * 100}%;width:${(s.x1 - s.x0) * 100}%` }))), Object.assign(h("div", "now" + (lit ? "" : " moon")), { style: `left:${r.progress * 100}%` })])]); })); };
-      const weather = async () => { const pts = [], keys = []; zones.forEach((z) => { const c = coords(z), k = M.factsKey(z); if (c && M.weatherStale(wx[k], Date.now(), c)) { pts.push(c); keys.push(k); } }); if (!pts.length) return;
+      const weather = async () => { if (host.offline) return; const pts = [], keys = []; zones.forEach((z) => { const c = coords(z), k = M.factsKey(z); if (c && M.weatherStale(wx[k], Date.now(), c)) { pts.push(c); keys.push(k); } }); if (!pts.length) return;
         try { Object.assign(wx, M.parseForecast(await (await fetch(M.forecastUrl(pts))).text(), keys, Date.now(), pts)); if (S.id === "omarchy.elsewhen") draw(); } catch {} };
       const input = h("input"); input.placeholder = tr("elsewhen.searchCities", "Search cities…"); search.append(input); let hits = [], cur = 0;
       // Omarchy's own search: every time-zone city and its aliases (Model.zoneOptions, searchZones), then the places the geocoder knows (placeOptions, mergePlaces).
@@ -222,7 +222,7 @@ export function createPanels({ root, host }) {
         zones = M.addZone(zones, c.value, c.label, known); host.store.set("elsewhen", M.serializeZones(zones)); search.classList.remove("on"); input.value = ""; hits = []; drawHits(); draw(); weather(); probeNames(); };
       const find = () => { const q = input.value, pq = M.placeQuery(q), left = (options || []).filter((o) => !zones.some((z) => z.id === o.value && z.label === o.label));
         hits = q.trim() ? M.mergePlaces(M.searchZones(left, q, 6), placeCache[pq] || [], zones, 10) : []; cur = Math.min(cur, Math.max(0, hits.length - 1)); drawHits(); };
-      input.oninput = async () => { cur = 0; const mine = ++seq; await loadOptions(); if (mine !== seq) return; find(); const pq = M.placeQuery(input.value); if (!pq || placeCache[pq]) return;
+      input.oninput = async () => { cur = 0; const mine = ++seq; await loadOptions(); if (mine !== seq) return; find(); const pq = M.placeQuery(input.value); if (host.offline || !pq || placeCache[pq]) return;
         await new Promise((r) => setTimeout(r, 250)); if (mine !== seq) return; try { placeCache[pq] = M.placeOptions(await (await fetch(M.geocodeUrl(pq))).text()); } catch { return; } if (mine === seq) find(); };
       input.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Escape") { search.classList.remove("on"); } else if (e.key === "ArrowDown") { e.preventDefault(); cur = M.moveSelection(cur, 1, hits.length); drawHits(); } else if (e.key === "ArrowUp") { e.preventDefault(); cur = M.moveSelection(cur, -1, hits.length); drawHits(); } else if (e.key === "Enter" && hits[cur]) choose(hits[cur]); };
       add.onclick = () => { search.classList.toggle("on"); if (search.classList.contains("on")) { input.focus(); loadOptions(); } };

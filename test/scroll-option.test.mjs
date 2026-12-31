@@ -41,7 +41,7 @@ test("options clear instant scrolling when switching to saved storage",()=>{
   const script=html.split('track("$pageview");')[1].split("</script>")[0];
   const fields={};
   const document={createElement:()=>({}),getElementById:id=>fields[id]??={append(){},addEventListener(_,fn){this.update=fn}}};
-  runInNewContext(script,{document,location:{origin:"http://localhost"}});
+  runInNewContext(script,{document,localLink: path => new URL(path,"http://localhost").href});
   assert.ok(fields.instant.disabled);
   fields.keep.value="0";
   fields.keep.update();
@@ -53,4 +53,9 @@ test("options clear instant scrolling when switching to saved storage",()=>{
   fields.keep.update();
   assert.ok(fields.instant.disabled&&!fields.instant.checked);
   assert.doesNotMatch(fields.go.href,/scroll=instant/);
+  fields.keep.value="wipe";
+  fields.keep.update();
+  assert.ok(fields.copy.disabled);
+  assert.match(fields.go.href,/wipe=1/);
+  assert.doesNotMatch(fields.link.textContent,/wipe=1/);
 });

@@ -7,6 +7,17 @@ set -euo pipefail
 cd "$(dirname "$0")"; ROOT=..; BUCKET=unomarchy-images; PART=$((32 * 1048576))
 IMAGE_FILE="${IMAGE_FILE:-$ROOT/arch.erofs}"
 W="npx --yes wrangler"
+# Optional small-chunk packs stay independent from the original fast and full
+# packs. A page-only rollout may opt in after both matching objects are present.
+if [ -z "${SKIP_IMAGE:-}" ]; then
+  for mode in compact solo; do
+    case "$mode" in compact) enabled="${COMPACT_PACK:-0}" ;; solo) enabled="${SOLO_PACK:-0}" ;; esac
+    if [ "$enabled" = 1 ] && [ ! -s "${IMAGE_FILE%.erofs}.$mode.pack" ]; then
+      echo "Missing $mode pack. Run node tools/make-compact-packs.mjs for this image first." >&2
+      exit 1
+    fi
+  done
+fi
 
 # The page: only what a visitor's browser needs.
 rm -rf public; mkdir -p public/vendor/unkernel
@@ -58,6 +69,8 @@ while True:
     fi
   )
   # The boot pack (tools/make-pack.mjs): what a start reads, fetched in one stream by the service worker.
+  if [ "${COMPACT_PACK:-0}" = 1 ]; then put_pack "${IMAGE_FILE%.erofs}.compact.pack" "${name%.erofs}.compact.pack"; fi
+  if [ "${SOLO_PACK:-0}" = 1 ]; then put_pack "${IMAGE_FILE%.erofs}.solo.pack" "${name%.erofs}.solo.pack"; fi
   [ -f "${IMAGE_FILE%.erofs}.fast.pack" ] && put_pack "${IMAGE_FILE%.erofs}.fast.pack" "${name%.erofs}.fast.pack"   # the fast page's own, smaller pack (make-pack.mjs --fast)
   [ -f "${IMAGE_FILE%.erofs}.more.pack" ] && put_pack "${IMAGE_FILE%.erofs}.more.pack" "${name%.erofs}.more.pack"
   if [ -f "${IMAGE_FILE%.erofs}.pack" ]; then
@@ -67,4 +80,4 @@ while True:
   fi
 fi
 
-$W deploy --var "BROTLI_PACKS:${BROTLI_PACKS:-0}" --var "IMAGE:$name" --var "START_BYTES:${START_BYTES:-$(stat -f%z "${IMAGE_FILE%.erofs}.pack" 2>/dev/null || stat -c%s "${IMAGE_FILE%.erofs}.pack" 2>/dev/null || echo 330000000)}"
+$W deploy --var "COMPACT_PACK:${COMPACT_PACK:-0}" --var "SOLO_PACK:${SOLO_PACK:-0}" --var "BROTLI_PACKS:${BROTLI_PACKS:-0}" --var "IMAGE:$name" --var "START_BYTES:${START_BYTES:-$(stat -f%z "${IMAGE_FILE%.erofs}.pack" 2>/dev/null || stat -c%s "${IMAGE_FILE%.erofs}.pack" 2>/dev/null || echo 330000000)}"

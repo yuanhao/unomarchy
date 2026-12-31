@@ -1,0 +1,143 @@
+@font-face {
+  font-family: Playground;
+  src: url(/assets/jetbrains-mono-latin.woff2) format("woff2");
+  font-display: swap;
+}
+.single {
+  --bg: #1a1b26; --ink: #c0caf5; --muted: #9aa5ce; --stroke: #343954; --blue: #82aaff;
+  color-scheme: dark; margin: 0; height: 100dvh; display: flex; flex-direction: column;
+  background: #14151f; color: var(--ink); font: 14px/1.6 Playground, ui-monospace, monospace;
+}
+.single [hidden], #field-guide[hidden], #guide-toggle[hidden], #intro[hidden] { display: none !important; }
+.single a, .single button { color: var(--blue); cursor: pointer; text-decoration: none; }
+.single a:hover, .single button:hover { color: #fff; }
+.single button { background: transparent; padding: 6px 0; font: inherit; border: 0; }
+.single button:disabled { opacity: .6; cursor: wait; }
+.single :focus-visible, #field-guide :focus-visible, #guide-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.solo-nav, .tools { display: flex; align-items: center; padding: 0 24px; gap: 24px; }
+.solo-nav { min-height: 62px; border-bottom: 1px solid var(--stroke); }
+.solo-nav .wordmark { font-weight: 800; font-size: 19px; letter-spacing: -.8px; color: var(--ink); }
+.wordmark span { color: var(--blue); }
+.solo-nav nav { display:flex; gap: 26px; align-self: stretch; margin-left: 18px; }
+.solo-nav nav a { display: flex; align-items: center; color: var(--muted); border-bottom: 2px solid transparent; }
+.solo-nav nav [aria-current] { color: #fff; border-color: var(--blue); }
+.solo-explore { margin-left: auto; }
+#lab { flex: 1; min-height: 0; display: flex; }
+.bench { position: relative; flex: 1; min-width: 0; min-height: 0; background: var(--bg); }
+#surface { position: absolute; inset: 0; overflow: hidden; }
+#waiting { position: absolute; inset: 0; text-align: center; display: grid; align-content: center; justify-items: center; padding: 22px; background: var(--bg); }
+#stage { max-width: 42ch; overflow-wrap: anywhere; }
+#tutorial { box-sizing: border-box; width: clamp(310px, 30vw, 430px); border-left: 1px solid var(--stroke); padding: 36px 26px; overflow-y: auto; }
+#tutorial h1 { margin: 26px 0 18px; line-height: 1.24; font-size: clamp(23px, 2.2vw, 32px); letter-spacing: -1px; }
+#tutorial ol { padding-left: 2.3ch; line-height: 1.8; margin-bottom: 22px; }
+#tutorial li { margin-bottom: 14px; }
+#tutorial li::marker { color: var(--blue); }
+#tutorial code { font: inherit; background: #25283a; padding: 2px 6px; border-radius: 4px; color: #bb9af7; overflow-wrap:anywhere; }
+#tutorial .primary, #continue { display: inline-block; padding: 10px 16px; border-radius: 5px; background: var(--blue); color: #101222; font-weight: 700; }
+#tutorial .primary:hover, #continue:hover { background:#adc6ff; }
+#answer { color: #e0af68; }
+#answer:not(:empty) { margin-bottom: 18px; }
+#answer.verified { color: #9ece6a; }
+.tools { min-height: 48px; font-size: 13px; border-top: 1px solid var(--stroke); }
+#sessionState { color: var(--muted); margin-right:auto; }
+#sessionState::before { content:""; display:inline-block; width:7px; height:7px; background:#e0af68; margin-right:10px; border-radius:50%; vertical-align:2px; }
+@media (max-width:740px) {
+  .solo-nav,.tools { padding: 0 14px; gap: 14px; flex-wrap: wrap; font-size: 12px; }
+  .solo-nav nav { gap:14px; margin:0; }
+  .solo-nav .wordmark { font-size:15px; }
+  .solo-explore { display:none; }
+  #lab { flex-direction:column; }
+  #tutorial { width:100%; max-height:40vh; padding:14px; border:0; border-top:1px solid var(--stroke); font-size:13px; }
+  #tutorial h1 { font-size:17px; margin:4px 0; }
+  #tutorial li { margin-bottom:6px; }
+  #tutorial ol { margin:6px 0; }
+  #sessionState { width:100%; font-size:11px; }
+  .tools { padding: 6px 14px; row-gap: 0; }
+}
+#intro, #field-guide, #guide-toggle { font: 13px/1.55 Playground, ui-monospace, monospace; }
+#intro { position:absolute; top: max(42px, 18vh); inset-inline: 8px; text-align:center; pointer-events:none; z-index: 3; }
+#intro strong { display:block; font-size: clamp(24px, 4vw, 42px); letter-spacing: -.06em; margin-bottom: 14px; }
+#intro kbd { border:1px solid currentColor; padding: 2px 5px; border-radius:4px; font:inherit; }
+#intro span, #intro b { color: var(--accent); }
+body.ready #intro { display:none; }
+#bar #guide-toggle { padding-inline: 8px; color: var(--accent); white-space:nowrap; }
+#field-guide {
+  position: fixed; top: calc(var(--bar) + 10px); right: 12px; z-index: 10; box-sizing: border-box;
+  width: min(335px, 94vw); max-height: calc(100dvh - var(--bar) - 25px); overflow:auto;
+  padding: 18px; background: var(--background); color: var(--foreground); border: 1px solid var(--accent);
+  border-radius: 8px; box-shadow: 0 12px 45px #0005;
+}
+#field-guide small { font-size: 12px; color: var(--foreground); display:block; }
+#field-guide h2 { font-size: 18px; margin: 14px 0 8px; }
+#field-guide p { margin: 8px 0 15px; }
+#field-guide button, #field-guide a { display: inline-block; font:inherit; cursor:pointer; padding:4px 0; margin-right: 14px; background:none; border:none; color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+#field-guide button.close { float:right; margin: -4px 0 0 4px; font-size:18px; text-decoration:none; padding:0 6px; }
+#field-guide [data-complete] { color: var(--accent); }
+body.full #field-guide { display: none; }
+@media (max-height:430px) { #intro { display:none; } }
+@media (max-width:600px) { #bar #guide-toggle { font-size:11px; padding-inline:4px; } }
+body:is([data-bar="left"],[data-bar="right"]) #bar #guide-toggle { height:auto; padding: 8px 0; writing-mode:vertical-rl; }
+body[data-bar="right"] #field-guide { right: calc(var(--bar) + 10px); max-width:calc(100vw - var(--bar) - 20px); }
+
+/* Keep the main row in its own space. The additional keys pop up over
+   the guest, so a modifier tap never resizes the terminal under a finger. */
+body.with-keys {
+  --touch-pad: env(safe-area-inset-bottom, 0px);
+  --touch-reserve: calc(54px + var(--touch-pad) + var(--keyboard-inset, 0px));
+}
+body:not(.ready, .single) #touch-keys { display:none; }
+@media (max-width: 410px) {
+  .with-keys #bar { --slot: 25px; }
+}
+@media (max-width: 350px) {
+  .with-keys #bar #tray { display:none; }
+}
+.with-keys #desktop { overflow: clip; }
+.sizing-keys #desktop .tile { transition-property: border-color; }
+.with-keys :is(#menu, #picker, #appgrid, #list, #bt) { bottom: var(--touch-reserve); }
+body.with-keys.typing { --touch-pad: 0px; }
+body.single.with-keys { height: max(100px, calc(100dvh - var(--touch-reserve))); }
+.single.typing :is(.tools, .solo-nav, #tutorial) { display:none; }
+.with-keys[data-dock="bottom"] #dock { bottom: calc(var(--touch-reserve) + 5px * var(--s)); }
+.with-keys[data-dock="bottom"][data-bar="bottom"] #dock { bottom: calc(var(--touch-reserve) + var(--bar) + 5px * var(--s)); }
+.with-keys[data-bar="bottom"] #bar { bottom: var(--touch-reserve); }
+.with-keys #dockgrip { bottom: calc(var(--touch-reserve) + 3px); }
+.with-keys #toast { bottom: calc(var(--touch-reserve) + 20px); }
+/* Leave the first prompt clear for a finger, even with a guide open. */
+.with-keys #field-guide {
+  top: auto; bottom: calc(var(--touch-reserve) + 10px);
+  max-height: calc(100dvh - var(--touch-reserve) - var(--bar) - 85px);
+}
+.with-keys.typing #field-guide { visibility: hidden; }
+#field-guide .key-hint { color: var(--accent); margin: 0 0 12px; }
+.with-keys:has(:is(#menu,#picker,#appgrid,#list,#bt).open) #field-guide { visibility: hidden; }
+#touch-keys {
+  --paper: var(--background, var(--bg));
+  --key-ink: var(--foreground, var(--ink));
+  --lit: var(--accent, var(--blue));
+  position: fixed; z-index: 20; inset-inline: 0; bottom: 0;
+  padding: 5px 5px calc(5px + var(--touch-pad)); color: var(--key-ink);
+  background: var(--paper); box-shadow: 0 -1px color-mix(in srgb, currentColor 20%, transparent);
+  font: 500 13px/1 Playground, ui-monospace, monospace;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#touch-keys > div:not(#more-keys), #more-keys > div {
+  display:flex; gap:4px; max-width:620px; margin:auto;
+}
+#more-keys > div { margin-bottom:5px; }
+#touch-keys button {
+  flex: 1 1 0; min-width: 0; padding: 0; height: 44px; cursor:pointer; touch-action:manipulation;
+  border:0; border-radius: 7px; color:inherit; font:inherit; -webkit-tap-highlight-color:transparent;
+  background:color-mix(in srgb, currentColor 12%, transparent);
+}
+#touch-keys button:first-child, #touch-keys button:nth-last-child(3), #touch-keys button:nth-child(3) { flex-grow:1.22; }
+#touch-keys button.keyboard { color:var(--lit); }
+.typing #touch-keys button.keyboard { box-shadow:inset 0 -2px var(--lit); }
+#touch-keys button[aria-controls], #more-keys button[aria-label^="Arrow"] { font-size: 19px; }
+#touch-keys button[aria-pressed], #touch-keys button[aria-controls] { color: var(--lit); }
+#touch-keys button:is(:active,[aria-pressed="true"],[aria-expanded="true"]) { color: var(--paper); background:var(--lit); }
+#touch-keys button:focus-visible { outline:2px solid var(--lit); outline-offset:1px; }
+@media (max-width: 380px) {
+  #touch-keys { font-size: 11px; }
+  #touch-keys > div:not(#more-keys), #more-keys > div { gap:2px; }
+}

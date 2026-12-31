@@ -1,0 +1,112 @@
+/* Shared by the static guides. All examples remain ordinary links without JS. */
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(/assets/jetbrains-mono-latin.woff2) format("woff2");
+}
+:root {
+  color-scheme: dark;
+  --bg: #1a1b26;
+  --paper: #1f2335;
+  --line: #39405b;
+  --text: #c0caf5;
+  --dim: #99a2c6;
+  --accent: #7aa2f7;
+  --green: #9ece6a;
+  --gold: #e0af68;
+  --purple: #bb9af7;
+  font: 15px/1.65 "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  color: #a9b1d6;
+  background: var(--bg);
+}
+* { box-sizing: border-box }
+body { margin: auto; max-width: 990px; padding: 0 clamp(16px, 4vw, 46px) 48px; overflow-wrap: anywhere }
+body.wide { max-width: 1216px }
+h1, h2, h3, strong, b { color: var(--text) }
+h1 { margin: 40px 0 16px; font-size: clamp(29px, 4.7vw, 52px); line-height: 1.15; letter-spacing: -.05em; text-wrap: balance }
+h2 { font-size: 22px; line-height: 1.4; margin: 40px 0 10px; letter-spacing: -.025em }
+h3 { font-size: 17px; line-height: 1.45; margin: 22px 0 6px }
+a { color: var(--accent); text-underline-offset: .2em }
+a:hover { color: var(--text) }
+p, li { margin: 8px 0 }
+ul, ol { padding-left: 24px }
+.dim, footer { color: var(--dim) }
+code, kbd, pre, button, input { font: inherit }
+code { color: var(--green) }
+kbd { display: inline-block; font-size: 13px; font-weight: 600; color: var(--text); background: #24283b; border: 1px solid #414868; border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; margin: 1px 3px 1px 0; white-space: nowrap }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
+nav, .actions, .filters, .group, .next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px }
+nav { font-size: 13px; padding: 21px 0; border-bottom: 1px solid var(--line) }
+nav a { color: var(--dim); text-decoration: none }
+nav a:hover, nav a[aria-current] { color: var(--accent) }
+nav a:first-child { font-size: 18px; font-weight: 800; letter-spacing: -.05em; margin-right: auto; color: var(--text) }
+nav span { color: var(--accent) }
+table { border-collapse: collapse; width: 100%; margin-top: 16px }
+th, td { padding: 10px 14px 10px 0; vertical-align: top; text-align: left; border-bottom: 1px solid var(--line) }
+th { color: var(--text); font-weight: 600 }
+button { cursor: pointer; border: 1px solid var(--line); background: transparent; color: var(--text); padding: 7px 12px; font-size: 13px; border-radius: 6px }
+button:hover { border-color: var(--accent); color: var(--accent) }
+.cta { display: inline-block; margin: 14px 0; padding: 12px 18px; background: var(--accent); color: var(--bg); font-weight: 700; text-decoration: none; border-radius: 6px }
+.cta:hover { background: var(--text); color: var(--bg) }
+.grid, .shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(283px,100%),1fr)); gap: 28px 20px; margin: 18px 0 }
+.grid a { text-decoration: none; color: var(--text) }
+.grid img, .shot { width: 100%; height: auto; border-radius: 7px; border: 1px solid var(--line); display: block }
+.grid img { margin-bottom: 9px }
+.grid a:hover img { border-color: var(--accent) }
+.sw { display: inline-block; width: 22px; height: 22px; border-radius: 4px; border: 1px solid #414868; vertical-align: middle; margin-right: 10px }
+footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px }
+.note { border-left: 3px solid var(--accent); padding: 2px 0 2px 16px }
+.lead { font-size: clamp(15px, 1.8vw, 18px); max-width: 70ch; margin-bottom: 18px }
+.actions { margin: 10px 0 }
+.copy-ok { color: var(--green); border-color: var(--green) }
+.copy-url { flex-basis: 100%; width: 100%; min-width: 0; border: 1px solid var(--accent); color: var(--text); padding: 8px; background: var(--bg); border-radius: 4px; font-size: 13px }
+.filters { margin: 28px 0; gap: 8px }
+.filters button[aria-pressed=true] { border-color: var(--accent); background: #283457; color: var(--text) }
+.filters span { margin-left: auto; font-size: 13px; color: var(--dim) }
+.group { justify-content: space-between; margin: 36px 0 16px; align-items: baseline }
+.group h2 { margin: 0 }
+.group a, .credit, .lesson-link small, .next { font-size: 13px }
+.shelf { gap: 18px }
+.shelf article { min-width: 0; display: flex; flex-direction: column; padding: 20px; border: 1px solid var(--line); background: var(--paper); border-radius: 9px }
+.shelf h3 { margin: 10px 0 0; font-size: 20px; letter-spacing: -.02em }
+.shelf h3 a, .lesson-link { text-decoration: none; color: var(--text) }
+.shelf h3 a:hover, .lesson-link:hover strong { color: var(--accent); text-decoration: underline }
+.shelf p { font-size: 14px; margin: 6px 0 18px }
+.shelf .actions { justify-content: space-between; gap: 10px; margin: auto 0 0 }
+.shelf .actions a { text-decoration: none; font-weight: 700 }
+.shelf .actions a:hover { text-decoration: underline }
+.credit { color: var(--dim) }
+.preview { margin: -20px -20px 14px }
+.preview img { display: block; width: 100%; height: auto; border-radius: 8px 8px 0 0 }
+.lessons { list-style: none; padding: 0; border-top: 1px solid var(--line); margin-top: 26px }
+.lessons li { margin: 0; border-bottom: 1px solid var(--line) }
+.lesson-link { display: grid; grid-template-columns: 3ch 1fr auto; gap: 14px; padding: 18px 6px; align-items: baseline }
+.lesson-link span { color: var(--gold) }
+.lesson-link strong { font-size: 17px }
+.lesson-link small { display: block; color: var(--dim); margin-top: 5px }
+.lesson-link i { font-style: normal; color: var(--accent) }
+.next { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 24px; justify-content: space-between }
+.practice li { padding: 6px 0 6px 8px }
+.practice li::marker { color: var(--gold) }
+[hidden] { display: none !important }
+@media (max-width: 720px) {
+  nav { gap: 12px 16px }
+  nav a:first-child { flex-basis: 100% }
+  h1 { margin-top: 28px }
+  table { font-size: 13px }
+  td, th { padding-right: 6px }
+  .lesson-link { gap: 7px; padding-inline: 0 }
+  .filters span { flex-basis: 100% }
+  .actions { gap: 10px }
+  .filters button, button[data-copy] { min-height: 42px }
+}
+@media (max-width: 530px) {
+  .ways tr { display: grid; margin: 10px 0; border-bottom: 1px solid var(--line); padding-bottom: 14px }
+  .ways tr:first-child { display: none }
+  .ways td { border: 0; padding-block: 4px }
+  .ways td:first-child { font-size: 16px }
+  .ways td:nth-child(3)::before { content: "Needs "; color: var(--dim) }
+  .ways td:nth-child(4)::before { content: "Best for "; color: var(--dim) }
+}

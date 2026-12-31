@@ -1,8 +1,9 @@
 // The page-drawn shell (fast.html). See the comment at the top of fast.html for what this is and is not.
 import { createKernel, createAudioOut } from "/vendor/unkernel/web.mjs";
 import { readFonts, readWallpaper, decodeBytes, coalesce } from "/fast-runtime.mjs";
+import { phoneScale, softKeys, touchDevice } from "/touch-keys.mjs";
 import { desktopFilters, enableFilters } from "/fast-filters.mjs";
-import { track } from "/track.mjs";
+import { track, localLink } from "/track.mjs";
 import { createStreamLink, createWland } from "/vendor/wland/client.mjs";
 import { createTiler, parseBindings, workspaceBindings, matches } from "/fast-wm.mjs";
 import { createMenu, loadModel } from "/fast-menu.mjs";
@@ -12,10 +13,14 @@ import { createBluetooth } from "/fast-bt.mjs";
 import { createList, createDock, workspaceBar, qtDate } from "/fast-extra.mjs";
 import { createLock } from "/fast-lock.mjs";
 import { createPanels, qmlLib } from "/fast-panels.mjs";
-track("desktop_start", { options: location.search.slice(1) });
+import { desktopOptions, experience } from "/routes.mjs";
+import { desktopGuide } from "/playground.mjs";
+const session = experience(location.pathname);
+track("desktop_start");
 
-const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), t0 = performance.now(), mark = window.mark = {};
-const store = { get: (k, d) => { try { return localStorage.getItem("unomarchy." + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem("unomarchy." + k, v); } catch {} } };
+const $ = (id) => document.getElementById(id), q = desktopOptions(session, location.search), t0 = performance.now(), mark = window.mark = {};
+// A shared link must not pick up a personal relay, recovery flag or preferences.
+const store = session ? { get: (_, d) => d, set: () => {} } : { get: (k, d) => { try { return localStorage.getItem("unomarchy." + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem("unomarchy." + k, v); } catch {} } };
 // The machine's disk is stored in this browser (OPFS) and comes back at the next visit: the home folder, what was installed,
 // /etc, the add-ons. ?keep=0: a machine in memory, for this visit. ?wipe=1, or
 // `unomarchy-reset` inside: the stored disk is deleted before the start.
@@ -26,35 +31,28 @@ const metaSuper = (q.get("super") || store.get("super", "alt")) === "meta";     
 // word, and from outside that looks like "it keeps restarting". The page writes down how far it got and how long it ran; a visit that
 // did not end by the visitor leaving is reported at the next start (on the start screen, in a note once the desktop is up, and
 // in window.lastStop), so that the place it dies can be read off a phone.
-const trail = (() => { let prev = null; try { prev = JSON.parse(store.get("trail", "null")); } catch {} const began = Date.now(), stop = prev && !prev.left ? { ...prev, n: (prev.n || 0) + 1 } : null; let stage = "page loaded", left = false;
+const trail = session ? { text: "", at() {} } : (() => { let prev = null; try { prev = JSON.parse(store.get("trail", "null")); } catch {} const began = Date.now(), stop = prev && !prev.left ? { ...prev, n: (prev.n || 0) + 1 } : null; let stage = "page loaded", left = false;
   const put = () => { if (!left) store.set("trail", JSON.stringify({ stage, ran: Math.round((Date.now() - began) / 1000), n: stop ? stop.n : 0, left: false, wins: document.querySelectorAll("#desktop canvas").length, hidden: document.hidden })); };
   put(); setInterval(put, 2000); addEventListener("pagehide", () => { left = true; store.set("trail", JSON.stringify({ left: true })); });
   const text = stop ? `Last visit stopped by itself: ${stop.ran} s in, at "${stop.stage}"${stop.wins ? ", " + stop.wins + " windows open" : ""}${stop.hidden ? ", tab in the background" : ""} (${stop.n} in a row).` : "";
   if (text) { const b = document.getElementById("boot"); if (b) b.textContent += "\n" + text; }
   return { at: (st) => { stage = st; put(); }, stop, text }; })();
 window.lastStop = trail.stop;
-// A phone or tablet: its browser ends a tab that takes too much memory and loads it again (seen on iOS as "it keeps restarting"), so
-// the machine gets 1 GB there unless ?mem says otherwise; and typing comes from an on-screen keyboard (softKeys, below).
+if (session?.theme) document.title = session.theme.name + " · Unomarchy";
+const modifier = touchDevice() || metaSuper ? "Super" : navigator.platform.startsWith("Mac") ? "Option" : "Alt";
+const tips = [modifier + " + Enter opens a terminal", modifier + " + Space opens the menu", modifier + " + K shows shortcuts"];
+if (session) tips.unshift((session.theme?.name || "Guided lesson") + " · temporary desktop");
+let tipIndex = 0;
+$("tip").textContent = tips[tipIndex];
+const nextTip = setInterval(() => {
+  if (window.readyMs || window.bootErr) clearInterval(nextTip);
+  else $("tip").textContent = tips[++tipIndex % tips.length];
+}, 4500);
+// Safari can discard a memory-hungry tab. Bound the iPhone guest, CPU workers
+// and window buffers separately. Explicit memory and CPU settings still win.
+const phoneDpr = phoneScale();
 const PHONE = /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-// The on-screen keyboard. wland keeps a hidden editable element and shows the keyboard only for an app that asks through Wayland's
-// text-input protocol; a terminal does not, so a touch on a window asks for it here. An on-screen keyboard also sends keys without a
-// physical key's code (iOS: an empty code; Android: no key at all, only the text), which wland cannot map: each character becomes
-// the key presses of a US keyboard, with Shift where the character needs it.
-const softKeys = (root) => { const sink = [...document.querySelectorAll('[contenteditable="true"][inputmode]')].find((e) => e.getAttribute("aria-hidden") === "true"); if (!sink) return false;
-  const PLAIN = "`1234567890-=[]\\;',./", SHIFT = "~!@#$%^&*()_+{}|:\"<>?", CODES = ["Backquote", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus", "Equal", "BracketLeft", "BracketRight", "Backslash", "Semicolon", "Quote", "Comma", "Period", "Slash"];
-  const NAMED = { Enter: "Enter", Backspace: "Backspace", Tab: "Tab", Escape: "Escape", " ": "Space", ArrowLeft: "ArrowLeft", ArrowRight: "ArrowRight", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", Delete: "Delete" };
-  const codeOf = (ch) => { if (NAMED[ch]) return [NAMED[ch], false]; if (/^[a-z]$/.test(ch)) return ["Key" + ch.toUpperCase(), false]; if (/^[A-Z]$/.test(ch)) return ["Key" + ch, true]; let i = PLAIN.indexOf(ch); if (i >= 0) return [CODES[i], false]; i = SHIFT.indexOf(ch); return i >= 0 ? [CODES[i], true] : null; };
-  const fire = (type, code, key, shiftKey) => sink.dispatchEvent(new KeyboardEvent(type, { code, key, shiftKey, bubbles: true, cancelable: true }));
-  const press = (ch) => { const c = codeOf(ch); if (!c) return false; if (c[1]) fire("keydown", "ShiftLeft", "Shift", true); fire("keydown", c[0], ch, c[1]); fire("keyup", c[0], ch, c[1]); if (c[1]) fire("keyup", "ShiftLeft", "Shift", false); return true; };
-  window.softType = (text) => [...text].map((ch) => press(ch === "\n" ? "Enter" : ch));
-  addEventListener("keydown", (e) => { if (!e.isTrusted || e.target !== sink || e.code || e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return; if (press(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-  sink.addEventListener("beforeinput", (e) => { if (!e.isTrusted || sink.inputMode !== "text" || !sink.dataset.soft) return; const t = e.inputType; let done = false;
-    if (t === "insertText" && e.data) done = [...e.data].map(press).some(Boolean); else if (t === "deleteContentBackward") done = press("Backspace"); else if (t === "insertLineBreak" || t === "insertParagraph") done = press("Enter");
-    if (done) e.preventDefault(); }, true);
-  // A touch on a window raises the keyboard (it must be asked for inside the touch itself); a touch on the wallpaper or the bar lowers it.
-  root.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") return; if (e.target?.tagName === "CANVAS") { sink.dataset.soft = "1"; sink.inputMode = "text"; sink.blur(); sink.focus({ preventScroll: true }); } else if (sink.dataset.soft) { delete sink.dataset.soft; sink.inputMode = "none"; sink.blur(); } }, true);
-  return true; };
 // A page handed to the visitor's own browser (a new tab, at that browser's speed). Asked from the machine, so the browser may refuse
 // the new tab as a pop-up: then the address is offered as a link to click.
 const openOutside = (url) => { url = /^https?:\/\//i.test(url || "") ? url : "about:blank"; let w = null; try { w = window.open(url, "_blank"); if (w) w.opener = null; } catch {} (window.opened9 ||= []).push({ url, tab: !!w }); if (w) return true;
@@ -72,7 +70,12 @@ const desk = $("desktop");
 document.body.dataset.bar ||= "top"; document.body.dataset.dock ||= "bottom";
 const size = () => { const cl = document.body.classList, full = cl.contains("full"), pos = document.body.dataset.bar, side = document.body.dataset.dock, bar = full || cl.contains("nobar") ? 0 : BAR, dk = $("dock"), always = !full && cl.contains("dockalways");
   const shelfH = always && side === "bottom" ? (dk.offsetHeight || 0) + 10 : 0, shelfW = always && side !== "bottom" ? (dk.offsetWidth || 0) + 10 : 0, vert = pos === "left" || pos === "right";
-  desk.style.left = (pos === "left" ? bar : 0) + (side === "left" ? shelfW : 0) + "px"; desk.style.top = (pos === "top" ? bar : 0) + "px"; desk.style.width = innerWidth - (vert ? bar : 0) - shelfW + "px"; desk.style.height = innerHeight - (vert ? 0 : bar) - shelfH + "px"; }; size(); addEventListener("resize", size);
+  desk.style.left = (pos === "left" ? bar : 0) + (side === "left" ? shelfW : 0) + "px"; desk.style.top = (pos === "top" ? bar : 0) + "px";
+  desk.style.width = `calc(100% - ${(vert ? bar : 0) + shelfW}px)`;
+  desk.style.height = `calc(100% - ${(vert ? 0 : bar) + shelfH}px - var(--touch-reserve, 0px))`;
+};
+size();
+addEventListener("resize", size);
 // The clock, in Omarchy's formats (Qt's date format letters). The right button walks its ring of presets, as its bar does.
 const two = (n) => String(n).padStart(2, "0");
 let clockFormat = store.get("clock", "dddd HH:mm"), clockRing = ["dddd HH:mm", "d MMMM 'W'ww yyyy"];
@@ -86,7 +89,12 @@ const zoneNow = () => { if (!clockZone || clockZone === browserZone) return new 
 const drawClock = () => { const t = qtDate(zoneNow(), barUp() ? clockVertical : barStep ? "HH:mm" : clockFormat); if ($("clock").textContent !== t) $("clock").textContent = t; };
 const tick = () => { const before = $("clock").textContent.length; drawClock(); if ($("clock").textContent.length !== before) fitBar(); }; tick(); setInterval(tick, 1000);
 addEventListener("resize", () => fitBar()); barWatch = new MutationObserver(() => fitBar()); barWatch.observe($("bar"), { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
-const fail = (title, detail) => { window.bootErr = `${title}: ${detail}`; const b = $("boot"); b.textContent = `${title}. ${detail}`; b.style.opacity = 1; console.error(title, detail); rescue(); };
+const fail = (title, detail) => { track("start_failed"); $("intro").hidden = true; window.bootErr = `${title}: ${detail}`; const b = $("boot"); b.textContent = `${title}. ${detail}`; b.style.opacity = 1; console.error(title, detail); rescue(); if (!keep) {
+  b.style.pointerEvents = "auto"; b.style.flexDirection = "column";
+  const retry = document.createElement("button"); retry.textContent = "Retry"; retry.onclick = () => location.reload();
+  const guides = document.createElement("a"); guides.href = "/learn"; guides.textContent = "Read the guides"; guides.style.color = "var(--accent)";
+  b.append(retry, guides);
+} };
 // A stored machine can be the reason a start fails or hangs (something inside was broken, or an update did not sit well with
 // it). The way out is offered on the spot: one visit without it, or deleting it.
 const rescue = (why) => { const b = $("boot"); if (!keep || b.querySelector("button") || document.body.classList.contains("ready")) return; b.style.pointerEvents = "auto"; b.style.flexDirection = "column"; b.style.gap = "14px"; b.style.opacity = 1;
@@ -312,24 +320,38 @@ async function main() {
   let themeTimer = 0; const themeSoon = () => { clearTimeout(themeTimer); themeTimer = setTimeout(() => window.refreshTheme?.(), 400); };
 
   // The service worker brings what a start reads in one stream and keeps it in this browser (sw.js). ?sw=0 leaves it out.
+  const compact = !!window.UNOMARCHY_COMPACT_PACK && image === window.UNOMARCHY_IMAGE;
   let swOn = false; const packId = image + "~fast";
   if (q.get("sw") !== "0" && "serviceWorker" in navigator) {
     try { const reg = await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready;
       if (!navigator.serviceWorker.controller) await Promise.race([new Promise((r) => navigator.serviceWorker.addEventListener("controllerchange", r, { once: true })), new Promise((r) => setTimeout(r, 4000))]);
-      (navigator.serviceWorker.controller || reg.active)?.postMessage({ type: "image", image, fast: true });
+      (navigator.serviceWorker.controller || reg.active)?.postMessage({ type: "image", image, fast: true, compact });
       navigator.serviceWorker.addEventListener("message", (e) => { if (e.data?.type === "stats") window.swStats = e.data.stats[packId] || e.data.stats[image]; });
       swOn = window.swOn = !!navigator.serviceWorker.controller;
     } catch (e) { console.warn("no service worker:", e); }
   } else if (q.get("sw") === "0") { try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch {} }
   // While the system arrives: how much of it is here.
-  const arriving = setInterval(() => { try { navigator.serviceWorker?.controller?.postMessage({ type: "stats" }); const st = window.swStats; if (st?.chunks && st.arrived < st.chunks && !window.readyMs) $("boot").textContent = `Getting the system… ${Math.round(st.arrived / 4)} of ${Math.round(st.chunks / 4)} MB`; } catch {} }, 500);
+  const arriving = setInterval(() => { try { navigator.serviceWorker?.controller?.postMessage({ type: "stats" }); const st = window.swStats; if (st?.chunks && st.arrived < st.chunks && !window.readyMs) $("boot").textContent = `Getting the system… ${Math.round(st.arrived * (st.chunkSize || 262144) / 1048576)} of ${Math.round(st.chunks * (st.chunkSize || 262144) / 1048576)} MB`; } catch {} }, 500);
 
   let vm;
   try {
-    if (q.get("wipe") === "1" || store.get("wipe", "0") === "1") { try { await (await navigator.storage.getDirectory()).removeEntry("kwdisk", { recursive: true }); } catch (e) { if (e?.name !== "NotFoundError") console.warn("wipe", e); } store.set("wipe", "0");
-      if (q.get("wipe") === "1") { const u = new URL(location.href); u.searchParams.delete("wipe"); history.replaceState(null, "", u.href); } }   // or a reload would wipe the new machine too
+    // A copied reset link is a request, never permission to erase a disk.
+    let reset = store.get("wipe", "0") === "1";
+    if (q.get("wipe") === "1") {
+      const u = new URL(location.href);
+      u.searchParams.delete("wipe");
+      history.replaceState(null, "", u.href);
+      reset ||= confirm("Delete the saved machine, including files and settings, from this browser? Cancel keeps it.");
+    }
+    if (reset) {
+      store.set("wipe", "0");
+      try { await (await navigator.storage.getDirectory()).removeEntry("kwdisk", { recursive: true }); }
+      catch (e) { if (e?.name !== "NotFoundError") return fail("Could not reset", "Close the other tab and try again."); }
+    }
     slow = setTimeout(() => rescue("This is taking longer than it should."), +(q.get("slow") || 75) * 1000);
-    const boot = (disk) => createKernel({ distro: new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
+    const url = new URL("/" + image + (swOn ? "?pack=fast" : ""), location.href).href;
+    const distro = compact && (swOn || q.get("sw") === "0") ? { kind: "http", url, chunkSize: 65536 } : url;
+    const boot = (disk) => createKernel({ distro, shm: true, worker: true, bluetooth: true, sound: (window.audio9 = createAudioOut()),
       // On an iPhone or iPad the tab was ended and loaded again, over and over, with the GPU on (also with a 768 MB machine) and not with
       // ?gpu=0 (seen on one iPhone, 2026-12-12; which part of the GPU path is too much there is not known). Off there unless ?gpu=1.
       ...((q.get("gpu") ? q.get("gpu") !== "0" : !IOS) ? { gl: true, gpu: true, ...(q.get("va") !== "0" ? { va: true } : {}), ...(q.get("vk") === "1" ? { vk: true } : {}) } : {}),   // a GPU for the apps, on the page's WebGL2 (?gpu=0: software)
@@ -351,7 +373,8 @@ async function main() {
         console.error(m); },
       ...(relay ? { net: { kind: "net", backend: { kind: "wisp", servers: new URL(relay, location.href.replace(/^http/, "ws")).href } } } : {}),
       ...(q.has("profile") ? { profile: { insns: +q.get("profile") || 1000000 } } : {}),
-      memoryMiB: +(q.get("mem") || (PHONE ? 1024 : 2048)), cpus: +(q.get("cpus") || Math.min(4, navigator.hardwareConcurrency || 2)) });
+      memoryMiB: +(q.get("mem") || (phoneDpr ? 768 : PHONE ? 1024 : 2048)),
+      cpus: +(q.get("cpus") || Math.min(phoneDpr ? 2 : 4, navigator.hardwareConcurrency || 2)) });
     // The stored disk can be refused (a private window, no OPFS) or held (this page is open in another tab): then a machine in memory.
     // After a visit that ran out of storage the stored disk would stop taking writes again within seconds, which leaves a machine
     // that cannot save anything, anywhere. The next visit runs in memory and says why; the one after tries the disk again.
@@ -373,17 +396,18 @@ find "$u" -mindepth 1 -maxdepth 1 ! -name home -exec rm -rf {} +
 sync; echo carried`;
   if (kept) { try { const r = await vm.exec("bash", ["-c", NEW_IMAGE], { user: "root" }); if (/carried/.test(str(r?.stdout || "")) && sessionStorage.getItem("unomarchy-carried") !== "1") { sessionStorage.setItem("unomarchy-carried", "1"); store.set("updated", "1");
         $("boot").textContent = "Updating Omarchy…"; await vm.requestSync?.(); await new Promise((r) => setTimeout(r, 1500)); window.leaving = true; location.reload(); return; } } catch (e) { console.warn("new image:", e); } }
-  sessionStorage.removeItem("unomarchy-carried"); if (store.get("updated", "0") === "1") { store.set("updated", "0"); setTimeout(() => toast("Omarchy was updated. Your home folder was kept; software installed into the system was not.", 9000), 7000); }
+  if (keep) { try { sessionStorage.removeItem("unomarchy-carried"); } catch {} }
+  if (store.get("updated", "0") === "1") { store.set("updated", "0"); setTimeout(() => toast("Omarchy was updated. Your home folder was kept; software installed into the system was not.", 9000), 7000); }
   // unkernel's safe mode: the stored changes would not boot (a broken shell or C library), so it started the plain image in memory and left them alone.
   if (keep) { try { const r = await vm.exec("bash", ["-c", ROOT_BACK + "; kw-overlay status 2>/dev/null | head -1"], { user: "root" }); if (kept && /safe mode/.test(str(r?.stdout || ""))) { kept = false; keptWhy = "The stored machine could not start, so this is a clean one for this visit. System > Reset This Machine deletes the stored one."; } if (kept && !/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}); } catch (e) { console.warn("root back:", e); } }
   // Room for the stored disk. Chromium reports "usage + 10 GiB" whatever the truth (so that a private window cannot be told apart, where the
   // real limit is a fraction of memory, about 1 GB): there the only signal is the refused write. Elsewhere the estimate is asked every minute.
   const room = async () => { try { const e = await navigator.storage.estimate(); return Math.round(((e.quota || 0) - (e.usage || 0)) / 1048576); } catch { return Infinity; } };
   let roomWarned = false; const fullNote = () => window.notify9?.({ id: "disk-full", summary: "This browser's storage is full", body: "The machine cannot save changes any more, and nothing further from this visit is kept. Free disk space on your computer, then reload the page.", urgency: 2, timeout: 0 }) ?? toast("This browser's storage is full: the machine cannot save changes any more.", 15000);
-  window.onDiskFull = fullNote;
+  window.onDiskFull = () => { fullNote(); dispatchEvent(new Event("storage-mode-changed")); };
   if (kept && !window.chrome) { const look = async () => { const mb = await room(); if (window.diskFull || roomWarned || mb > 500) return; roomWarned = true; (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "disk-room", summary: "Little browser storage left", body: `About ${Math.max(0, mb)} MB remain for this machine. When it runs out, changes stop being saved. Free disk space on your computer.`, urgency: 1, timeout: 15000 }); }; setTimeout(look, 15000); setInterval(look, 60000); }
   // The internet, said once the desktop has settled: how to go online when the machine is offline, and whether the relay answers.
-  { const how = { label: "How to connect", run: () => window.open("/internet.html", "_blank") };
+  { const how = { label: "How to connect", run: () => window.open(localLink("/internet.html"), "_blank", "noopener") };
     const say = (summary, body, actions = [how]) => (window.notify9 || ((n) => toast(n.summary + ". " + n.body, 12000)))({ id: "net", summary, body, actions, timeout: summary === "Relay connected" ? 5000 : 20000 });
     if (!relay && q.get("net") !== "0" && store.get("netquiet", "0") !== "1") setTimeout(() => say("This machine is offline", "It goes online through a small relay you run on your own computer.", [how, { label: "Don't remind me", run: () => store.set("netquiet", "1") }]), 9000);
     // The bar's network icon is Omarchy's (panels/network/Model.js, connectionIcon): wired when the relay answers, wired with
@@ -427,7 +451,7 @@ sync; echo carried`;
   };
   tiler = window.tiler = createTiler({ container: desk, paceResize: q.get("resize") !== "immediate", onChange: renderBar, superHeld: (e) => (metaSuper ? e.metaKey : e.altKey) });
   const gpuStat = window.gpuStat = { commits: 0, images: 0, ms: 0 };
-  wl = window.wl = await createWland({ container: desk, link: createStreamLink(vm.vsock.listen(1023)), decorations: "server", autoFocus: false, manageDisplay: false,
+  wl = window.wl = await createWland({ container: desk, scale: phoneDpr, link: createStreamLink(vm.vsock.listen(1023)), decorations: "server", autoFocus: false, manageDisplay: false,
     onEvent: event => tiler.onEvent(event),
     mount: (w) => tiler.mount(w), unmount: (w) => tiler.unmount(w), shortcuts: { keys: false, drag: false },   // the keys and the drags are the tiler's
     buffers: { open: (h) => vm.shm.openId(h.id), view(f, off, len) { try { return f.inPlace ? f.views(off, len) : null; } catch { return null; } },
@@ -436,12 +460,12 @@ sync; echo carried`;
     // over as an ImageBitmap with no readback (as unkernel's own page does, web/src/wayland/buffers.ts). Without it they draw in software.
     ...(vm.gl?.gpu ? { gpu: { resolve(ref) { gpuStat.commits++; if (ref.offset !== 0) return null; const t = performance.now(), opts = { width: ref.width, height: ref.height, opaque: ref.format === 0x34325258 || ref.format === 0x34324258, flipY: !!(ref.flags & 1) };
         const got = (img) => { if (img) gpuStat.images++; gpuStat.ms += performance.now() - t; return img; }, r = vm.gl.gpu.image(ref.resource, opts); return r instanceof Promise ? r.then(got) : got(r); }, release: (img) => img.close() } } : {}) });
-  tiler.attach(wl); vm.exited?.then(() => { tiler.detach(); wl.dispose(); }); renderBar(); window.softKeysOn = softKeys(desk);
+  tiler.attach(wl); vm.exited?.then(() => { tiler.detach(); wl.dispose(); }); renderBar();
   // A GPU-drawn app may keep a buffer bigger than its window after it shrinks and show only the top-left part of it
   // (wp_viewport's source; Chromium does on every resize down). The link carries the window's size but not that source,
   // so the whole buffer would be squeezed into the window. Where a canvas holds more than its box shows, it is laid out
   // at the buffer's own size and clipped to the box. wland sets the box again with each frame, and this follows it.
-  const cropFix = (c) => { const k = devicePixelRatio || 1, w = parseFloat(c.style.width), h = parseFloat(c.style.height); if (!(w > 0 && h > 0)) return;
+  const cropFix = (c) => { const k = phoneDpr || devicePixelRatio || 1, w = parseFloat(c.style.width), h = parseFloat(c.style.height); if (!(w > 0 && h > 0)) return;
     const mine = c._crop && Math.abs(w - c._crop.w) < 0.01 && Math.abs(h - c._crop.h) < 0.01, box = mine ? c._box : (c._box = { w, h }), fullW = c.width / k, fullH = c.height / k;
     if (fullW - box.w > 2 || fullH - box.h > 2) { const cw = Math.max(fullW, box.w), ch = Math.max(fullH, box.h), clip = `inset(0 ${Math.max(0, cw - box.w)}px ${Math.max(0, ch - box.h)}px 0)`; if (mine && c._crop.w === cw && c._crop.h === ch && c.style.clipPath === clip) return;
       c._crop = { w: cw, h: ch }; c.style.width = cw + "px"; c.style.height = ch + "px"; c.style.clipPath = clip; (window.cropStat ||= { n: 0 }).n++; }
@@ -492,14 +516,14 @@ sync; echo carried`;
   let apps = [], allApps = [], icons = {}, versions = {}; const appById = () => Object.fromEntries(apps.map((a) => [a.id, a]));
   // The list of apps and their icons take a few seconds to read from the machine after the desktop is up. What the last visit
   // read is kept in the browser (IndexedDB) and shown at once, then replaced by what this visit reads.
-  const seen = { db: null, open() { return (this.db ||= new Promise((ok, no) => { const r = indexedDB.open("unomarchy-seen", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
+  const seen = session ? { get: async () => null, set() {} } : { db: null, open() { return (this.db ||= new Promise((ok, no) => { const r = indexedDB.open("unomarchy-seen", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
     async get(k) { try { const d = await this.open(); return await new Promise((ok) => { const r = d.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); }); } catch { return undefined; } },
     async set(k, v) { try { const d = await this.open(); d.transaction("kv", "readwrite").objectStore("kv").put(v, k); } catch {} } };
   let iconsRead = false, readIcons = async () => {}; const seenApps = seen.get("apps:" + image).then((v) => { if (!v || apps.length || iconsRead) return; allApps = v.allApps || []; apps = v.apps || []; icons = v.icons || {}; mark.seen = Math.round(performance.now() - t0); menu?.refreshApps(); grid?.refresh(); dock?.refresh(); });
   // The browser is the slowest thing to open here (7 to 8 s from nothing). Once the desktop has settled, a Chromium without a
   // window is started and stays: the first browser window then takes about 3 s and later ones about 2, for some 150 MB of the
   // machine's memory. It starts at low priority, which is lifted once it is up. Only where Chromium is the default browser. ?warm=0: no.
-  const warmBrowser = () => { if (q.get("warm") === "0") return; out(`pgrep -x chromium >/dev/null && exit 0; command -v chromium >/dev/null || exit 0; b=$(omarchy-cmd-default-browser 2>/dev/null); grep -qsi '^Exec=.*chromium' ~/.local/share/applications/"$b" /usr/share/applications/"$b" || exit 0
+  const warmBrowser = () => { if (q.get("warm") === "0" || (phoneDpr && !q.has("warm"))) return; out(`pgrep -x chromium >/dev/null && exit 0; command -v chromium >/dev/null || exit 0; b=$(omarchy-cmd-default-browser 2>/dev/null); grep -qsi '^Exec=.*chromium' ~/.local/share/applications/"$b" /usr/share/applications/"$b" || exit 0
 setsid -f nice -n 10 chromium --no-startup-window --keep-alive-for-test >/dev/null 2>&1 </dev/null; sleep 20; sudo -n renice -n 0 -p $(pgrep chromium) >/dev/null 2>&1; echo warm`, 60000).then((o) => { if (/warm/.test(o)) mark.warm = Math.round(performance.now() - t0); }, () => {}); };
   async function loadApps() { await seenApps;
     const [list, hidden] = await Promise.all([out(`python3 -c ${sq(APPS_PY)}`, 120000), out(`bash ${OM}/shell/services/desktop-entries.sh Hyprland 2>/dev/null; sed 's/^/hidden\\t/' ${OM}/default/omarchy/launcher.hides 2>/dev/null`, 120000).catch(() => "")]);
@@ -557,7 +581,8 @@ setsid -f nice -n 10 chromium --no-startup-window --keep-alive-for-test >/dev/nu
   const locale = (await out(". /etc/locale.conf 2>/dev/null; echo ${LC_ALL:-${LC_MEASUREMENT:-$LANG}}").catch(() => "")).trim().replace(/^(C|POSIX)?(\..*)?$/, "en_US");   // the session's language, as Omarchy's shell has it
   // Where this browser is, for the weather: the site answers from the visitor's own address (Omarchy asks geo.omarchy.org the same thing).
   const wxState = { M: null, at: 0, data: null }; const geo = async () => (wxState.place ||= await (await fetch("/geo")).json());
-  async function weather(force) { if (wxState.data && !force && Date.now() - wxState.at < 15 * 60000) return wxState.data;
+  async function weather(force) { if (q.get("net") === "0") return null;
+    if (wxState.data && !force && Date.now() - wxState.at < 15 * 60000) return wxState.data;
     try { const P = `${OM}/shell/plugins/panels/weather/Model.js`; wxState.M ||= qmlLib(utf8((await readFiles([P]))[P])); const M = wxState.M, place = await geo(); if (!(Math.abs(place.latitude) <= 90)) return null;
       const rep = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(place.latitude)}&longitude=${encodeURIComponent(place.longitude)}&daily=weather_code,temperature_2m_max,temperature_2m_min&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&forecast_days=4&timezone=auto`)).json();
       const current = M.openMeteoCurrentCondition(rep); if (!current) return null; const d = new Date(), today = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
@@ -565,7 +590,7 @@ setsid -f nice -n 10 chromium --no-startup-window --keep-alive-for-test >/dev/nu
   // This screen is the browser's tab: its scale is the display's pixel ratio times the browser's zoom, and only the browser can change it.
   const setScale = () => toast(`The browser's zoom is this screen's scale: ${/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl"} with + or \u2212.`);
   const pops = window.pops = createPanels({ root: $("pop"), host: { tray: () => window.tray9, OM, tr, toast, sh: (cmd, ms) => out(cmd, ms || 30000).catch(() => ""), readText: async (paths) => { const r = await readFiles(paths), o = {}; for (const p of paths) o[p] = utf8(r[p]); return o; },
-    takeFocus: () => wl.input.blur(), restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, terminal: inTerminal, store, cache: {}, weather, imperial: () => /^[a-z]{2,3}[_-](US|LR|MM)/i.test(locale),
+    takeFocus: () => wl.input.blur(), restoreFocus: () => { const k = focused(); if (k) tiler.focusKey(k); }, terminal: inTerminal, store, cache: {}, weather, offline: q.get("net") === "0", imperial: () => /^[a-z]{2,3}[_-](US|LR|MM)/i.test(locale),
     weekStart: () => ({ sunday: 0, monday: 1, saturday: 6 })[String(cfg.clock?.weekStartDay || "").toLowerCase()] ?? (/^[a-z]{2,3}[_-](US|CA|MX|JP|IL|BR|AU|IN)/i.test(locale) ? 0 : 1),
     monitor: () => ({ title: "unkernel", width: Math.round(innerWidth * devicePixelRatio), height: Math.round(innerHeight * devicePixelRatio), hz: 60, scale: devicePixelRatio }), setScale,
     textPx: () => textPx, setTextPx: (px) => { const k = px / textPx; store.set("text", String(px)); applyText(px); size(); tiler.relayout?.(); for (const id of ["menu", "appgrid"]) $(id).style.zoom = String(px / textPx0); out(`omarchy-display-text-size ${px} >/dev/null 2>&1`).catch(() => {}); textPx = px; void k; },
@@ -589,7 +614,7 @@ setsid -f nice -n 10 chromium --no-startup-window --keep-alive-for-test >/dev/nu
   const wxBtn = ind("", "", "omarchy.weather"), upBtn = document.createElement("button"); wxBtn.style.display = upBtn.style.display = "none"; upBtn.className = "w"; upBtn.textContent = "\u{f021}"; pops.hint(upBtn, tr("bar.updateAvailable", "Omarchy update available")); upBtn.onclick = () => inTerminal("omarchy-update");
   $("wid").replaceChildren(ind("\u{f01e7}", tr("elsewhen.title", "World Clock"), "omarchy.elsewhen"), wxBtn, upBtn);
   const drawWeather = async (force) => { const w = await weather(force); wxBtn.style.display = w?.icon ? "" : "none"; if (w?.icon) wxBtn.textContent = w.icon; }; window.drawWeather = drawWeather;
-  setTimeout(drawWeather, 1500); setInterval(() => drawWeather(true), 15 * 60000);
+  if (q.get("net") !== "0") { setTimeout(drawWeather, 1500); setInterval(() => drawWeather(true), 15 * 60000); }
   // Off unless asked for (?updates=1): the check downloads the package lists and took about a tenth of the machine while a
   // browser was starting, and an update installed in a tab is gone with the tab. Update > Omarchy in the menu still works.
   if (relay && q.get("updates") === "1") { const check = () => out("omarchy-update-available >/dev/null 2>&1 && echo yes || echo no", 120000).then((o) => { upBtn.style.display = o.trim() === "yes" ? "" : "none"; }, () => {}); setTimeout(check, 45000); setInterval(check, 6 * 3600000); }
@@ -676,7 +701,7 @@ echo done`;
   const compose = async () => { const c = document.createElement("canvas"), k = devicePixelRatio || 1, r0 = desk.getBoundingClientRect(); c.width = Math.round(innerWidth * k); c.height = Math.round(innerHeight * k); const g = c.getContext("2d"); g.scale(k, k);
       const bg = /url\("([^"]+)"\)/.exec(getComputedStyle(document.body).backgroundImage)?.[1]; if (bg) { try { const im = new Image(); im.src = bg; await im.decode(); const s = Math.max(innerWidth / im.width, innerHeight / im.height); g.drawImage(im, (innerWidth - im.width * s) / 2, (innerHeight - im.height * s) / 2, im.width * s, im.height * s); } catch {} }
       else { g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, innerWidth, innerHeight); }
-      for (const cv of desk.querySelectorAll("canvas")) { const r = cv.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(cv).visibility !== "hidden" && r.right > r0.left && r.left < r0.right) { if (cv._crop) { const q = devicePixelRatio || 1; g.drawImage(cv, 0, 0, cv._box.w * q, cv._box.h * q, r.left, r.top, cv._box.w, cv._box.h); } else g.drawImage(cv, r.left, r.top, r.width, r.height); } }
+      for (const cv of desk.querySelectorAll("canvas")) { const r = cv.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(cv).visibility !== "hidden" && r.right > r0.left && r.left < r0.right) { if (cv._crop) { const q = phoneDpr || devicePixelRatio || 1; g.drawImage(cv, 0, 0, cv._box.w * q, cv._box.h * q, r.left, r.top, cv._box.w, cv._box.h); } else g.drawImage(cv, r.left, r.top, r.width, r.height); } }
       return c; };
   const shot = async () => { try { const c = await compose();
       const blob = await new Promise((ok) => c.toBlob(ok, "image/png")), name = `screenshot-${stamp()}.png`, path = `$HOME/Pictures/${name}`;
@@ -829,6 +854,16 @@ echo done`;
   }
   for (const b of bindings) b.run = actionFor(b);
   const menuToggles = bindings.filter((b) => /\bmenu\s*=|omarchy\.dock\.apps/.test(b.rest || ""));
+  // Translate code-less mobile keys before a menu handles the keydown.
+  const removeKeys = softKeys(desk, {
+    desktop: true, metaSuper,
+    blocked: () => locker.locked || locker.saving,
+    focus: () => {
+      if (![menu, grid, picker, list, bt, pops].some(panel => panel.opened)) focusHost.restoreFocus();
+    }
+  });
+  window.softKeysOn = !!removeKeys;
+  if (removeKeys) vm.exited?.then(removeKeys);
   addEventListener("keydown", (e) => {
     if (picker.opened) { e.preventDefault(); e.stopImmediatePropagation(); picker.key(e); return; }
     if (bt.opened && !(e.altKey || e.metaKey)) { e.preventDefault(); e.stopImmediatePropagation(); bt.key(e); return; }
@@ -845,6 +880,23 @@ echo done`;
   try { await started; } catch (e) { return fail("Omarchy did not start", String(e?.message || e)); }
   trail.at("desktop ready"); if (trail.text) setTimeout(() => window.notify9?.({ id: "last-stop", summary: "The last visit stopped by itself", body: trail.text.replace(/^[^:]*: /, "") + " If this keeps happening, this is what to report.", urgency: 1, timeout: 0 }), 1500);
   if (relay) setTimeout(() => sh("curl -s -m 6 -o /dev/null http://1.1.1.1/; true").catch(() => {}), 2500);   // one connection, so the bar learns at once whether the relay answers
+  // Apply only a generated, packaged name to the disposable guest. Do this
+  // before reporting ready so the first frame and terminal use the requested palette.
+  let themeApplied = false;
+  const readTheme = "cat ~/.local/state/omarchy/current/theme.name";
+  if (session?.theme) {
+    const slug = session.theme.slug;
+    $("boot").textContent = "Applying " + session.theme.name + "…";
+    try {
+      if ((await out(readTheme)).trim() !== slug) await out("OMARCHY_THEME_HEADLESS=1 omarchy-theme-set " + sq(slug), 90000);
+      themeApplied = (await out(readTheme)).trim() === slug;
+      if (themeApplied) {
+        const colors = await readFiles([F.colors]);
+        applyColors(utf8(colors[F.colors]));
+        track("theme_ready", { seconds: performance.now() / 1000 });
+      }
+    } catch (e) { console.warn("Could not apply theme", e); }
+  }
   clearTimeout(slow); mark.ready = window.readyMs = Math.round(performance.now() - t0); track("desktop_ready", { seconds: Math.round(window.readyMs / 100) / 10, kept: kept ? 1 : 0 }); document.body.classList.add("ready"); clearInterval(arriving);
   setTimeout(moreFonts, 400);
   $("st").textContent = `ready in ${(mark.ready / 1000).toFixed(1)} s`; setTimeout(() => ($("st").textContent = ""), 8000);
@@ -870,6 +922,12 @@ echo done`;
   window.refreshTheme();
   setInterval(window.refreshTheme, 8000);
   if (enableFilters(q, keep) && !filters["uno-gzip"]) toast("Compression streams unavailable. GNU gzip still works.");
-  if (q.get("app") === "foot") await terminal();
+  desktopGuide({ session, tiler, storage: window.kept, modifier, themeApplied,
+    getTheme: () => themeKey.split("\n")[0].trim().toLowerCase().replace(/ +/g, "-") });
+  if (!session && !store.get("tour-offered", "") && location.pathname === "/desktop") {
+    store.set("tour-offered", "1");
+    toast("New here? Choose " + $("guide-toggle").textContent + " on the top bar for a quick tour.", 5300);
+  }
+  if (q.get("app") === "foot" || themeApplied) await terminal();
 }
 main().catch((e) => fail("Something went wrong", String(e?.stack || e)));

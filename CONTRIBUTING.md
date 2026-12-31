@@ -11,6 +11,10 @@ the easiest to take.
   builds something that cannot be merged.
 - **Omarchy itself, unkernel or wland:** those are separate projects. Changes to them go to them.
 
+## Share a lesson or theme example
+
+Read [Contribute a runnable example](docs/contributing-guides.md) for the review process, a suggested format and how to rebuild the guides.
+
 ## Run it
 
 Needs Node 22+, Docker (to build the image) and a Chromium-based browser, Firefox or Safari with JSPI.

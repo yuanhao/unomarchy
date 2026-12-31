@@ -18,6 +18,20 @@ const rows = () => page.evaluate(() => window.menu.state.rows.map((r) => r.label
 const pick = async (label) => { const i = (await rows()).indexOf(label); if (i < 0) return false; await page.evaluate((i) => { const S = window.menu.state; S.sel = i; S.cursorActive = true; }, i); await page.keyboard.press("Enter"); await sleep(250); return true; };
 const windows = () => page.evaluate(() => window.tiler.windows().length);
 try {
+  // Exercise the new tab without contacting the example site, and keep
+  // both the desktop's clipboard and network requests inside this profile.
+  const context = page.context();
+  await context.route(url => /^https?:$/.test(url.protocol) &&
+    (url.origin !== "http://localhost:" + PORT || url.pathname === "/geo"),
+    route => route.request().url() === "https://example.com/" ?
+      route.fulfill({ contentType: "text/html", body: "<title>Link destination</title>" }) :
+      route.abort("blockedbyclient"));
+  await context.addInitScript(() => {
+    let value = "";
+    Object.defineProperty(navigator, "clipboard", { value: {
+      writeText: async text => { value = text; }, readText: async () => value, write: async () => {}
+    } });
+  });
   let t = Date.now(); await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0&idle=0`);
   await wait(() => window.bootErr || window.readyMs, null, 180000); const err = await page.evaluate(() => window.bootErr || "");
   check("starts", !err, err || `ready ${(await page.evaluate(() => window.readyMs / 1000)).toFixed(1)} s after the page opened`); if (err) throw new Error("no start");
@@ -227,8 +241,31 @@ PY`), vaState = await page.evaluate(() => window.vm.va?.status?.state + " " + (w
   // The ways out of a broken machine: a reset link while a stored machine starts, and ?wipe=1, which leaves the address once done.
   await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0&idle=0`);
   check("a stored machine shows a reset link while it starts", await page.waitForSelector("#bootreset", { state: "attached", timeout: 30000 }).then(() => true, () => false));
-  await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0&idle=0&wipe=1`);
-  check("?wipe=1 leaves the address once it has wiped", await page.waitForFunction(() => !/wipe/.test(location.search), null, { timeout: 60000 }).then(() => true, () => false));
+  await page.goto(`http://localhost:${PORT}/options.html?track=0`);
+  await page.selectOption("#keep", "wipe");
+  check("reset requests cannot be copied from options", await page.isDisabled("#copy") && !(await page.textContent("#link")).includes("wipe=1"));
+  const resetURL = await page.getAttribute("#go", "href");
+  check("reset preserves the tracking opt-out", new URL(resetURL).searchParams.get("track") === "0");
+  await page.evaluate(async () => {
+    const disk = await (await navigator.storage.getDirectory()).getDirectoryHandle("kwdisk", { create: true });
+    await disk.getFileHandle("reset-marker", { create: true });
+  });
+  const marker = () => page.evaluate(async () => {
+    const disk = await (await navigator.storage.getDirectory()).getDirectoryHandle("kwdisk", { create: true });
+    try { await disk.getFileHandle("reset-marker"); return true; }
+    catch (e) { if (e.name === "NotFoundError") return false; throw e; }
+  });
+  for (const accept of [false, true]) {
+    let prompted = false;
+    page.once("dialog", async d => {
+      prompted = d.type() === "confirm" && d.message().includes("Delete the saved machine");
+      await (prompted && accept ? d.accept() : d.dismiss());
+    });
+    await page.goto(`http://localhost:${PORT}/fast.html?image=${IMG}&net=0&sw=0&idle=0&wipe=1`);
+    await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 120000 });
+    check("reset asks before deleting and leaves the address", prompted && !new URL(page.url()).searchParams.has("wipe"));
+    check(accept ? "confirmation clears the stored disk" : "cancelling preserves the disk", (await marker()) === !accept);
+  }
   check("and the clean machine starts", await page.waitForFunction(() => window.bootErr || window.readyMs, null, { timeout: 120000 }).then(() => page.evaluate(() => !window.bootErr), () => false));
   // The opt-ins apply to a disposable visit only. Reopen the stored machine
   // with the same options to verify that its files and Chromium flags survived.
