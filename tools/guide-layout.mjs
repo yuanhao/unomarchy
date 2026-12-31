@@ -6,6 +6,9 @@ export const copy = (path, label = "Copy link") => `<button hidden type="button"
 export function page(path, { title, description, h1, body, wide = false, jsonld = [], image = "/assets/social-preview.png" }) {
   const url = ORIGIN + path;
   const learn = path === "/learn" || path.startsWith("/learn/");
+  const brand = learn
+    ? '<a href="https://learn.unomarchy.com/" rel="noreferrer"><span>un</span>omarchy Learn</a>'
+    : '<a href="/"><span>un</span>omarchy</a>';
   const controls = learn || path === "/explore";
   const crumbs = path.split("/").filter(Boolean);
   const breadcrumb = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "unomarchy", item: ORIGIN + "/" },
@@ -26,7 +29,7 @@ export function page(path, { title, description, h1, body, wide = false, jsonld 
 <link rel="stylesheet" href="/guide.css">${controls ? '\n<link rel="stylesheet" href="/learn.css">' : ""}
 ${[breadcrumb, ...jsonld].map((j) => `<script type="application/ld+json">${JSON.stringify(j).replaceAll("<", "\\u003c")}</script>`).join("\n")}
 <body${wide ? ' class="wide"' : ""}>
-<nav aria-label="Main"><a href="/"><span>un</span>omarchy</a>${NAV.map(([h, t]) => `<a href="${h}"${h === path || (learn && h === "/learn") ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
+<nav aria-label="Main">${brand}${NAV.map(([h, t]) => `<a href="${h}"${h === path || (learn && h === "/learn") ? ' aria-current="page"' : ""}>${learn && h === "/learn" ? "Lessons" : t}</a>`).join("")}</nav>
 <main>
 ${learn ? "" : `<h1>${esc(h1)}</h1>`}
 ${body}

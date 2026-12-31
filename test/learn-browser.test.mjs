@@ -58,6 +58,29 @@ try {
   const screenshot = async file => {
     if (process.env.LEARN_SCREENSHOTS) await page.screenshot({path:process.env.LEARN_SCREENSHOTS+"/"+file+".png"});
   };
+  const learnHome = "https://learn.unomarchy.com/";
+  for (const path of ["/", "/learn", "/learn/linux", "/create-lesson"]) {
+    await page.goto(origin+path+"?track=0&text=PRIVATE_PAYLOAD#HIDDEN_FRAGMENT");
+    const brand = page.locator('a[href="' + learnHome + '"]');
+    assert.equal(await brand.count(),1,path);
+    assert(await brand.evaluate(a=>a.relList.contains("noreferrer")));
+    assert.equal(await page.locator('a[href="/learn"]').count() >= 1,true,path);
+    // Inspect the actual destination without making an external request.
+    const dest = await brand.evaluate(a=>{
+      a.addEventListener("click", event=>event.preventDefault(),{once:true});
+      a.click();
+      return a.href;
+    });
+    assert.equal(dest,learnHome+"?track=0");
+    assert.equal(await page.evaluate(()=>window.requests.length),0);
+  }
+  await page.goto(origin+"/learn/linux?utm_source=learn&text=PRIVATE_PAYLOAD");
+  const entry = await page.evaluate(()=>window.requests);
+  assert.equal(entry.length,1);
+  assert.equal(entry[0].properties.channel,"learn");
+  assert.equal(entry[0].properties.$current_url,origin+"/learn/linux");
+  assert.doesNotMatch(JSON.stringify(entry), /PRIVATE_PAYLOAD|utm_source/);
+  console.log("ok  Learn home links, private opt-out handoff and aggregate course attribution");
   assert.equal((await visit("/learn")).surface,"course");
   await screenshot("course");
   await narrow(320); await screenshot("mobile");

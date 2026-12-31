@@ -90,7 +90,7 @@ Checking which element has focus in a desktop browser misses this failure.
 
 ## What the usage events mean
 
-See the [course measurement guide](learn-analytics.md) for PostHog paths, funnel definitions and embed privacy. The tracker runs on unomarchy.com only. Global Privacy Control and `?track=0`
+See the [course measurement guide](learn-analytics.md) for PostHog paths, funnel definitions and embed privacy. The main tracker runs on unomarchy.com. The educational homepage at learn.unomarchy.com counts its own visits and course links separately. Global Privacy Control and `?track=0`
 disable it. The [event filter](../site/metrics.mjs) limits fields to known paths,
 a broad channel, a known action, elapsed time, storage mode, a lesson ID or a
 known share target as appropriate. The browser holds a random ID, a first

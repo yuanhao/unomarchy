@@ -35,19 +35,28 @@ test("the tracker excludes private values and respects browser privacy choices",
   }
   assert.equal(JSON.parse(calls[0].body).properties.return_days_2_7, false);
   assert.equal(JSON.parse(calls[1].body).properties.target, "/app/python");
+  location.search = "?utm_source=learn&text=secret";
+  enabled.track("$pageview");
+  assert.equal(JSON.parse(calls.at(-1).body).properties.channel, "learn");
+  assert.doesNotMatch(calls.at(-1).body, /secret|utm_source/);
+  location.hostname = "learn.unomarchy.com";
+  (await import("../site/track.mjs?learn-home")).track("$pageview");
+  location.hostname = "unomarchy.com";
   writes.length = 0;
-  location.search = "?track=0";
+  location.search = "?track=0&private=secret";
   const disabled = await import("../site/track.mjs?opt-out");
   disabled.track("app_ready");
   assert.equal(disabled.localLink("/app/vim"), "https://unomarchy.com/app/vim?track=0");
-  assert.equal(disabled.localLink("https://example.org/"), "https://example.org/");
+  assert.equal(disabled.localLink("https://learn.unomarchy.com/"), "https://learn.unomarchy.com/?track=0");
+  for (const url of ["https://example.org/","https://learn.unomarchy.com/other","https://learn.unomarchy.com.evil.example/","http://learn.unomarchy.com/"])
+    assert.equal(disabled.localLink(url),url);
   location.search = "";
   navigator.globalPrivacyControl = true;
   (await import("../site/track.mjs?gpc")).track("app_ready");
   navigator.globalPrivacyControl = false;
   location.hostname = "localhost";
   (await import("../site/track.mjs?local")).track("app_ready");
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
   assert.deepEqual(writes, []);
 });
 

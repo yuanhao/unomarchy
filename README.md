@@ -164,6 +164,8 @@ discard changes on reload or close. Sharing sends a route only. For a persistent
 
 ## Teach a Linux skill
 
+[Unomarchy Learn](https://learn.unomarchy.com/) has a quick practice quiz and a directory of published exercises. It opens each guide on the main site, keeping all Linux sessions and course progress in one place. See [the homepage guide](docs/learn-home.md) for short links, local verification and the separate deployment.
+
 The [course](http://localhost:8790/learn) starts with window tiling and ends with a [shell project](http://localhost:8790/learn/project).
 Each exercise checks a result locally. This browser can remember which lessons you completed, while lab files disappear when the session ends.
 

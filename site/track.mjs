@@ -2,20 +2,23 @@
 // DOM capture, clipboard, commands, exception details, or session replay.
 import { VERSION } from "./version.mjs";
 import { completedAgain, telemetry } from "./metrics.mjs";
-const KEY = "phc_l1jtx4tZRSCf0wcwuvPgC6fXGpyvOxus4bsqOS4BOI2", HOST = "https://us.i.posthog.com/i/v0/e/";
+import { KEY, HOST } from "./posthog.mjs";
 const optedOut = new URLSearchParams(location.search).get("track") === "0";
 const off = optedOut || navigator.globalPrivacyControl === true || location.hostname !== "unomarchy.com";
 
-// Keep the opt-out on same-site navigation, including links added after boot.
+// The only cross-origin handoff is the fixed Learn homepage. Never copy
+// the current address, query or fragment into it.
+const learnHome = "https://learn.unomarchy.com/";
+const canForwardOptOut = url => url.origin === location.origin || url.href === learnHome;
 export function localLink(path) {
   const url = new URL(path, location.href);
-  if (optedOut && url.origin === location.origin) url.searchParams.set("track", "0");
+  if (optedOut && canForwardOptOut(url)) url.searchParams.set("track", "0");
   return url.href;
 }
 if (optedOut) {
   const follow = event => {
     const link = event.target.closest?.("a[href]");
-    if (link && !link.getAttribute("href").startsWith("#") && link.origin === location.origin)
+    if (link && !link.getAttribute("href").startsWith("#") && canForwardOptOut(link))
       link.href = localLink(link.href);
   };
   for (const type of ["click", "auxclick", "contextmenu"]) document.addEventListener(type, follow, true);
@@ -26,7 +29,7 @@ if (optedOut) {
 function source() {
   const known = ["github", "youtube", "omarchy", "reddit", "x", "class", "guide", "meetup"];
   const from = new URLSearchParams(location.search).get("utm_source");
-  if (known.includes(from)) return from;
+  if (from === "learn" || known.includes(from)) return from;
   try {
     const host = new URL(document.referrer).hostname;
     if (host === location.hostname) return "internal";

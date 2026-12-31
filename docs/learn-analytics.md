@@ -2,6 +2,14 @@
 
 The deployed site's existing PostHog client sends one page view for each top-level course page, guide, exercise, standalone app and lesson editor load. The [event filter](../site/metrics.mjs) accepts only known routes and properties. A local preview and automated tests send no production data.
 
+## Educational homepage
+
+The [Learn homepage](learn-home.md) uses the same PostHog project with an independent, origin-local random ID. Look for `$pageview` with `surface=learn_home` and `$current_url=https://learn.unomarchy.com/`. The `learn_open` event records a click on a listed guide, course or editor link. Its `target` is the canonical path on the main site. No quiz answers, input, arbitrary query values or parent URL enter these events. A direct short-link redirect renders no page and sends no event.
+
+Count clicks and visits to the homepage separately from starts and outcomes on the main site. The fixed `utm_source=learn` handoff gives the main site a coarse `channel=learn` after the course update. Unique browsers across both hosts cannot be added together or joined person by person. A click is not proof of a successful exercise start. The main site's version filter does not apply to the independently deployed homepage.
+
+The homepage honors Global Privacy Control and `?track=0`. Opted-out links and redirects carry only `?track=0`. The updated course pages also preserve the opt-out when opening the Learn homepage. Test the handoff with `npm run learn:home` and `node test/learn-brand-browser.test.mjs`.
+
 ## Suggested reports
 
 | Question | Events and breakdown | Interpretation |
