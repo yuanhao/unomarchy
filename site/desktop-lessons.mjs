@@ -13,34 +13,40 @@ function snapshot(tiler) {
 
 const has = (windows, key) => windows.some(w => w.key === key);
 const one = s => s.workspace === 1 && s.first.length >= 1;
-const two = s => s.workspace === 1 && s.first.length >= 2 && s.focused != null;
-const visitSecond = s => s.workspace === 2 && s.first.length >= 2;
+const samePair = (s, prev) => s.first.length === 2 && prev.first.every(w => has(s.first, w.key));
+const visitSecond = (s, prev) => s.workspace === 2 && samePair(s, prev);
 
 // Keep the window keys across steps. A new terminal cannot stand in for
 // one the learner should have moved or returned to the tiled layout.
 export function desktopChecks(tiler, getTheme) {
   const mode = (w, name) => tiler.frame(w.key)?.classList.contains(name);
-  const tiledPair = s => two(s) && s.first.length === 2 && s.first.every(w => !mode(w, "full") && !mode(w, "floating"));
-  const samePair = (s, prev) => s.first.length === 2 && prev.first.every(w => has(s.first, w.key));
+  // Tiled full screen hides the other frame without setting the full class.
+  const tiledPair = s => s.workspace === 1 && s.focused != null && s.first.length === 2 && s.first.every(w => {
+    const frame = tiler.frame(w.key);
+    return frame && frame.style.display !== "none" && !frame.classList.contains("full") && !frame.classList.contains("floating");
+  });
+  const restored = (s, prev) => tiledPair(s) && samePair(s, prev);
   const toggle = name => [
     one, tiledPair,
     (s, prev) => s.workspace === 1 && samePair(s, prev) && s.first.some(w => mode(w, name)),
-    (s, prev) => tiledPair(s) && samePair(s, prev),
+    restored,
   ];
   const split = s => s.first.length === 1 && s.second.length === 1;
+  const revisit = workspace => (s, prev) => s.workspace === workspace && split(s) &&
+    s.first[0].key === prev.first[0].key && s.second[0].key === prev.second[0].key;
   return {
-    omarchy: [one, two, visitSecond, two],
+    omarchy: [one, tiledPair, visitSecond, restored],
     hyprland: [
-      one, two,
-      (s, prev) => two(s) && has(prev.first, s.focused) && s.focused !== prev.focused,
+      one, tiledPair,
+      (s, prev) => restored(s, prev) && s.focused !== prev.focused,
       visitSecond,
     ],
     workspaces: [
       one,
-      s => s.workspace === 2 && s.first.length === 1,
-      s => s.workspace === 2 && split(s),
-      s => s.workspace === 1 && split(s),
-      s => s.workspace === 2 && split(s),
+      (s, prev) => s.workspace === 2 && s.first.length === 1 && has(prev.first, s.first[0].key),
+      (s, prev) => s.workspace === 2 && split(s) && s.first[0].key === prev.first[0].key,
+      revisit(1),
+      revisit(2),
     ],
     "move-windows": [
       s => one(s) && s.first.length === 1 && s.focused != null,

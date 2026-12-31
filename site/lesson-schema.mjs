@@ -20,8 +20,11 @@ export function validateLesson(item, filename) {
   for (const key of Object.keys(item)) if (!fields.includes(key)) throw Error("Unexpected field " + key);
   const {slug, track, order, minutes} = item;
   if (typeof slug !== "string" || slug.length > 48 || !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(slug) ||
-      slug + ".json" !== filename || Object.hasOwn(Object.prototype, slug))
+      slug + ".json" !== filename)
     throw Error("Use a lowercase slug that matches the filename");
+  // On learn.unomarchy.com a lesson's short URL shares the site's root.
+  if (slug === "learn" || slug === "create-lesson" || Object.hasOwn(Object.prototype, slug))
+    throw Error(`The lesson ID “${slug}” is reserved. Choose another.`);
   if (!tracks.includes(track)) throw Error("Use track community for a new contribution");
   if (track === "community" ? order !== undefined : !Number.isInteger(order) || order < 1)
     throw Error("Use a positive order for the curriculum and omit order for community lessons");

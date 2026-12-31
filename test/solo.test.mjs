@@ -108,6 +108,14 @@ try {
     if (lesson === "python") {
       await enter("6 * 7");
       await enter("84 / 2");
+      // Some browsers allow reading existing progress even when storage is full.
+      await page.evaluate(() => {
+        const save = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(key, value) {
+          if (key.startsWith("unomarchy.learn.")) throw new DOMException("Full", "QuotaExceededError");
+          return save.call(this, key, value);
+        };
+      });
     }
     if (lesson === "vim") {
       await page.locator("#surface canvas").first().tap();
@@ -123,6 +131,10 @@ try {
       await page.waitForTimeout(250);
     }
     assert.equal(await page.locator("#continue").getAttribute("href"), next ? "/play/" + next : "/learn");
+    if (lesson === "python") {
+      assert.match(await page.textContent("#answer"), /Lesson complete.*couldn’t save your progress/);
+      assert.equal(await page.evaluate(async () => (await import("/progress.mjs")).completedLessons().has("python")), false);
+    }
     await page.setViewportSize(wide);
     console.log("ok  " + lesson + " rejects an empty session, then verifies a real result after resize");
   }

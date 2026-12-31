@@ -120,6 +120,18 @@ try {
   await press("Alt+Digit2"); await step(3);
   await press("Alt+Digit1"); await incomplete(3);
   await press("Alt+Digit2"); await press("Alt+Enter"); await step(4);
+  // Still one terminal per workspace, but each task is now in the wrong place.
+  async function swapTerminals(from, to) {
+    await press("Alt+Shift+Digit3");
+    await press("Alt+Digit" + to);
+    await press("Alt+Shift+Digit" + from);
+    await press("Alt+Digit3");
+    await press("Alt+Shift+Digit" + to);
+  }
+  await swapTerminals(2, 1);
+  assert.equal((await state()).windows.find(w => w.ws === 2).key, original);
+  await incomplete(4);
+  await swapTerminals(1, 2);
   await press("Alt+Digit1"); await step(5);
   await press("Alt+Digit2"); await complete("workspaces");
   const work = await state();
@@ -153,7 +165,12 @@ try {
     await press("Alt+Digit1");
     await press(toggle); await step(4);
     assert.equal((await state()).windows.filter(w => w[mode]).length, 1);
-    if (mode === "full") assert.equal(await page.locator("#field-guide").isVisible(), false);
+    if (mode === "full") {
+      assert.equal(await page.locator("#field-guide").isVisible(), false);
+      await press("Alt+Control+f"); // Tiled full screen still hides the other terminal.
+      await incomplete(4);
+      await press(toggle);
+    }
     await press(toggle); await complete(id);
     const after = await state();
     assert.deepEqual(after.windows.map(w => w.key), before);

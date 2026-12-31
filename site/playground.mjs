@@ -143,12 +143,12 @@ export function desktopGuide({ session, tiler, storage, getTheme, modifier: mod,
       heading.textContent = "Lesson complete";
       text.dataset.complete = "true";
       text.textContent = plain(lesson.result);
+      if (!markComplete(id)) text.append(" This browser couldn’t save your progress.");
       note("Try a variation", [lesson.variation]);
       const next = nextLesson(id);
       controls.replaceChildren();
       if (next) controls.append(link("Next lesson →", "/play/" + next.slug));
       controls.append(button("Copy link", b => share(b, "/play/" + id)), link("All lessons", "/learn"));
-      markComplete(id);
       track("lesson_complete", { lesson: id, seconds: performance.now() / 1000 });
     }, 140);
   }

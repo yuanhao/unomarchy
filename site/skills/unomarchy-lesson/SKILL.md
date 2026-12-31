@@ -34,7 +34,7 @@ Return one valid JSON object that the user can paste into **Create a lesson → 
 }
 ```
 
-- Use an unused slug of at most 48 characters. Start with a lowercase letter, then use lowercase letters, digits and single internal hyphens. Keep `track` set to `community`. Include an optional `author` only for an explicitly supplied public GitHub handle, without the @.
+- Use an unused slug of at most 48 characters. Start with a lowercase letter, then use lowercase letters, digits and single internal hyphens. The IDs `learn`, `create-lesson` and `constructor` are reserved. Keep `track` set to `community`. Include an optional `author` only for an explicitly supplied public GitHub handle, without the @.
 - Use an integer from 1 to 15 for minutes. Give 2–8 steps. Title allows 85 characters. Each step, goal, result, hint and variation allows 420. Use one line per value, with paired backticks for inline code.
 - Include exactly one check for the editor. Use `{"kind":"directory","path":"practice"}` for a directory or a file check as above. Omit `content` to accept any regular file. Exact content allows 512 characters including line breaks. Represent each line break with `\n` in JSON. Match the final newline from `echo`.
 - Use a relative path with 1–4 components, each 1–48 characters. Start each with a letter or digit and use only letters, digits, dots, underscores or hyphens. Avoid links and hidden files. Grade the result so equivalent commands can pass. Omit any other fields.

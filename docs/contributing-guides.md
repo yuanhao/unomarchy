@@ -33,7 +33,7 @@ Use Node 22 or newer. The course build and its content checks run offline using 
 
 ## Format
 
-Use one JSON object per file. New shell exercises use the `community` track and are listed alphabetically by slug after the curated lessons. The author and solution fields are optional.
+Use one JSON object per file. Choose a short lowercase slug like `reading-list`. The Learn homepage reserves `learn` and `create-lesson` for navigation. New shell exercises use the `community` track and are listed alphabetically by slug after the curated lessons. The author and solution fields are optional.
 
 ```json
 {

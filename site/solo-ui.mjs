@@ -78,8 +78,8 @@ function lesson(task) {
         el("answer").textContent = retry;
         return;
       }
-      markComplete(task.slug);
       el("answer").textContent = "✓ Lesson complete";
+      if (!markComplete(task.slug)) el("answer").append(". This browser couldn’t save your progress.");
       el("answer").classList.add("verified");
       el("instructions").hidden = true;
       el("followUp").hidden = false;

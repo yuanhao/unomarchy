@@ -75,6 +75,15 @@ try {
   await load("```json\n" + JSON.stringify(source) + "\n```");
   await page.click("#copy");
   assert.deepEqual(JSON.parse(await page.evaluate(()=>window.copied)),source);
+  // Pasting the exact file text includes its final newline. The toggle
+  // must still let the author require a file without a final newline.
+  await page.fill("#content", "first\nsecond\n");
+  await page.uncheck("#newline");
+  await page.click("#copy");
+  assert.equal(JSON.parse(await page.evaluate(()=>window.copied)).checks[0].content,"first\nsecond");
+  await page.check("#newline");
+  await page.click("#copy");
+  assert.equal(JSON.parse(await page.evaluate(()=>window.copied)).checks[0].content,"first\nsecond\n");
   await page.fill("#title","private-test");
   page.once("dialog", dialog => dialog.dismiss());
   await load(JSON.stringify(source));

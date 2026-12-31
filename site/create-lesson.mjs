@@ -16,7 +16,9 @@ function readDraft() {
   const check = { kind: value("kind"), path: value("path") };
   if (check.kind === "file" && el("exact").checked) {
     check.content = el("content").value;
-    if (el("newline").checked && !check.content.endsWith("\n")) check.content += "\n";
+    // Pasted text may already include one or more final line breaks.
+    if (!el("newline").checked) check.content = check.content.replace(/\n+$/, "");
+    else if (!check.content.endsWith("\n")) check.content += "\n";
   }
   const lesson = {
     slug: value("slug"), track: "community", title: value("title"),
