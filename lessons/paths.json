@@ -1,0 +1,20 @@
+{
+  "slug": "paths",
+  "track": "linux",
+  "order": 2,
+  "title": "Find your way through folders",
+  "goal": "Create a drafts folder inside a studio and move back to its parent.",
+  "minutes": 3,
+  "steps": [
+    "Run `mkdir studio` and then `cd studio`. The current directory sets the starting point for relative paths.",
+    "Type `mkdir drafts`, then `cd drafts` to step inside.",
+    "Check `pwd`. Your path should end in `/studio/drafts`.",
+    "Run `cd ..` to go up one level. Run `ls` to find the drafts folder from its parent."
+  ],
+  "result": "The folder `studio/drafts` exists under your home directory.",
+  "variation": "Run `cd ~` to return home. Enter both folders in one step with `cd studio/drafts`.",
+  "hint": "Run `pwd` after each move. From home, `mkdir -p studio/drafts` creates any missing parent directories.",
+  "checks": [
+    { "kind": "directory", "path": "studio/drafts" }
+  ]
+}

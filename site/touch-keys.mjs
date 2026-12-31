@@ -85,7 +85,7 @@ function createBar(desktop, pending, press, keyboard) {
   const letters = document.createElement("div"), nav = document.createElement("div");
   extra.append(letters, nav);
   if (desktop) modifier(letters, "Alt", "Alt");
-  for (const ch of desktop ? "cdktw" : "cdlu/") key(letters, ch.toUpperCase(), ch);
+  for (const ch of desktop ? "cdfktw" : "cdlu/") key(letters, ch.toUpperCase(), ch);
   if (!desktop) key(letters, ":");
   key(letters, "Z", "z");
   key(nav, "1");

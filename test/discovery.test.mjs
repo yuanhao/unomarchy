@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../deploy/worker.mjs";
 import { experience, pageFor, desktopOptions } from "../site/routes.mjs";
+import { lessons } from "../site/lessons.mjs";
 import { themes } from "../site/theme-list.mjs";
 import { completedAgain, telemetry } from "../site/metrics.mjs";
 import { readFileSync, existsSync } from "node:fs";
@@ -24,7 +25,7 @@ test("Worker resolves every guide, theme, app and exercise, with isolation and c
   assert.equal(new Set(themes.map(t => t.slug)).size, 24);
   for (const path of [
     ...themes.map(t=>"/try/"+t.slug), "/app/vim", "/app/python","/app/terminal",
-    ...["omarchy","hyprland","themes","vim","linux","git","python"].map(l=>"/play/"+l)
+    ...lessons.map(l=>"/play/"+l.slug)
   ]) {
     const r = await visit(path + "?keep=1&image=fake&relay=1&wipe=1");
     assert.equal(r.status,200);
@@ -34,7 +35,7 @@ test("Worker resolves every guide, theme, app and exercise, with isolation and c
     assert.equal(sent.at(-1), experience(path).app ? "/solo.html" : "/fast.html");
     assert.equal(desktopOptions(experience(path), "?wipe=1").toString(), "keep=0&net=0&warm=0&super=alt");
   }
-  for(const path of ["/play/anything","/app/bash","/try/not-a-theme","/play/__proto__","/learn/constructor","/app/VIM","/app/vim/other"]) {
+  for(const path of ["/play/_anything","/app/bash","/try/not-a-theme","/play/__proto__","/learn/constructor","/app/VIM","/app/vim/other"]) {
     assert.equal(pageFor(path),null);
     assert.equal((await visit(path)).status,404);
   }
@@ -48,7 +49,7 @@ test("only known paths, task IDs and aggregates can reach analytics", () => {
   assert.equal(telemetry("unknown","/desktop"),null);
   assert.equal(telemetry("app_ready","/app/private"),null);
   assert.equal(telemetry("lesson_complete","/play/linux",{lesson:"vim"}),null);
-  assert.deepEqual(telemetry("lesson_complete","/play/vim",{lesson:"vim",file:"secret",seconds:3.214}),{lesson:"vim",seconds:3.2});
+  assert.deepEqual(telemetry("lesson_complete","/play/vim",{lesson:"vim",file:"secret",seconds:3.214}),{lesson:"vim",section:"extra",surface:"exercise",seconds:3.2});
   assert.deepEqual(telemetry("link_copy","/explore",{path:"/app/vim?secret=1"}),{});
   assert.deepEqual(telemetry("link_copy","/explore",{path:"/app/vim"}),{target:"/app/vim"});
 });

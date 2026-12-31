@@ -1,0 +1,17 @@
+{
+  "slug": "git",
+  "track": "extra",
+  "order": 3,
+  "app": "terminal",
+  "title": "Start a Git repository",
+  "goal": "Find out what Git tracks before the first commit.",
+  "minutes": 4,
+  "steps": [
+    "Run `git init demo` in the terminal. Git creates a directory for your project.",
+    "Run `git -C demo status`. The `-C` option lets Git work inside that directory.",
+    "Read the branch name and the message about commits. Select Check my work."
+  ],
+  "result": "The new repository has no commits. It lives inside this session and needs no account or remote server.",
+  "hint": "If Git cannot find the directory, run `ls` and compare the name with `demo`.",
+  "variation": "Run `touch demo/notes.md` and repeat the status command. Why does Git call the new file untracked?"
+}

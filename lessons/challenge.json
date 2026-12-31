@@ -1,0 +1,29 @@
+{
+  "slug": "challenge",
+  "track": "linux",
+  "order": 11,
+  "title": "Challenge · Keep a backup",
+  "goal": "Edit a packing list while keeping a copy of the first version.",
+  "minutes": 5,
+  "steps": [
+    "Create `packing.txt` at home with a single line that says `map`.",
+    "Make a directory called `backup` and copy the original list into it under the same name.",
+    "Add `water` as the second line of your working list. Leave the backup unchanged.",
+    "Read both files to make sure they differ by one line."
+  ],
+  "result": "Your working list contains `map` and `water`. The backup contains only `map`.",
+  "variation": "Add a third item and compare the files with `diff backup/packing.txt packing.txt`.",
+  "hint": "A directory can be the destination for `cp`. Make the copy before appending with `>>`.",
+  "solution": [
+    "echo map > packing.txt",
+    "mkdir backup",
+    "cp packing.txt backup/",
+    "echo water >> packing.txt",
+    "cat packing.txt",
+    "cat backup/packing.txt"
+  ],
+  "checks": [
+    { "kind": "file", "path": "packing.txt", "content": "map\nwater\n" },
+    { "kind": "file", "path": "backup/packing.txt", "content": "map\n" }
+  ]
+}

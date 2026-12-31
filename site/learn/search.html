@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find matching lines · Unomarchy Learn</title>
+<meta name="description" content="Filter a short job log and save just the errors. Follow the steps and check your work in a temporary Linux session.">
+<link rel="canonical" href="https://unomarchy.com/learn/search">
+<meta property="og:title" content="Find matching lines · Unomarchy Learn">
+<meta property="og:description" content="Filter a short job log and save just the errors. Follow the steps and check your work in a temporary Linux session.">
+<meta property="og:url" content="https://unomarchy.com/learn/search">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://unomarchy.com/assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/guide.css">
+<link rel="stylesheet" href="/learn.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"unomarchy","item":"https://unomarchy.com/"},{"@type":"ListItem","position":2,"name":"learn","item":"https://unomarchy.com/learn"},{"@type":"ListItem","position":3,"name":"Find matching lines","item":"https://unomarchy.com/learn/search"}]}</script>
+<body>
+<nav aria-label="Main"><a href="/"><span>un</span>omarchy</a><a href="/explore">Explore</a><a href="/learn" aria-current="page">Learn</a><a href="/themes">Themes</a><a href="/keybindings">Shortcuts</a><a href="/try-omarchy">Ways to try</a><a href="/about">About</a><a href="/desktop">Start Omarchy ❯</a></nav>
+<main>
+
+<div class="lesson-top"><a href="/learn#linux">← Linux terminal</a><span>Lesson 08 · ~4 min</span>
+<span data-done="search" hidden>✓ Completed here</span></div>
+<h1>Find matching lines</h1>
+<p class="lead">Filter a short job log and save just the errors.</p>
+<div class="actions"><a class="cta" href="/play/search">Start exercise →</a><button hidden type="button" aria-live="polite" data-copy="/learn/search">Copy lesson link</button></div>
+<p class="dim">This temporary session starts fresh. Reloading or closing it discards your files. Your saved desktop stays separate.</p>
+<h2>Try it</h2>
+<ol class="practice"><li>Run <code>printf 'ok start\nerror disk\nerror sync\n' &gt; jobs.log</code>. Each <code>\n</code> starts a new line in the file.</li>
+<li>Inspect <code>cat jobs.log</code>, then run <code>grep error jobs.log</code>. Only the lines containing <code>error</code> appear.</li>
+<li>Run <code>grep error jobs.log &gt; errors.txt</code> to save those matches in a second file.</li>
+<li>Read <code>cat errors.txt</code>. Compare it with the original log.</li></ol>
+<p class="note">The full log stays in <code>jobs.log</code>. The two error lines appear in <code>errors.txt</code> in their original order.</p>
+
+<details class="help"><summary>Show a hint</summary><p>Keep the single quotes around the text passed to <code>printf</code>. Use a separate output file so the shell keeps the input intact.</p></details>
+
+<h2>Try a variation</h2><p>Try <code>grep -n error jobs.log</code> and <code>grep -v error jobs.log</code>. Which flag selects the lines without a match?</p>
+
+<details data-embed="/learn/search" hidden><summary>Embed on your site</summary>
+<p>Readers can explore steps here and open a temporary session in a new tab. Compatible sites can run terminal apps inline.</p>
+<label>HTML for your page<textarea readonly rows="5" spellcheck="false"></textarea></label>
+<div class="actions"><button type="button" data-snippet>Copy HTML</button><button type="button" data-preview>Preview</button><small role="status"></small></div>
+</details>
+<div class="next"><a href="/learn">← All lessons</a><a href="/learn/pipes">Connect commands with pipes →</a></div>
+</main>
+<footer class="dim"><p>unomarchy is an unofficial project, not affiliated with Omarchy, its author or 37signals. Omarchy is a project of David Heinemeier Hansson and 37signals. <a href="https://github.com/yuanhao/unomarchy">Source</a> · <a href="/about">What is inside, and your data</a></p></footer>
+<script type="module" src="/guide.mjs"></script>
+<script type="module" src="/learn.mjs"></script>
+</body>
+</html>

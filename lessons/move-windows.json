@@ -1,0 +1,18 @@
+{
+  "slug": "move-windows",
+  "track": "omarchy",
+  "order": 4,
+  "title": "Move a running terminal between workspaces",
+  "goal": "Send the same window to another workspace and bring it back.",
+  "minutes": 3,
+  "steps": [
+    "Open one terminal on workspace 1 with `Alt + Enter`.",
+    "Press `Alt + Shift + 2` to move that terminal to workspace 2 and follow it.",
+    "Use `Alt + 1` to inspect the space it left behind.",
+    "Use `Alt + 2` to find the terminal again.",
+    "Press `Alt + Shift + 1` to bring it back to workspace 1."
+  ],
+  "result": "Adding Shift moves the focused window with you. Its shell and command history survive the move.",
+  "variation": "Type a few characters without pressing Enter, then move the terminal again. Check the unfinished line and clear it with `Ctrl + U`.",
+  "hint": "If workspace 2 is empty, return with Alt + 1 and press all three keys together. On touch, tap Super, then Shift, then 2. Reset if you closed the original window."
+}

@@ -89,8 +89,8 @@ try {
   }
 
   for (const [lesson, app, next, command] of [
-    ["linux", "terminal", "vim", "mkdir practice"],
-    ["git", "terminal", "omarchy", "git init demo"],
+    ["linux", "terminal", "paths", "mkdir practice"],
+    ["git", "terminal", null, "git init demo"],
     ["vim", "vim", "python", ":w"],
     ["python", "python", "git", "check(84 / 2)"]
   ]) {
@@ -111,7 +111,7 @@ try {
       if (Date.now() >= deadline) assert.fail(lesson + ": " + await page.locator("#answer").textContent());
       await page.waitForTimeout(250);
     }
-    assert.equal(await page.locator("#continue").getAttribute("href"), "/play/" + next);
+    assert.equal(await page.locator("#continue").getAttribute("href"), next ? "/play/" + next : "/learn");
     await page.setViewportSize(wide);
     console.log("ok  " + lesson + " rejects an empty session, then verifies a real result after resize");
   }

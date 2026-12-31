@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { apps, experience, isGuide, pageFor } from "../site/routes.mjs";
+import { lessons as catalog } from "../site/lessons.mjs";
 import { themes } from "../site/theme-list.mjs";
 
 const read = path => readFileSync(new URL("../site/" + path, import.meta.url), "utf8");
@@ -28,7 +29,7 @@ test("all guides have canonical URLs and all their links resolve", () => {
 });
 
 test("each guide opens one supported lesson and shares the instructions", () => {
-  assert.deepEqual(lessons.sort(), ["git", "hyprland", "linux", "omarchy", "python", "themes", "vim"]);
+  assert.deepEqual(lessons.sort(), catalog.map(l=>l.slug).sort());
   const index = guide("/learn");
   for (const id of lessons) {
     const path = "/learn/" + id;

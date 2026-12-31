@@ -35,19 +35,26 @@ function source() {
   } catch { return "direct"; }
 }
 
+let cardID;
 export function track(event, props) {
   if (off) return;
   try {
     const path = location.pathname, safe = telemetry(event, path, props);
     if (!safe) return;
-    let id = localStorage.getItem("unomarchy.visitor");
-    if (!id) { id = crypto.randomUUID(); localStorage.setItem("unomarchy.visitor", id); }
+    const card = path.startsWith("/embed/");
+    // Never join an embedded lab to a reader's first-party history.
+    let id;
+    if (card) id = cardID ??= crypto.randomUUID();
+    else {
+      id = localStorage.getItem("unomarchy.visitor");
+      if (!id) { id = crypto.randomUUID(); localStorage.setItem("unomarchy.visitor", id); }
+    }
     if (event === "lesson_complete") safe.return_days_2_7 = completedAgain(localStorage);
     fetch(HOST, { method: "POST", keepalive: true, referrerPolicy: "no-referrer", credentials: "omit",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ api_key: KEY, event, distinct_id: id, properties: {
         site: "unomarchy", version: VERSION, $current_url: location.origin + path, $process_person_profile: false,
-        channel: source(), ...safe
+        channel: card ? "embed" : source(), ...safe
       } }) }).catch(() => {});
   } catch { /* Analytics must not block a visit, including when storage is denied. */ }
 }

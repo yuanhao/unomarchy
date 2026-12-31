@@ -1,0 +1,20 @@
+{
+  "slug": "files",
+  "track": "linux",
+  "order": 3,
+  "title": "Create and inspect files",
+  "goal": "Prepare a pair of empty notes and read their sizes.",
+  "minutes": 3,
+  "steps": [
+    "Run `mkdir notes`, then `cd notes`.",
+    "Run `touch ideas.txt tasks.txt`. The shell passes both names to the same command.",
+    "Run `ls -l`. A dash at the start of each row identifies a regular file. The size column shows zero bytes."
+  ],
+  "result": "Both `ideas.txt` and `tasks.txt` are empty files inside `notes`.",
+  "variation": "Run `touch tasks.txt` again, then inspect `ls -l`. What changes about an existing file?",
+  "hint": "Use `ls -l ~/notes` from anywhere. Check the spelling and make sure you used `touch` for the two files.",
+  "checks": [
+    { "kind": "file", "path": "notes/ideas.txt", "content": "" },
+    { "kind": "file", "path": "notes/tasks.txt", "content": "" }
+  ]
+}

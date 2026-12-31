@@ -1,0 +1,20 @@
+{
+  "slug": "move",
+  "track": "linux",
+  "order": 5,
+  "title": "Move and rename a file",
+  "goal": "Put a draft in an archive and give it a new name.",
+  "minutes": 3,
+  "steps": [
+    "Create a file with `touch draft.txt` and a folder with `mkdir archive`.",
+    "Run `mv draft.txt archive/final.txt` to change the path and name in one step.",
+    "Run `ls` and `ls archive` separately. Notice where the file lives now."
+  ],
+  "result": "The file is now at `archive/final.txt` and the old path `draft.txt` is free.",
+  "variation": "From home, try `mv archive/final.txt archive/sent.txt` to rename a file within the same directory.",
+  "hint": "Check the destination before moving. An existing file with the same name can be overwritten. Use `mv -i` to ask first.",
+  "checks": [
+    { "kind": "file", "path": "archive/final.txt" },
+    { "kind": "absent", "path": "draft.txt" }
+  ]
+}

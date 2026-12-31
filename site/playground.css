@@ -27,16 +27,36 @@
 #surface { position: absolute; inset: 0; overflow: hidden; }
 #waiting { position: absolute; inset: 0; text-align: center; display: grid; align-content: center; justify-items: center; padding: 22px; background: var(--bg); }
 #stage { max-width: 42ch; overflow-wrap: anywhere; }
-#tutorial { box-sizing: border-box; width: clamp(310px, 30vw, 430px); border-left: 1px solid var(--stroke); padding: 36px 26px; overflow-y: auto; }
-#tutorial h1 { margin: 26px 0 18px; line-height: 1.24; font-size: clamp(23px, 2.2vw, 32px); letter-spacing: -1px; }
-#tutorial ol { padding-left: 2.3ch; line-height: 1.8; margin-bottom: 22px; }
-#tutorial li { margin-bottom: 14px; }
+#tutorial {
+  box-sizing: border-box; display: flex; flex-direction: column; min-width: 0;
+  width: clamp(350px, 33vw, 450px); border-left: 1px solid var(--stroke); overflow-wrap: anywhere;
+}
+#lessonBody {
+  flex: 1; padding: 24px; overflow-y: auto; overscroll-behavior: contain;
+  /* The shadow disappears at the last line even with hidden scrollbars. */
+  background:
+    linear-gradient(transparent, #14151f 75%) bottom / 100% 24px no-repeat local,
+    linear-gradient(transparent, #090a1480) bottom / 100% 12px no-repeat scroll;
+}
+#lessonBody:focus-visible { outline-offset: -3px; }
+.lesson-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+#tutorial h1 { text-wrap: balance; margin: 20px 0 10px; line-height: 1.24; font-size: clamp(21px, 1.9vw, 28px); letter-spacing: -1px; }
+#tutorial h2 { color: var(--blue); font-size: 15px; margin: 24px 0 8px; }
+#tutorial p { margin: 8px 0; }
+#goal { color: var(--muted); }
+#tutorial ol { padding-left: 2.4ch; line-height: 1.7; margin: 14px 0; }
+#tutorial li { margin-bottom: 12px; }
 #tutorial li::marker { color: var(--blue); }
-#tutorial code { font: inherit; background: #25283a; padding: 2px 6px; border-radius: 4px; color: #bb9af7; overflow-wrap:anywhere; }
-#tutorial .primary, #continue { display: inline-block; padding: 10px 16px; border-radius: 5px; background: var(--blue); color: #101222; font-weight: 700; }
+#tutorial code { font: inherit; background: #25283a; padding: 2px 4px; border-radius: 4px; color: #c9abff; white-space: pre-wrap; }
+#tutorial details { padding: 3px 0; border-bottom: 1px solid var(--stroke); }
+#tutorial details details { border: 0; }
+#tutorial summary { cursor: pointer; color: var(--blue); padding: 6px 0; }
+#tutorial summary:hover { color: #fff; }
+.assessment { padding: 14px 24px; border-top: 1px solid var(--stroke); max-height: 45%; overflow-y: auto; }
+#tutorial .primary, #continue { display: block; box-sizing: border-box; width: 100%; text-align: center; padding: 10px 16px; border-radius: 5px; background: var(--blue); color: #101222; font-weight: 700; }
 #tutorial .primary:hover, #continue:hover { background:#adc6ff; }
-#answer { color: #e0af68; }
-#answer:not(:empty) { margin-bottom: 18px; }
+#answer { color: #e0af68; font-size: 13px; }
+#answer:not(:empty) { margin-bottom: 10px; }
 #answer.verified { color: #9ece6a; }
 .tools { min-height: 48px; font-size: 13px; border-top: 1px solid var(--stroke); }
 #sessionState { color: var(--muted); margin-right:auto; }
@@ -47,7 +67,11 @@
   .solo-nav .wordmark { font-size:15px; }
   .solo-explore { display:none; }
   #lab { flex-direction:column; }
-  #tutorial { width:100%; max-height:40vh; padding:14px; border:0; border-top:1px solid var(--stroke); font-size:13px; }
+  #tutorial { width:100%; height: 40dvh; max-height: 55%; border:0; border-top:1px solid var(--stroke); font-size:13px; }
+  #lessonBody { padding: 12px 14px; }
+  .assessment { padding: 8px 14px; }
+  #answer { font-size:12px; }
+  #answer:not(:empty) { margin-bottom: 6px; }
   #tutorial h1 { font-size:17px; margin:4px 0; }
   #tutorial li { margin-bottom:6px; }
   #tutorial ol { margin:6px 0; }

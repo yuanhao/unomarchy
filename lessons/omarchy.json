@@ -1,0 +1,17 @@
+{
+  "slug": "omarchy",
+  "track": "omarchy",
+  "order": 1,
+  "title": "Your first five minutes in Omarchy",
+  "goal": "Open two terminals and find them again after switching workspaces.",
+  "minutes": 5,
+  "steps": [
+    "Press `Alt + Enter` to open a terminal on workspace 1.",
+    "Press `Alt + Enter` again. The desktop divides the space between the terminals.",
+    "Press `Alt + 2` to visit workspace 2. Notice the number on the bar.",
+    "Press `Alt + 1` to return to both terminals."
+  ],
+  "result": "Both windows stay open on workspace 1 while you visit workspace 2. Each workspace gives you a different view of the same running desktop.",
+  "variation": "Type `pwd` in a terminal and press Enter. Switch away and come back. Which window still shows the output?",
+  "hint": "Click inside the desktop first. On an installed Omarchy system these shortcuts use the Super key. In this browser use Alt, Option on a Mac, or the on-screen Super button."
+}

@@ -65,7 +65,7 @@ async function image(request, env, ctx, name) {
   return new Response(part.body, { status: 206, headers: { ...base, "content-range": `bytes ${a}-${b}/${m.size}`, "content-length": String(b - a + 1) } });
 }
 
-const NOINDEX = new Set(["/fast.html", "/index.html", "/solo.html"]);
+const NOINDEX = new Set(["/fast.html", "/index.html", "/solo.html", "/embed.html"]);
 
 export default {
   async fetch(request, env, ctx) {
@@ -93,6 +93,7 @@ export default {
     for (const [k, v] of Object.entries(ISOLATE)) out.headers.set(k, v);
     out.headers.set("x-content-type-options", "nosniff"); out.headers.set("referrer-policy", "no-referrer");
     // The machine's pages are an app, not a page to find: search results should land on the homepage.
+    if (page === "/embed.html") out.headers.set("cross-origin-resource-policy", "cross-origin");
     if (NOINDEX.has(page || path)) out.headers.set("x-robots-tag", "noindex");
     return out;
   },

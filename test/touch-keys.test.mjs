@@ -120,7 +120,7 @@ try {
   await visit("/play/hyprland");
   await tap("Super", "Enter"); await step("2/4");
   await tap("Super", "Enter"); await step("3/4");
-  assert.match(await page.locator("#field-guide p").innerText(), /Super . ↑/);
+  assert.match(await page.locator("#field-guide p[aria-live]").innerText(), /Super . ↑/);
   await tap("Super", "↑"); await step("4/4");
   await tap("Super", "2"); await step("Lesson complete");
   console.log("ok  portrait tiling lesson follows stacked terminals");

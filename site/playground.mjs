@@ -1,3 +1,6 @@
+import { desktopTour } from "./desktop-lessons.mjs";
+import { lessonFor, nextLesson } from "./lessons.mjs";
+import { markComplete } from "./progress.mjs";
 import { experience } from "./routes.mjs";
 import { themes } from "./theme-list.mjs";
 import { track, localLink } from "./track.mjs";
@@ -102,58 +105,51 @@ export function desktopGuide({ session, tiler, storage, getTheme, modifier: mod,
     return;
   }
 
-  let timer;
   function runTour() {
-    let n = 0, lastFocus;
-    const steps = [];
-    const step = (hint, done) => steps.push({ hint, done });
-    if (id === "themes") {
-      step(`Open the theme picker with ${mod} + Ctrl + T, or use Appearance → Theme in the menu. Choose Gruvbox.`, () => getTheme() === "gruvbox");
-    } else {
-      step(`Press ${mod} + Enter to open a terminal on workspace 1.`, list => list.length >= 1);
-      step(`Press ${mod} + Enter again. Watch how the two windows tile.`, list => list.length >= 2);
-      if (id === "hyprland") {
-        // The second window splits the longer axis. In portrait it is
-        // usually below the first, even if the device has since rotated.
-        step(() => {
-          const arrows = { l: "←", r: "→", u: "↑", d: "↓" };
-          const direction = Object.keys(arrows).find(d => tiler.neighbor(d));
-          return `Use ${mod} + ${arrows[direction] || "an arrow"} to focus the other terminal.`;
-        }, list => {
-          const key = list.find(w => w.focused)?.key;
-          return key != null && lastFocus != null && lastFocus !== key;
-        });
-      }
-      step(`Press ${mod} + 2 to move to workspace 2. Your windows stay on 1.`, () => tiler.workspace() === 2);
-      if (id === "omarchy") step(`Press ${mod} + 1 to return to your terminals.`, list => tiler.workspace() === 1 && list.length >= 2);
-    }
-    const label = { themes: "Pick a theme", hyprland: "Tile windows", omarchy: "First steps" }[id];
-    function update() {
-      if (!steps[n]) {
-        clearInterval(timer);
-        heading.textContent = "Lesson complete";
-        text.dataset.complete = "true";
-        text.textContent = id === "themes" ? "Gruvbox is active on this desktop." :
-          id === "hyprland" ? "You tiled and focused windows, then switched workspaces." : "You opened two terminals and found them again.";
-        controls.replaceChildren(link("Next lesson →", "/play/" + ({ omarchy: "hyprland", hyprland: "themes", themes: "linux" })[id]));
-        controls.append(button("Copy link", b => share(b, "/play/" + id)), link("Explore", "/explore"));
-        track("lesson_complete", { lesson: id, seconds: performance.now() / 1000 });
-        return;
-      }
-      heading.textContent = label + " · " + (n + 1) + "/" + steps.length;
-      const { hint } = steps[n];
-      text.textContent = typeof hint === "function" ? hint() : hint;
-    }
+    const lesson = lessonFor(id);
+    const tour = desktopTour(lesson, tiler, getTheme);
     shareControls("/play/" + id);
-    update();
-    timer = setInterval(() => {
-      if (document.hidden || guide.hidden) return;
-      const list = tiler.windows().filter(w => w.ws === 1 && /foot|terminal|kitty|ghostty/i.test(w.appId));
-      if (steps[n].done(list)) {
-        lastFocus = list.find(w => w.focused)?.key;
-        n++;
-        update();
+
+    const plain = line => line.replaceAll("`", "").replace(/\bAlt(?= \+| and an arrow)/g, mod);
+    function note(title, lines) {
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = title;
+      details.append(summary);
+      for (const line of lines) {
+        const p = document.createElement("p");
+        p.textContent = plain(line);
+        details.append(p);
       }
+      guide.append(details);
+      return details;
+    }
+    const help = note("Hint", [lesson.hint]);
+    const solution = lesson.solution && note("Show solution", lesson.solution);
+    function update() {
+      heading.dataset.step = tour.index + 1;
+      heading.textContent = lesson.title + " · " + (tour.index + 1) + "/" + lesson.steps.length;
+      text.textContent = tour.instruction(mod);
+      help.open = false;
+    }
+    update();
+    const timer = setInterval(() => {
+      if (document.hidden || guide.hidden || !tour.advance()) return;
+      if (tour.index < lesson.steps.length) return update();
+      clearInterval(timer);
+      help.remove();
+      solution?.remove();
+      delete heading.dataset.step;
+      heading.textContent = "Lesson complete";
+      text.dataset.complete = "true";
+      text.textContent = plain(lesson.result);
+      note("Try a variation", [lesson.variation]);
+      const next = nextLesson(id);
+      controls.replaceChildren();
+      if (next) controls.append(link("Next lesson →", "/play/" + next.slug));
+      controls.append(button("Copy link", b => share(b, "/play/" + id)), link("All lessons", "/learn"));
+      markComplete(id);
+      track("lesson_complete", { lesson: id, seconds: performance.now() / 1000 });
     }, 140);
   }
   if (session) runTour();

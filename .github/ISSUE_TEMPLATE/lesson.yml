@@ -1,0 +1,44 @@
+name: Propose a lesson
+description: Share a runnable exercise, a teaching idea or a correction.
+title: "[Learn] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Use original examples or material you have permission to publish.
+        Keep student details, personal files, passwords, private screenshots and access tokens out of the issue.
+        You can try the [lesson editor](https://unomarchy.com/create-lesson) and paste its exported JSON below.
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What will a learner be able to do?
+      description: Include the intended audience. For a correction, include the existing lesson URL.
+    validations:
+      required: true
+  - type: textarea
+    id: lesson
+    attributes:
+      label: Lesson JSON or written steps
+      description: Paste your exported file or describe the actions, expected result, hint and a variation.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: What did you test?
+      description: Mention a fresh-session attempt and an incorrect attempt. A proposal can also explain what still needs testing.
+    validations:
+      required: true
+  - type: input
+    id: credit
+    attributes:
+      label: Optional public credit
+      description: Enter the GitHub handle you want displayed or leave it blank.
+  - type: checkboxes
+    id: sharing
+    attributes:
+      label: Permission
+      options:
+        - label: I can share this material with the project under its MIT license.
+          required: true

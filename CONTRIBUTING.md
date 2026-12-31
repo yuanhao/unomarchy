@@ -13,7 +13,7 @@ the easiest to take.
 
 ## Share a lesson or theme example
 
-Read [Contribute a runnable example](docs/contributing-guides.md) for the review process, a suggested format and how to rebuild the guides.
+[Create a terminal lesson](https://unomarchy.com/create-lesson) in a browser and [propose it for review](https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml). For a single lesson, you can also submit a pull request directly. [Contribute a runnable example](docs/contributing-guides.md) explains the JSON format, offline build and checks. No Docker setup is needed to edit lesson text.
 
 ## Run it
 

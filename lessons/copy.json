@@ -1,0 +1,21 @@
+{
+  "slug": "copy",
+  "track": "linux",
+  "order": 4,
+  "title": "Copy a template",
+  "goal": "Create a working copy of a blank template and keep the original.",
+  "minutes": 2,
+  "steps": [
+    "Run `touch template.txt` to create the empty template.",
+    "Run `mkdir drafts` to make space for the first draft.",
+    "Use `cp template.txt drafts/first.txt`. The source comes first, followed by the destination.",
+    "Run `ls -l template.txt drafts/first.txt` to inspect both files."
+  ],
+  "result": "The original `template.txt` and its copy `drafts/first.txt` are both in place.",
+  "variation": "Try `cp template.txt drafts/`. Which name does the copy get when the destination is a directory?",
+  "hint": "Create `drafts` before copying. The slash in `drafts/first.txt` separates a directory from a file name.",
+  "checks": [
+    { "kind": "file", "path": "template.txt", "content": "" },
+    { "kind": "file", "path": "drafts/first.txt", "content": "" }
+  ]
+}

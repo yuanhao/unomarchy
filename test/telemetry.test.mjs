@@ -50,3 +50,41 @@ test("the tracker excludes private values and respects browser privacy choices",
   assert.equal(calls.length, 2);
   assert.deepEqual(writes, []);
 });
+
+test("embedded interactions have one ephemeral ID and never include the host or join a saved profile", async t => {
+  const calls = [];
+  let storageAccesses = 0;
+  t.mock.method(globalThis, "fetch", async (host, opts) => calls.push(JSON.parse(opts.body)));
+  const globals = {
+    location: new URL("https://unomarchy.com/embed/learn/permissions?utm_source=class&data=private"),
+    navigator: {globalPrivacyControl:false},
+    document: Object.assign(new EventTarget(), {referrer:"https://school.example/students/private"}),
+    localStorage: {getItem(){storageAccesses++;return "personal";},setItem(){storageAccesses++;}}
+  };
+  for (const [k,v] of Object.entries(globals)) {
+    const prev = Object.getOwnPropertyDescriptor(globalThis,k);
+    Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+    t.after(()=>prev?Object.defineProperty(globalThis,k,prev):delete globalThis[k]);
+  }
+  const card = await import("../site/track.mjs?embed-test");
+  card.track("$pageview");
+  assert.equal(calls.length,0);
+  for (const event of ["embed_launch","embed_ready","embed_complete"]) {
+    card.track(event,{mode:"inline",referrer:"private",response:"secret"});
+  }
+  assert.equal(calls.length,3);
+  assert.equal(new Set(calls.map(c=>c.distinct_id)).size,1);
+  assert.doesNotMatch(JSON.stringify(calls),/private|personal|school|students|secret|class/);
+  for (const {properties:p} of calls) {
+    assert.equal(p.target,"/learn/permissions");
+    assert.equal(p.channel,"embed");
+    assert.equal(p.mode,"inline");
+  }
+  location.search="?track=0";
+  (await import("../site/track.mjs?embed-optout")).track("embed_launch",{mode:"tab"});
+  location.search="";
+  navigator.globalPrivacyControl=true;
+  (await import("../site/track.mjs?embed-gpc")).track("embed_launch",{mode:"inline"});
+  assert.equal(calls.length,3);
+  assert.equal(storageAccesses,0);
+});

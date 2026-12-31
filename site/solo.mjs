@@ -46,6 +46,7 @@ export async function startSolo({ app, exercise = false, container, onStatus = (
       container, scale: phoneScale(),
       link: createStreamLink(vm.vsock.listen(1023)),
       decorations: "server", shortcuts: false, dnd: false,
+      clipboard: window.self === window.top,
       buffers: {
         open: handle => vm.shm.openId(handle.id),
         view: (file, offset, length) => file.inPlace ? file.views(offset, length) : null,

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Save output in a file · Unomarchy Learn</title>
+<meta name="description" content="Capture a line of terminal output and read it back. Follow the steps and check your work in a temporary Linux session.">
+<link rel="canonical" href="https://unomarchy.com/learn/redirect">
+<meta property="og:title" content="Save output in a file · Unomarchy Learn">
+<meta property="og:description" content="Capture a line of terminal output and read it back. Follow the steps and check your work in a temporary Linux session.">
+<meta property="og:url" content="https://unomarchy.com/learn/redirect">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://unomarchy.com/assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/guide.css">
+<link rel="stylesheet" href="/learn.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"unomarchy","item":"https://unomarchy.com/"},{"@type":"ListItem","position":2,"name":"learn","item":"https://unomarchy.com/learn"},{"@type":"ListItem","position":3,"name":"Save output in a file","item":"https://unomarchy.com/learn/redirect"}]}</script>
+<body>
+<nav aria-label="Main"><a href="/"><span>un</span>omarchy</a><a href="/explore">Explore</a><a href="/learn" aria-current="page">Learn</a><a href="/themes">Themes</a><a href="/keybindings">Shortcuts</a><a href="/try-omarchy">Ways to try</a><a href="/about">About</a><a href="/desktop">Start Omarchy ❯</a></nav>
+<main>
+
+<div class="lesson-top"><a href="/learn#linux">← Linux terminal</a><span>Lesson 06 · ~2 min</span>
+<span data-done="redirect" hidden>✓ Completed here</span></div>
+<h1>Save output in a file</h1>
+<p class="lead">Capture a line of terminal output and read it back.</p>
+<div class="actions"><a class="cta" href="/play/redirect">Start exercise →</a><button hidden type="button" aria-live="polite" data-copy="/learn/redirect">Copy lesson link</button></div>
+<p class="dim">This temporary session starts fresh. Reloading or closing it discards your files. Your saved desktop stays separate.</p>
+<h2>Try it</h2>
+<ol class="practice"><li>Run <code>echo welcome</code>. By default the text appears in the terminal.</li>
+<li>Run <code>echo welcome &gt; greeting.txt</code>. The shell sends that line to the file. The <code>&gt;</code> operator replaces any existing contents.</li>
+<li>Run <code>cat greeting.txt</code> to print the file on screen.</li></ol>
+<p class="note">The file <code>greeting.txt</code> contains one line that reads <code>welcome</code>.</p>
+
+<details class="help"><summary>Show a hint</summary><p>Keep the space between <code>echo</code> and <code>welcome</code>. Bash treats the first word as the name of the command.</p></details>
+
+<h2>Try a variation</h2><p>Send the output of <code>pwd</code> to a new file called <code>location.txt</code>. What does <code>cat location.txt</code> show?</p>
+
+<details data-embed="/learn/redirect" hidden><summary>Embed on your site</summary>
+<p>Readers can explore steps here and open a temporary session in a new tab. Compatible sites can run terminal apps inline.</p>
+<label>HTML for your page<textarea readonly rows="5" spellcheck="false"></textarea></label>
+<div class="actions"><button type="button" data-snippet>Copy HTML</button><button type="button" data-preview>Preview</button><small role="status"></small></div>
+</details>
+<div class="next"><a href="/learn">← All lessons</a><a href="/learn/append">Add a line to a file →</a></div>
+</main>
+<footer class="dim"><p>unomarchy is an unofficial project, not affiliated with Omarchy, its author or 37signals. Omarchy is a project of David Heinemeier Hansson and 37signals. <a href="https://github.com/yuanhao/unomarchy">Source</a> · <a href="/about">What is inside, and your data</a></p></footer>
+<script type="module" src="/guide.mjs"></script>
+<script type="module" src="/learn.mjs"></script>
+</body>
+</html>

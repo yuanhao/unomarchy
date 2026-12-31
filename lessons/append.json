@@ -1,0 +1,19 @@
+{
+  "slug": "append",
+  "track": "linux",
+  "order": 7,
+  "title": "Add a line to a file",
+  "goal": "Record two directions in order without losing the first one.",
+  "minutes": 2,
+  "steps": [
+    "Run `echo north > route.txt` to write the first direction.",
+    "Run `echo east >> route.txt`. The double arrow appends the new line to the end.",
+    "Run `cat -n route.txt`. The line numbers let you check the order."
+  ],
+  "result": "Line 1 says `north` and line 2 says `east`. The numbers come from `cat -n`.",
+  "variation": "Append a third direction, then count the lines with `wc -l route.txt`.",
+  "hint": "If only the last direction remains or a line appears twice, start again with the single arrow and append once with the double arrow.",
+  "checks": [
+    { "kind": "file", "path": "route.txt", "content": "north\neast\n" }
+  ]
+}

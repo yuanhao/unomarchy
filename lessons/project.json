@@ -1,0 +1,30 @@
+{
+  "slug": "project",
+  "track": "linux",
+  "order": 12,
+  "title": "Project · Build an error report",
+  "goal": "Turn a noisy log into a concise report using the shell skills you learned.",
+  "minutes": 8,
+  "steps": [
+    "Create a folder called `report` at home and change into it.",
+    "Use `printf 'error sync\\nok start\\nerror disk\\nerror sync\\n' > events.log` for the sample data. Keep all four original lines.",
+    "Select the error lines, sort them and remove duplicates. Save the result in `summary.txt` beside the log.",
+    "Set `summary.txt` so its owner can read and write, the group can read and others have no permissions. Inspect its contents and permissions."
+  ],
+  "result": "The report contains `error disk` then `error sync`, one per line. Its mode is `640` and the input log is intact.",
+  "variation": "Append another error to the original log. Repeat the pipeline with `uniq -c` to show how often each error occurred.",
+  "hint": "Test each stage by itself. Use `grep` to select lines and a pipe into `sort` before `uniq`. Add the output file last.",
+  "solution": [
+    "mkdir report",
+    "cd report",
+    "printf 'error sync\\nok start\\nerror disk\\nerror sync\\n' > events.log",
+    "grep error events.log | sort | uniq > summary.txt",
+    "chmod 640 summary.txt",
+    "cat summary.txt",
+    "ls -l summary.txt"
+  ],
+  "checks": [
+    { "kind": "file", "path": "report/events.log", "content": "error sync\nok start\nerror disk\nerror sync\n" },
+    { "kind": "file", "path": "report/summary.txt", "content": "error disk\nerror sync\n", "mode": "640" }
+  ]
+}
