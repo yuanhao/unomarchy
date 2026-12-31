@@ -1,0 +1,17 @@
+{
+  "slug": "vim",
+  "track": "extra",
+  "order": 1,
+  "app": "vim",
+  "title": "Save your first file in Vim",
+  "goal": "Write a line and switch modes to save it without leaving the editor.",
+  "minutes": 4,
+  "steps": [
+    "Click in Vim and press `i` to enter insert mode. Type `hello` in lowercase.",
+    "Press `Esc` to return to normal mode. Type `:w` and press `Enter` to write the file.",
+    "Look for the filename in Vim’s write message. Select Check my work to inspect the saved file."
+  ],
+  "result": "The saved file `notes.md` contains the word `hello`. Changes you type after saving stay in the open buffer until the next write.",
+  "hint": "If `:w` appears in the file, you were typing in insert mode. Press `Esc`, type `dd` to delete the line and start again.",
+  "variation": "Press `o` in normal mode. Add a second line, press `Esc`, then use `:wq` to save and quit."
+}

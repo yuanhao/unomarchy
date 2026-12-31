@@ -1,0 +1,17 @@
+{
+  "slug": "python",
+  "track": "extra",
+  "order": 2,
+  "app": "python",
+  "title": "Calculate with Python",
+  "goal": "Compare two ways of calculating 42 in a Python prompt.",
+  "minutes": 4,
+  "steps": [
+    "Type `6 * 7` and press `Enter`. The star means multiplication.",
+    "Predict what `84 / 2` will display. Run it and compare the two results. What changed after the decimal point?",
+    "Use the exercise’s `check` function to submit one expression, for example `check(84 / 2)`. Select Check my work."
+  ],
+  "result": "Python evaluates both expressions to the same value. Division displays `42.0` because it produces a floating-point number.",
+  "hint": "Leave out the prompt symbols. Quotation marks make a string, so use a numeric expression inside `check()`.",
+  "variation": "Run `6 ** 2` and compare it with `6 * 2`. What does the second star do?"
+}

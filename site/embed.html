@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Practice on Unomarchy</title>
+<link rel="stylesheet" href="/embed.css">
+</head>
+<body>
+<main id="card">
+  <header>
+    <strong><span>un</span>omarchy</strong>
+    <span id="kind"></span>
+    <button type="button" hidden id="close">End session</button>
+  </header>
+  <div id="preview">
+    <h1 id="title">Practice on Unomarchy</h1>
+    <p id="goal"></p>
+  </div>
+  <section id="bench" hidden aria-label="Temporary Linux session">
+    <div id="surface"></div>
+    <p id="stage" role="status">Starting Linux…</p>
+  </section>
+  <section id="steps" aria-label="Steps" hidden>
+    <div class="row">
+      <span id="count"></span>
+      <button id="hint" type="button" aria-pressed="false">Hint</button>
+      <button id="previous" type="button" aria-label="Previous step">←</button>
+      <button id="next" type="button" aria-label="Next step">→</button>
+    </div>
+    <div id="progress" aria-hidden="true"></div>
+    <p id="step" aria-live="polite"></p>
+  </section>
+  <footer>
+    <p id="message" aria-live="polite">Enable JavaScript to preview this activity.</p>
+    <div class="row">
+      <button id="start" type="button" hidden>Run here</button>
+      <button id="check" type="button" hidden>Check my work</button>
+      <a id="open" href="/learn" target="_blank" rel="noopener noreferrer">Open Unomarchy ↗</a>
+    </div>
+  </footer>
+</main>
+<script type="module" src="/embed.mjs"></script>
+</body>
+</html>

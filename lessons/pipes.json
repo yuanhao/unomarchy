@@ -1,0 +1,21 @@
+{
+  "slug": "pipes",
+  "track": "linux",
+  "order": 9,
+  "title": "Connect commands with pipes",
+  "goal": "Turn repeated names into a sorted guest list.",
+  "minutes": 4,
+  "steps": [
+    "Run `printf 'zoe\\nada\\nzoe\\n' > signups.txt` to create three entries.",
+    "Compare `uniq signups.txt` with `sort signups.txt`. The first command only collapses neighboring duplicates.",
+    "Run `sort signups.txt | uniq`. The pipe sends sorted lines to the next command as input.",
+    "Run `sort signups.txt | uniq > guests.txt`, then `cat guests.txt`."
+  ],
+  "result": "The file `guests.txt` lists `ada` then `zoe`, once each.",
+  "variation": "Run `sort signups.txt | uniq -c`. Which name appeared twice? Compare the list with `sort -u signups.txt`.",
+  "hint": "Use the vertical bar `|` between commands and the arrow `>` before the output file. Keep `signups.txt` as the input.",
+  "checks": [
+    { "kind": "file", "path": "signups.txt", "content": "zoe\nada\nzoe\n" },
+    { "kind": "file", "path": "guests.txt", "content": "ada\nzoe\n" }
+  ]
+}

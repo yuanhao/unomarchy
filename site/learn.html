@@ -2,36 +2,120 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Learn Omarchy, Vim, Linux, Python and Git in your browser · unomarchy</title>
-<meta name="description" content="Open a terminal, tile windows, switch themes, write in Vim and run Python or Git in a live Linux environment. Seven lessons with no signup.">
+<title>Omarchy and Linux fundamentals · Unomarchy Learn</title>
+<meta name="description" content="Practice window tiling and Linux commands in your browser. Find failed backups from two logs, then try Vim, Python and Git. Free, with no signup.">
 <link rel="canonical" href="https://unomarchy.com/learn">
-<meta property="og:title" content="Learn Omarchy, Vim, Linux, Python and Git in your browser · unomarchy">
-<meta property="og:description" content="Open a terminal, tile windows, switch themes, write in Vim and run Python or Git in a live Linux environment. Seven lessons with no signup.">
+<meta property="og:title" content="Omarchy and Linux fundamentals · Unomarchy Learn">
+<meta property="og:description" content="Practice window tiling and Linux commands in your browser. Find failed backups from two logs, then try Vim, Python and Git. Free, with no signup.">
 <meta property="og:url" content="https://unomarchy.com/learn">
 <meta property="og:type" content="article">
 <meta property="og:image" content="https://unomarchy.com/assets/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/guide.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"unomarchy","item":"https://unomarchy.com/"},{"@type":"ListItem","position":2,"name":"Learn Omarchy by doing","item":"https://unomarchy.com/learn"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","itemListElement":[{"@type":"ListItem","position":1,"name":"Your first five minutes in Omarchy","url":"https://unomarchy.com/learn/omarchy"},{"@type":"ListItem","position":2,"name":"Practice Hyprland window tiling","url":"https://unomarchy.com/learn/hyprland"},{"@type":"ListItem","position":3,"name":"Change your Omarchy theme","url":"https://unomarchy.com/learn/themes"},{"@type":"ListItem","position":4,"name":"Make a directory in Linux","url":"https://unomarchy.com/learn/linux"},{"@type":"ListItem","position":5,"name":"Write and save a file in Vim","url":"https://unomarchy.com/learn/vim"},{"@type":"ListItem","position":6,"name":"Run your first Python calculation","url":"https://unomarchy.com/learn/python"},{"@type":"ListItem","position":7,"name":"Create a local Git repository","url":"https://unomarchy.com/learn/git"}]}</script>
-<body>
-<nav aria-label="Main"><a href="/"><span>un</span>omarchy</a><a href="/explore">Explore</a><a href="/learn" aria-current="page">Learn</a><a href="/themes">Themes</a><a href="/keybindings">Shortcuts</a><a href="/try-omarchy">Ways to try</a><a href="/about">About</a><a href="/desktop">Start Omarchy ❯</a></nav>
+<link rel="stylesheet" href="/learn.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"unomarchy","item":"https://unomarchy.com/"},{"@type":"ListItem","position":2,"name":"Omarchy and Linux fundamentals","item":"https://unomarchy.com/learn"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList","itemListElement":[{"@type":"ListItem","position":1,"name":"Your first five minutes in Omarchy","url":"https://unomarchy.com/learn/omarchy"},{"@type":"ListItem","position":2,"name":"Choose which terminal gets your keys","url":"https://unomarchy.com/learn/hyprland"},{"@type":"ListItem","position":3,"name":"Keep two tasks on separate workspaces","url":"https://unomarchy.com/learn/workspaces"},{"@type":"ListItem","position":4,"name":"Move a running terminal between workspaces","url":"https://unomarchy.com/learn/move-windows"},{"@type":"ListItem","position":5,"name":"Focus on one window in full screen","url":"https://unomarchy.com/learn/fullscreen"},{"@type":"ListItem","position":6,"name":"Float a terminal over a tile","url":"https://unomarchy.com/learn/floating"},{"@type":"ListItem","position":7,"name":"Change your Omarchy theme","url":"https://unomarchy.com/learn/themes"},{"@type":"ListItem","position":8,"name":"Challenge · Clear a busy workspace","url":"https://unomarchy.com/learn/arrange"},{"@type":"ListItem","position":9,"name":"Make your first directory","url":"https://unomarchy.com/learn/linux"},{"@type":"ListItem","position":10,"name":"Find your way through folders","url":"https://unomarchy.com/learn/paths"},{"@type":"ListItem","position":11,"name":"Create and inspect files","url":"https://unomarchy.com/learn/files"},{"@type":"ListItem","position":12,"name":"Save output in a file","url":"https://unomarchy.com/learn/redirect"},{"@type":"ListItem","position":13,"name":"Copy a template","url":"https://unomarchy.com/learn/copy"},{"@type":"ListItem","position":14,"name":"Move and rename a file","url":"https://unomarchy.com/learn/move"},{"@type":"ListItem","position":15,"name":"Add a line to a file","url":"https://unomarchy.com/learn/append"},{"@type":"ListItem","position":16,"name":"Find matching lines","url":"https://unomarchy.com/learn/search"},{"@type":"ListItem","position":17,"name":"Connect commands with pipes","url":"https://unomarchy.com/learn/pipes"},{"@type":"ListItem","position":18,"name":"Set file permissions","url":"https://unomarchy.com/learn/permissions"},{"@type":"ListItem","position":19,"name":"Challenge · Keep a backup","url":"https://unomarchy.com/learn/challenge"},{"@type":"ListItem","position":20,"name":"Project · Which backup jobs still fail?","url":"https://unomarchy.com/learn/project"},{"@type":"ListItem","position":21,"name":"Save your first file in Vim","url":"https://unomarchy.com/learn/vim"},{"@type":"ListItem","position":22,"name":"Calculate with Python","url":"https://unomarchy.com/learn/python"},{"@type":"ListItem","position":23,"name":"Spot an untracked file in Git","url":"https://unomarchy.com/learn/git"}]}</script>
+<body class="wide">
+<nav aria-label="Main"><a href="https://learn.unomarchy.com/" rel="noreferrer"><span>un</span>omarchy Learn</a><a href="/explore">Explore</a><a href="/learn" aria-current="page">Lessons</a><a href="/themes">Themes</a><a href="/keybindings">Shortcuts</a><a href="/try-omarchy">Ways to try</a><a href="/about">About</a><a href="/desktop">Start Omarchy ❯</a></nav>
 <main>
-<h1>Learn Omarchy by doing</h1>
-<p class="lead">Choose a lesson and try it on a real Linux machine in this tab. On a phone, use the shortcut bar at the bottom of the session.</p>
-<p class="dim">Each exercise opens a fresh session. Reloading or closing it discards changes. Your saved desktop stays separate.</p>
-<ol class="lessons"><li><a class="lesson-link" href="/learn/omarchy"><span>01</span><div><strong>Your first five minutes in Omarchy</strong><small>Open two terminals and switch workspaces without touching the mouse.</small></div><i aria-hidden="true">→</i></a></li>
-<li><a class="lesson-link" href="/learn/hyprland"><span>02</span><div><strong>Practice Hyprland window tiling</strong><small>Move keyboard focus between tiled windows and leave them on a separate workspace.</small></div><i aria-hidden="true">→</i></a></li>
-<li><a class="lesson-link" href="/learn/themes"><span>03</span><div><strong>Change your Omarchy theme</strong><small>Switch to Gruvbox and see how one choice changes the whole desktop.</small></div><i aria-hidden="true">→</i></a></li>
-<li><a class="lesson-link" href="/learn/linux"><span>04</span><div><strong>Make a directory in Linux</strong><small>Use a terminal to create a folder and inspect it.</small></div><i aria-hidden="true">→</i></a></li>
-<li><a class="lesson-link" href="/learn/vim"><span>05</span><div><strong>Write and save a file in Vim</strong><small>Switch between insert and normal mode and save a line to notes.md.</small></div><i aria-hidden="true">→</i></a></li>
-<li><a class="lesson-link" href="/learn/python"><span>06</span><div><strong>Run your first Python calculation</strong><small>Multiply two numbers in a live Python session and check the result.</small></div><i aria-hidden="true">→</i></a></li>
-<li><a class="lesson-link" href="/learn/git"><span>07</span><div><strong>Create a local Git repository</strong><small>Initialize a repository and inspect its status without a GitHub account.</small></div><i aria-hidden="true">→</i></a></li></ol>
-<h2>Teaching a class?</h2>
-<p>Copy a lesson link and give it to the group. Each person gets the instructions and a clean start. Ask learners to show the result, then change one input. Check your lab’s devices and network before class.</p>
-<p><a href="/explore#teachers">Find examples for a class</a> or <a href="/explore#contribute">suggest a lesson</a>.</p>
+
+<section class="course-head">
+<div><p class="eyebrow">Unomarchy Learn</p>
+<h1>Omarchy &amp; Linux<br>fundamentals</h1>
+<p class="lead">Tile your first windows, learn the shell and find out which backups still fail after a retry. Run every exercise in your browser for free.</p>
+<div class="actions"><a class="cta" id="resume" href="/learn/omarchy">Start the course →</a><a href="#linux">Skip to Linux ↓</a></div></div>
+<aside aria-label="Course progress">
+<div class="monitor" aria-hidden="true"><div class="titlebar">● <b>●</b> <i>●</i><span>~/practice</span></div>
+<div class="prompt"><span>❯</span> sort names.txt | uniq<br>ada<br>zoe<br><span>❯</span> <b>▊</b></div></div>
+<div class="progress-label"><strong id="score" aria-live="polite">20 lessons</strong><button hidden id="clear" type="button">Reset progress</button></div>
+<div id="marks" aria-hidden="true"><i data-mark="omarchy"></i><i data-mark="hyprland"></i><i data-mark="workspaces"></i><i data-mark="move-windows"></i><i data-mark="fullscreen"></i><i data-mark="floating"></i><i data-mark="themes"></i><i data-mark="arrange"></i><i data-mark="linux"></i><i data-mark="paths"></i><i data-mark="files"></i><i data-mark="redirect"></i><i data-mark="copy"></i><i data-mark="move"></i><i data-mark="append"></i><i data-mark="search"></i><i data-mark="pipes"></i><i data-mark="permissions"></i><i data-mark="challenge"></i><i data-mark="project"></i></div>
+<small class="dim" id="storage">Each lab starts fresh. This browser can remember completed lessons.</small></aside>
+</section>
+<nav class="chapters" aria-label="Course sections"><a href="#omarchy">Omarchy desktop</a><a href="#linux">Linux terminal</a><a href="#extra">Bonus labs</a><a href="#teach">For teachers</a><a href="/create-lesson">Create a lesson →</a></nav>
+<div class="course-grid">
+<section class="chapter" id="omarchy">
+<header><h2>Omarchy desktop</h2><span>8 labs · ~25 min</span></header>
+<ol class="lessons"><li><a class="lesson-link" data-lesson="omarchy" href="/learn/omarchy">
+<span class="number">01</span><div><strong>Your first five minutes in Omarchy</strong><small>Open two terminals and find them again after switching workspaces.</small></div>
+<span class="duration">5 min</span></a></li>
+<li><a class="lesson-link" data-lesson="hyprland" href="/learn/hyprland">
+<span class="number">02</span><div><strong>Choose which terminal gets your keys</strong><small>Practice Hyprland window tiling and change focus with the arrow keys.</small></div>
+<span class="duration">3 min</span></a></li>
+<li><a class="lesson-link" data-lesson="workspaces" href="/learn/workspaces">
+<span class="number">03</span><div><strong>Keep two tasks on separate workspaces</strong><small>Give each terminal its own workspace and switch between them.</small></div>
+<span class="duration">3 min</span></a></li>
+<li><a class="lesson-link" data-lesson="move-windows" href="/learn/move-windows">
+<span class="number">04</span><div><strong>Move a running terminal between workspaces</strong><small>Send the same window to another workspace and bring it back.</small></div>
+<span class="duration">3 min</span></a></li>
+<li><a class="lesson-link" data-lesson="fullscreen" href="/learn/fullscreen">
+<span class="number">05</span><div><strong>Focus on one window in full screen</strong><small>Expand one terminal, then recover the tiled layout.</small></div>
+<span class="duration">2 min</span></a></li>
+<li><a class="lesson-link" data-lesson="floating" href="/learn/floating">
+<span class="number">06</span><div><strong>Float a terminal over a tile</strong><small>Temporarily lift a window out of the tiled layout, then put it back.</small></div>
+<span class="duration">3 min</span></a></li>
+<li><a class="lesson-link" data-lesson="themes" href="/learn/themes">
+<span class="number">07</span><div><strong>Change your Omarchy theme</strong><small>Choose Gruvbox from the theme picker and compare its colors.</small></div>
+<span class="duration">2 min</span></a></li>
+<li><a class="lesson-link" data-lesson="arrange" href="/learn/arrange">
+<span class="number">08</span><div><strong>Challenge · Clear a busy workspace</strong><small>Separate two terminals, close the spare and return to your original task.</small></div>
+<span class="duration">4 min</span></a></li></ol></section>
+<section class="chapter" id="linux">
+<header><h2>Linux terminal</h2><span>12 labs · ~43 min</span></header>
+<ol class="lessons"><li><a class="lesson-link" data-lesson="linux" href="/learn/linux">
+<span class="number">01</span><div><strong>Make your first directory</strong><small>Create a practice folder and spot it in the terminal.</small></div>
+<span class="duration">2 min</span></a></li>
+<li><a class="lesson-link" data-lesson="paths" href="/learn/paths">
+<span class="number">02</span><div><strong>Find your way through folders</strong><small>Create a nested folder and use its parent directory to find it again.</small></div>
+<span class="duration">3 min</span></a></li>
+<li><a class="lesson-link" data-lesson="files" href="/learn/files">
+<span class="number">03</span><div><strong>Create and inspect files</strong><small>Prepare a pair of empty notes and read their sizes.</small></div>
+<span class="duration">3 min</span></a></li>
+<li><a class="lesson-link" data-lesson="redirect" href="/learn/redirect">
+<span class="number">04</span><div><strong>Save output in a file</strong><small>Capture a line of terminal output and read it back.</small></div>
+<span class="duration">2 min</span></a></li>
+<li><a class="lesson-link" data-lesson="copy" href="/learn/copy">
+<span class="number">05</span><div><strong>Copy a template</strong><small>Make a working copy of a template and check that both files contain the same heading.</small></div>
+<span class="duration">2 min</span></a></li>
+<li><a class="lesson-link" data-lesson="move" href="/learn/move">
+<span class="number">06</span><div><strong>Move and rename a file</strong><small>Put a draft in an archive and give it a new name.</small></div>
+<span class="duration">3 min</span></a></li>
+<li><a class="lesson-link" data-lesson="append" href="/learn/append">
+<span class="number">07</span><div><strong>Add a line to a file</strong><small>Record two directions in order without losing the first one.</small></div>
+<span class="duration">2 min</span></a></li>
+<li><a class="lesson-link" data-lesson="search" href="/learn/search">
+<span class="number">08</span><div><strong>Find matching lines</strong><small>Filter a short job log and save just the errors.</small></div>
+<span class="duration">4 min</span></a></li>
+<li><a class="lesson-link" data-lesson="pipes" href="/learn/pipes">
+<span class="number">09</span><div><strong>Connect commands with pipes</strong><small>Turn repeated names into a sorted guest list.</small></div>
+<span class="duration">4 min</span></a></li>
+<li><a class="lesson-link" data-lesson="permissions" href="/learn/permissions">
+<span class="number">10</span><div><strong>Set file permissions</strong><small>Give only the owner read and write permission on a practice note.</small></div>
+<span class="duration">3 min</span></a></li>
+<li><a class="lesson-link" data-lesson="challenge" href="/learn/challenge">
+<span class="number">11</span><div><strong>Challenge · Keep a backup</strong><small>Edit a packing list while keeping a copy of the first version.</small></div>
+<span class="duration">5 min</span></a></li>
+<li><a class="lesson-link" data-lesson="project" href="/learn/project">
+<span class="number">12</span><div><strong>Project · Which backup jobs still fail?</strong><small>Overnight backups failed. Make a retry list, then tell the next shift which jobs still need attention.</small></div>
+<span class="duration">10 min</span></a></li></ol></section>
+<section class="chapter" id="extra">
+<header><h2>Bonus labs</h2><span>3 labs · ~12 min</span></header>
+<ol class="lessons"><li><a class="lesson-link" data-lesson="vim" href="/learn/vim">
+<span class="number">01</span><div><strong>Save your first file in Vim</strong><small>Write a line and switch modes to save it without leaving the editor.</small></div>
+<span class="duration">4 min</span></a></li>
+<li><a class="lesson-link" data-lesson="python" href="/learn/python">
+<span class="number">02</span><div><strong>Calculate with Python</strong><small>Compare two ways of calculating 42 in a Python prompt.</small></div>
+<span class="duration">4 min</span></a></li>
+<li><a class="lesson-link" data-lesson="git" href="/learn/git">
+<span class="number">03</span><div><strong>Spot an untracked file in Git</strong><small>Find out what Git counts as a change before the first commit.</small></div>
+<span class="duration">4 min</span></a></li></ol></section>
+</div>
+
+<section id="teach"><h2>Teach from a link</h2>
+<p>Choose a lesson and copy its link, or use <strong>Embed on your site</strong> to add a practice card to an article or class page. Each learner gets a fresh session. Ask them to change one input and explain what happened.</p>
+<p><a href="/explore#teachers">Find a classroom example</a> · <a href="https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml">Suggest a lesson</a> · <a href="/create-lesson">Write a lab</a></p></section>
 </main>
 <footer class="dim"><p>unomarchy is an unofficial project, not affiliated with Omarchy, its author or 37signals. Omarchy is a project of David Heinemeier Hansson and 37signals. <a href="https://github.com/yuanhao/unomarchy">Source</a> · <a href="/about">What is inside, and your data</a></p></footer>
 <script type="module" src="/guide.mjs"></script>
+<script type="module" src="/learn.mjs"></script>
 </body>
 </html>

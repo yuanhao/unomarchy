@@ -89,8 +89,8 @@ try {
   }
 
   for (const [lesson, app, next, command] of [
-    ["linux", "terminal", "vim", "mkdir practice"],
-    ["git", "terminal", "omarchy", "git init demo"],
+    ["linux", "terminal", "paths", "mkdir practice"],
+    ["git", "terminal", null, "touch demo/notes.md"],
     ["vim", "vim", "python", ":w"],
     ["python", "python", "git", "check(84 / 2)"]
   ]) {
@@ -98,6 +98,25 @@ try {
     assert.equal(await checkWork(), false, lesson + " passed without work");
     await page.setViewportSize({ width: 390, height: 790 });
     await page.waitForFunction(() => document.querySelector("#surface canvas").getBoundingClientRect().width <= 390);
+    if (lesson === "git") {
+      await enter("git init demo");
+      await enter("cd demo");
+      await enter("git status");
+      await enter("cd ..");
+      assert.equal(await checkWork(), false, "Initializing a repository alone cannot pass");
+    }
+    if (lesson === "python") {
+      await enter("6 * 7");
+      await enter("84 / 2");
+      // Some browsers allow reading existing progress even when storage is full.
+      await page.evaluate(() => {
+        const save = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(key, value) {
+          if (key.startsWith("unomarchy.learn.")) throw new DOMException("Full", "QuotaExceededError");
+          return save.call(this, key, value);
+        };
+      });
+    }
     if (lesson === "vim") {
       await page.locator("#surface canvas").first().tap();
       await page.waitForFunction(() => document.activeElement?.dataset.soft === "1");
@@ -111,7 +130,11 @@ try {
       if (Date.now() >= deadline) assert.fail(lesson + ": " + await page.locator("#answer").textContent());
       await page.waitForTimeout(250);
     }
-    assert.equal(await page.locator("#continue").getAttribute("href"), "/play/" + next);
+    assert.equal(await page.locator("#continue").getAttribute("href"), next ? "/play/" + next : "/learn");
+    if (lesson === "python") {
+      assert.match(await page.textContent("#answer"), /Lesson complete.*couldn’t save your progress/);
+      assert.equal(await page.evaluate(async () => (await import("/progress.mjs")).completedLessons().has("python")), false);
+    }
     await page.setViewportSize(wide);
     console.log("ok  " + lesson + " rejects an empty session, then verifies a real result after resize");
   }

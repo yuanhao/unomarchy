@@ -1,9 +1,17 @@
 // Route names are shared by the Worker, local server and browser. A public
 // recipe selects a known task, never an editor command, file or image.
 import { themes } from "./theme-list.mjs";
+import { lessonFor } from "./lessons.mjs";
 
 export const apps = ["terminal", "vim", "python"];
-const lessons = { omarchy: null, hyprland: null, themes: null, vim: "vim", python: "python", linux: "terminal", git: "terminal" };
+
+export function embedTarget(path) {
+  const match = /^\/embed\/(app|learn)\/([a-z0-9-]+)$/.exec(path);
+  if (!match) return null;
+  const [, kind, id] = match;
+  if (kind === "learn" ? !lessonFor(id) : !apps.includes(id)) return null;
+  return { kind, id };
+}
 export function experience(path) {
   const match = /^\/(try|app|play)\/([a-z0-9-]+)$/.exec(path);
   if (!match) return null;
@@ -12,17 +20,21 @@ export function experience(path) {
     const theme = themes.find(t => t.slug === id);
     return theme ? { kind, id, theme } : null;
   }
-  if (kind === "play") return Object.hasOwn(lessons, id) ? { kind, id, app: lessons[id] } : null;
+  if (kind === "play") {
+    const lesson = lessonFor(id);
+    return lesson ? { kind, id, app: lesson.app } : null;
+  }
   return apps.includes(id) ? { kind, id, app: id } : null;
 }
 
 export function isGuide(path) {
-  if (/^\/(about|how-it-works|keybindings|themes|try-omarchy|try-omarchy-on-(mac|linux|windows|chromebook)|explore|learn|omarchy-vs-traditional-desktop)$/.test(path)) return true;
-  return path.startsWith("/learn/") && Object.hasOwn(lessons, path.slice(7)) ||
+  if (/^\/(about|create-lesson|how-it-works|keybindings|themes|try-omarchy|try-omarchy-on-(mac|linux|windows|chromebook)|explore|learn|omarchy-vs-traditional-desktop)$/.test(path)) return true;
+  return path.startsWith("/learn/") && !!lessonFor(path.slice(7)) ||
     path.startsWith("/themes/") && themes.some(t => t.slug === path.slice(8));
 }
 
 export function pageFor(path) {
+  if (embedTarget(path)) return "/embed.html";
   const session = experience(path);
   if (session) return session.app ? "/solo.html" : "/fast.html";
   if (isGuide(path)) return path + ".html";

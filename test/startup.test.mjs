@@ -48,7 +48,7 @@ try {
   });
   await page.goto(origin + "/app/python");
   await page.waitForFunction(() => document.getElementById("stage").textContent.includes("JSPI"));
-  assert.deepEqual(await page.evaluate(() => window.events), ["app_start", "start_failed"]);
+  assert.deepEqual(await page.evaluate(() => window.events), ["$pageview", "app_start", "start_failed"]);
   console.log("ok  unsupported app counted as one attempt and one failure");
 
   await page.goto(origin + "/index.html?track=0");

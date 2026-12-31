@@ -2,37 +2,48 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Practice Hyprland window tiling in your browser · unomarchy</title>
-<meta name="description" content="Move keyboard focus between tiled windows and leave them on a separate workspace. Follow the steps in a temporary Linux session, then try a variation. Free, no installation or account.">
+<title>Choose which terminal gets your keys · Unomarchy Learn</title>
+<meta name="description" content="Practice Hyprland window tiling and change focus with the arrow keys. Follow the steps and check your work in a temporary Linux session.">
 <link rel="canonical" href="https://unomarchy.com/learn/hyprland">
-<meta property="og:title" content="Practice Hyprland window tiling in your browser · unomarchy">
-<meta property="og:description" content="Move keyboard focus between tiled windows and leave them on a separate workspace. Follow the steps in a temporary Linux session, then try a variation. Free, no installation or account.">
+<meta property="og:title" content="Choose which terminal gets your keys · Unomarchy Learn">
+<meta property="og:description" content="Practice Hyprland window tiling and change focus with the arrow keys. Follow the steps and check your work in a temporary Linux session.">
 <meta property="og:url" content="https://unomarchy.com/learn/hyprland">
 <meta property="og:type" content="article">
 <meta property="og:image" content="https://unomarchy.com/assets/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/guide.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"unomarchy","item":"https://unomarchy.com/"},{"@type":"ListItem","position":2,"name":"learn","item":"https://unomarchy.com/learn"},{"@type":"ListItem","position":3,"name":"Practice Hyprland window tiling","item":"https://unomarchy.com/learn/hyprland"}]}</script>
+<link rel="stylesheet" href="/learn.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"unomarchy","item":"https://unomarchy.com/"},{"@type":"ListItem","position":2,"name":"learn","item":"https://unomarchy.com/learn"},{"@type":"ListItem","position":3,"name":"Choose which terminal gets your keys","item":"https://unomarchy.com/learn/hyprland"}]}</script>
 <body>
-<nav aria-label="Main"><a href="/"><span>un</span>omarchy</a><a href="/explore">Explore</a><a href="/learn">Learn</a><a href="/themes">Themes</a><a href="/keybindings">Shortcuts</a><a href="/try-omarchy">Ways to try</a><a href="/about">About</a><a href="/desktop">Start Omarchy ❯</a></nav>
+<nav aria-label="Main"><a href="https://learn.unomarchy.com/" rel="noreferrer"><span>un</span>omarchy Learn</a><a href="/explore">Explore</a><a href="/learn" aria-current="page">Lessons</a><a href="/themes">Themes</a><a href="/keybindings">Shortcuts</a><a href="/try-omarchy">Ways to try</a><a href="/about">About</a><a href="/desktop">Start Omarchy ❯</a></nav>
 <main>
-<h1>Practice Hyprland window tiling</h1>
-<p class="lead">Move keyboard focus between tiled windows and leave them on a separate workspace.</p>
-<div class="actions"><a class="cta" href="/play/hyprland">Start exercise ❯</a><button hidden type="button" aria-live="polite" data-copy="/learn/hyprland">Copy lesson link</button></div>
-<p class="dim">Each exercise opens a fresh session. Reloading or closing it discards changes. Your saved desktop stays separate.</p>
+
+<div class="lesson-top"><a href="/learn#omarchy">← Omarchy desktop</a><span>Lesson 02 · ~3 min</span>
+<span data-done="hyprland" hidden>✓ Completed here</span></div>
+<h1>Choose which terminal gets your keys</h1>
+<p class="lead">Practice Hyprland window tiling and change focus with the arrow keys.</p>
+<div class="actions"><a class="cta" href="/play/hyprland">Start exercise →</a><button hidden type="button" aria-live="polite" data-copy="/learn/hyprland">Copy lesson link</button></div>
+<p class="dim">This temporary session starts fresh. Reloading or closing it discards your files. Your saved desktop stays separate.</p>
 <h2>Try it</h2>
-<p>On a phone, tap <kbd>Super</kbd> for <kbd>Alt</kbd>, then tap the next key. Use <kbd>Enter</kbd> for Return.</p>
-<ol class="practice"><li>Press <kbd>Alt</kbd><kbd>Return</kbd> twice to open a pair of terminals.</li>
-<li>Press <kbd>Alt</kbd><kbd>←</kbd> and then <kbd>Alt</kbd><kbd>→</kbd>. If the terminals are stacked, use the up and down arrows instead. Look for the active border.</li>
-<li>Press <kbd>Alt</kbd><kbd>2</kbd> to switch workspaces. This leaves both terminals on workspace 1.</li></ol>
-<p class="note">Focus changes which terminal receives your keystrokes. Switching workspaces changes which windows you see.</p>
-<h2>Try a variation</h2>
-<p>Return with <kbd>Alt</kbd><kbd>1</kbd>. Type <code>echo first</code> in one window and <code>echo second</code> in the other.</p>
-<h2>If you need help</h2>
-<p>The fast browser desktop draws the windows itself. For the full compositor and Quickshell, try the <a href="/index.html">slower Hyprland desktop</a>. It has separate startup behavior.</p>
-<div class="next"><a href="/learn">← All lessons</a><a href="/learn/themes">Change your Omarchy theme →</a></div>
+<ol class="practice"><li>Press <kbd>Alt</kbd> <kbd>Enter</kbd> to open a terminal on workspace 1.</li>
+<li>Press <kbd>Alt</kbd> <kbd>Enter</kbd> again. Find the highlighted border around the active window.</li>
+<li>Hold <code>Alt</code> and press the arrow pointing toward the other tile. Watch the border move.</li>
+<li>Press <kbd>Alt</kbd> <kbd>2</kbd> to leave the pair on workspace 1.</li></ol>
+<p class="note">Focus determines which terminal receives your keystrokes. The fast browser desktop draws these windows and reproduces the tiling shortcuts.</p>
+<p class="dim">Use Alt for Super, or Option on a Mac. On a touch screen use the Super button and tap the keys in sequence. The fast desktop draws the shell in the browser.</p>
+<details class="help"><summary>Show a hint</summary><p>Use left or right for side-by-side tiles and up or down for stacked tiles. Moving the pointer into another window can also move focus.</p></details>
+
+<h2>Try a variation</h2><p>Return with <kbd>Alt</kbd> <kbd>1</kbd>. Run <code>echo first</code> in one tile and <code>echo second</code> in the other. Switch focus and press the up arrow to recall that terminal’s last command.</p>
+
+<details data-embed="/learn/hyprland" hidden><summary>Embed on your site</summary>
+<p>Readers can explore steps here and open a temporary session in a new tab. Compatible sites can run terminal apps inline.</p>
+<label>HTML for your page<textarea readonly rows="5" spellcheck="false"></textarea></label>
+<div class="actions"><button type="button" data-snippet>Copy HTML</button><button type="button" data-preview>Preview</button><small role="status"></small></div>
+</details>
+<div class="next"><a href="/learn">← All lessons</a><a href="/learn/workspaces">Keep two tasks on separate workspaces →</a></div>
 </main>
 <footer class="dim"><p>unomarchy is an unofficial project, not affiliated with Omarchy, its author or 37signals. Omarchy is a project of David Heinemeier Hansson and 37signals. <a href="https://github.com/yuanhao/unomarchy">Source</a> · <a href="/about">What is inside, and your data</a></p></footer>
 <script type="module" src="/guide.mjs"></script>
+<script type="module" src="/learn.mjs"></script>
 </body>
 </html>

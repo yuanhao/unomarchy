@@ -17,6 +17,7 @@ import { createPanels, qmlLib } from "/fast-panels.mjs";
 import { desktopOptions, experience } from "/routes.mjs";
 import { desktopGuide } from "/playground.mjs";
 const session = experience(location.pathname);
+track("$pageview");
 track("desktop_start");
 
 const $ = (id) => document.getElementById(id), q = desktopOptions(session, location.search), t0 = performance.now(), mark = window.mark = {};

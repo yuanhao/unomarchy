@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Create a Linux lesson · Unomarchy Learn</title>
+<meta name="description" content="Write a short Linux exercise, try it in the browser and export its lesson file for community review.">
+<link rel="canonical" href="https://unomarchy.com/create-lesson">
+<link rel="stylesheet" href="/guide.css">
+<link rel="stylesheet" href="/playground.css">
+<link rel="stylesheet" href="/create-lesson.css">
+</head>
+<body class="wide">
+<nav aria-label="Main">
+  <a href="https://learn.unomarchy.com/" rel="noreferrer"><span>un</span>omarchy Learn</a>
+  <a href="/learn">Lessons</a>
+  <a href="/explore">Explore</a>
+  <a href="/create-lesson" aria-current="page">Create a lesson</a>
+</nav>
+<main>
+  <header>
+    <p class="eyebrow">Unomarchy Learn</p>
+    <h1>Teach one Linux skill</h1>
+    <p class="lead">Start with this example. Write your own steps and check the result in a fresh terminal. Download your draft before leaving this page.</p>
+    <a class="jump" href="#preview">Jump to preview ↓</a>
+  </header>
+  <details id="agent">
+    <summary>Use an AI agent</summary>
+    <p>Copy the lesson format and embedding instructions into your agent. Add a topic, such as “Teach beginners to count matching log entries.” You can also save the skill for future lessons.</p>
+    <div class="row">
+      <button type="button" id="copySkill" hidden>Copy agent instructions</button>
+      <a id="skill" href="/skills/unomarchy-lesson/SKILL.md" download="SKILL.md">Download SKILL.md ↓</a>
+    </div>
+    <p id="skillStatus" role="status"></p>
+    <label id="skillFallback" hidden>Copy the instructions below<textarea id="skillText" rows="5" readonly></textarea></label>
+    <div id="importer" hidden>
+      <label>Paste lesson JSON<textarea id="incoming" rows="4" maxlength="32768" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder='{"slug":"my-lesson","track":"community",…}'></textarea></label>
+      <small>Paste just the JSON. Loading replaces the example. Read each step before you type it. This page never sends your draft to an agent or runs the steps for you.</small>
+      <button type="button" id="loadDraft">Load draft</button>
+      <p id="importStatus" role="status"></p>
+    </div>
+  </details>
+  <noscript>Enable JavaScript to edit and test a lesson.</noscript>
+  <div id="editor" hidden>
+    <form id="draft" autocomplete="off" spellcheck="false" autocorrect="off" novalidate>
+      <fieldset>
+        <legend><span>01</span> Write the lesson</legend>
+        <label>Title<input id="title" value="Save a reading list" required maxlength="85"></label>
+        <div class="pair">
+          <label>Lesson ID<input id="slug" value="reading-list" required maxlength="48" autocapitalize="off" aria-describedby="idHelp"></label>
+          <label>Minutes<input id="minutes" type="number" value="3" required min="1" max="15"></label>
+        </div>
+        <small id="idHelp">Use lowercase letters, digits and hyphens.</small>
+        <label>Goal<textarea id="goal" rows="2" required maxlength="420">Save a book title in a file and read it back.</textarea></label>
+        <label>Steps<textarea id="steps" rows="5" required aria-describedby="stepHelp">Run `echo dune > reading.txt` to save a book title.
+Run `cat reading.txt` to read the file. Check the word on screen.</textarea></label>
+        <small id="stepHelp">Write 2–8 steps, one per line. Use backticks for <code>`commands`</code>.</small>
+        <label>Expected result<textarea id="result" rows="2" required maxlength="420">The file `reading.txt` contains one line that says `dune`.</textarea></label>
+        <label>Hint<textarea id="hint" rows="2" required maxlength="420">Run `pwd` to check your directory. Enter `cd ~` to return home.</textarea></label>
+        <label>Try a variation<textarea id="variation" rows="2" required maxlength="420">Append a second book with `echo emma >> reading.txt`. Which line comes first?</textarea></label>
+      </fieldset>
+      <fieldset>
+        <legend><span>02</span> Check the result</legend>
+        <p>Pick one file or directory under the learner’s home folder. The check runs inside the session.</p>
+        <div class="pair">
+          <label>Relative path<input id="path" value="reading.txt" required autocapitalize="off" maxlength="195"></label>
+          <label>Look for<select id="kind"><option value="file">File</option><option value="directory">Directory</option></select></label>
+        </div>
+        <div id="fileOptions">
+          <label class="tick"><input id="exact" type="checkbox" checked>Check exact contents</label>
+          <div id="match">
+            <label>File contents<textarea id="content" rows="2" maxlength="512" autocapitalize="off">dune</textarea></label>
+            <label class="tick"><input id="newline" type="checkbox" checked>Include a final line break as <code>echo</code> does</label>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend><span>03</span> Credit the author</legend>
+        <label>GitHub username <span class="dim">(optional)</span><input id="author" autocapitalize="off" maxlength="39" placeholder="your-handle"></label>
+        <small>Leave this blank to omit credit. Shared lesson files are public. Use only sample data and material you can share.</small>
+      </fieldset>
+    </form>
+    <aside id="preview" aria-label="Lesson preview and export" tabindex="-1">
+      <article>
+        <div class="bar"><span class="eyebrow">Preview</span><span id="time"></span></div>
+        <div class="preview-body">
+          <h2 id="heading"></h2>
+          <p id="preview-goal"></p>
+          <ol id="instructions"></ol>
+          <details>
+            <summary>Hint, result and variation</summary>
+            <h3>Hint</h3><p id="tip"></p>
+            <h3>Expected result</h3><p id="expected"></p>
+            <h3>Try a variation</h3><p id="extra"></p>
+          </details>
+        </div>
+        <div id="terminal" hidden>
+          <div id="surface" aria-label="Temporary Linux terminal"></div>
+        </div>
+        <div class="controls">
+          <p id="invalid" role="alert"></p>
+          <p id="status" role="status"></p>
+          <div class="row">
+            <button type="button" class="cta" id="start">Test in Linux</button>
+            <button type="button" class="cta" id="grade" hidden>Check my work</button>
+            <button type="button" id="stop" hidden>End test</button>
+          </div>
+          <small id="privacy">You type the commands. The first test downloads Linux. Your draft stays in this tab.</small>
+        </div>
+      </article>
+      <section aria-labelledby="shareTitle">
+        <h2 id="shareTitle">Share for review</h2>
+        <div class="row">
+          <button type="button" id="download">Download JSON</button>
+          <button type="button" id="copy">Copy JSON</button>
+        </div>
+        <p id="exportStatus" role="status"></p>
+        <label hidden id="manual">Select and copy your lesson<textarea id="output" readonly rows="5"></textarea></label>
+        <p>Propose your lesson in a <a id="issue" href="https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml" target="_blank" rel="noopener noreferrer">new GitHub issue ↗</a>. The form opens blank. Add only what you want to share.</p>
+        <a href="https://github.com/yuanhao/unomarchy/blob/main/docs/contributing-guides.md" target="_blank" rel="noopener noreferrer">Contributor guide ↗</a>
+      </section>
+      <a class="jump" href="#draft">Back to the editor ↑</a>
+    </aside>
+  </div>
+</main>
+<script type="module" src="/create-lesson.mjs"></script>
+</body>
+</html>

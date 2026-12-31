@@ -1,0 +1,19 @@
+{
+  "slug": "redirect",
+  "track": "linux",
+  "order": 4,
+  "title": "Save output in a file",
+  "goal": "Capture a line of terminal output and read it back.",
+  "minutes": 2,
+  "steps": [
+    "Run `echo welcome`. By default the text appears in the terminal.",
+    "Run `echo welcome > greeting.txt`. The shell sends that line to the file. The `>` operator replaces any existing contents.",
+    "Run `cat greeting.txt` to print the file on screen."
+  ],
+  "result": "The file `greeting.txt` contains one line that reads `welcome`.",
+  "variation": "Send the output of `pwd` to a new file called `location.txt`. What does `cat location.txt` show?",
+  "hint": "Keep the space between `echo` and `welcome`. Bash treats the first word as the name of the command.",
+  "checks": [
+    { "kind": "file", "path": "greeting.txt", "content": "welcome\n" }
+  ]
+}

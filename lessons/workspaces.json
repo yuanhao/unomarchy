@@ -1,0 +1,18 @@
+{
+  "slug": "workspaces",
+  "track": "omarchy",
+  "order": 3,
+  "title": "Keep two tasks on separate workspaces",
+  "goal": "Give each terminal its own workspace and switch between them.",
+  "minutes": 3,
+  "steps": [
+    "Open a terminal with `Alt + Enter` on workspace 1.",
+    "Run `echo notes` to label the terminal, then use `Alt + 2` to switch to workspace 2.",
+    "Open another terminal with `Alt + Enter`.",
+    "Run `echo build` here, then use `Alt + 1` to find the first terminal.",
+    "Press `Alt + 2` to return to the second terminal."
+  ],
+  "result": "Each workspace has its own terminal. The guide checks the windows and the workspace switches. The labels help you tell them apart.",
+  "variation": "Use `Alt + Ctrl + Tab` to revisit the previous workspace. Predict where the same shortcut will take you a second time.",
+  "hint": "Look for the active workspace number on the bar before opening each terminal. If you have two together, close one with `Alt + W` and open another on the empty workspace."
+}

@@ -1,0 +1,17 @@
+{
+  "slug": "hyprland",
+  "track": "omarchy",
+  "order": 2,
+  "title": "Choose which terminal gets your keys",
+  "goal": "Practice Hyprland window tiling and change focus with the arrow keys.",
+  "minutes": 3,
+  "steps": [
+    "Press `Alt + Enter` to open a terminal on workspace 1.",
+    "Press `Alt + Enter` again. Find the highlighted border around the active window.",
+    "Hold `Alt` and press the arrow pointing toward the other tile. Watch the border move.",
+    "Press `Alt + 2` to leave the pair on workspace 1."
+  ],
+  "result": "Focus determines which terminal receives your keystrokes. The fast browser desktop draws these windows and reproduces the tiling shortcuts.",
+  "variation": "Return with `Alt + 1`. Run `echo first` in one tile and `echo second` in the other. Switch focus and press the up arrow to recall that terminal’s last command.",
+  "hint": "Use left or right for side-by-side tiles and up or down for stacked tiles. Moving the pointer into another window can also move focus."
+}

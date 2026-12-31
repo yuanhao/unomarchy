@@ -1,0 +1,17 @@
+{
+  "slug": "fullscreen",
+  "track": "omarchy",
+  "order": 5,
+  "title": "Focus on one window in full screen",
+  "goal": "Expand one terminal, then recover the tiled layout.",
+  "minutes": 2,
+  "steps": [
+    "Open a terminal with `Alt + Enter` on workspace 1.",
+    "Use `Alt + Enter` again to make a pair of tiles.",
+    "Press `Alt + F` to fill the desktop with one terminal. The guide hides until you use the same shortcut again.",
+    "Use `Alt + F` again to restore both tiles."
+  ],
+  "result": "Full screen temporarily hides the other tile. Both terminals are still running when the layout returns.",
+  "variation": "Focus the other terminal with Alt and an arrow. Repeat the toggle and check which window expands.",
+  "hint": "Use the shortcut inside the desktop. On a phone, tap Super and F, wait a moment, then tap Super and F again to restore the guide."
+}

@@ -1,0 +1,15 @@
+{
+  "slug": "themes",
+  "track": "omarchy",
+  "order": 7,
+  "title": "Change your Omarchy theme",
+  "goal": "Choose Gruvbox from the theme picker and compare its colors.",
+  "minutes": 2,
+  "steps": [
+    "Open the theme picker with `Alt + Ctrl + T` and choose Gruvbox. You can also open it through Appearance → Theme in the menu.",
+    "Wait for Gruvbox to appear on the bar and desktop. If you picked another theme, reopen the picker and choose Gruvbox."
+  ],
+  "result": "The desktop reads the active theme from Linux. Open a terminal with `Alt + Enter` to see its colors.",
+  "variation": "Try a light theme next. Which terminal background and text colors feel easiest to read?",
+  "hint": "If the host computer handles the shortcut, press Alt + Space to open the desktop menu. On touch, tap Super, Ctrl and T in sequence."
+}

@@ -3,43 +3,15 @@ import { track } from "./track.mjs";
 import { copyLink } from "./playground.mjs";
 import { softKeys } from "./touch-keys.mjs";
 import { startSolo } from "./solo.mjs";
-
-const exercises = {
-  linux: {
-    title: "Make a directory",
-    steps: ["At the prompt, type `mkdir practice` and press Enter.", "Run `ls` to see your new directory."],
-    verify: "test -d /home/user/practice",
-    retry: "Look for a directory called practice in your home folder.",
-    success: "Your practice directory exists.", next: "vim"
-  },
-  vim: {
-    title: "Save your first edit",
-    steps: ["Press `i` to enter insert mode.", "Type `hello` and press Escape.", "Type `:w` and press Enter to save notes.md."],
-    verify: "test -f /home/user/notes.md && test \"$(head -c 12 /home/user/notes.md)\" = 'hello' && test \"$(wc -c </home/user/notes.md)\" -le 6",
-    retry: "Save just the word hello in notes.md. Press Escape, then type :w and press Enter.",
-    success: "Vim saved hello to notes.md in this session.", next: "python"
-  },
-  python: {
-    title: "Calculate with Python",
-    steps: ["At the Python prompt, type `check(6 * 7)` and press Enter.", "The lesson helper prints your result. Can you get 42 with a different expression?"],
-    verify: "test -f /tmp/lesson-answer && test \"$(head -c 8 /tmp/lesson-answer)\" = pass",
-    retry: "Use check() around an expression that gives 42.",
-    success: "Your expression returned 42.", next: "git"
-  },
-  git: {
-    title: "Start a Git project",
-    steps: ["Type `git init demo` and press Enter.", "Inspect the new project with `git -C demo status`."],
-    verify: "test -d /home/user/demo/.git && git -C /home/user/demo rev-parse --is-inside-work-tree | grep -qx true",
-    retry: "Create a Git repository called demo in your home directory.",
-    success: "Git recognizes demo as a working tree.", next: "omarchy"
-  }
-};
+import { lessons, lessonFor, nextLesson } from "./lessons.mjs";
+import { markComplete } from "./progress.mjs";
+import { verifyTask } from "./lab-checks.mjs";
 
 const el = id => document.getElementById(id);
 const session = experience(location.pathname);
 const names = { terminal: "Terminal", vim: "Vim", python: "Python" };
 const input = session?.app;
-const exercise = session?.kind === "play" ? exercises[session.id] : null;
+const exercise = session?.kind === "play" ? lessonFor(session.id) : null;
 const label = names[input];
 let linux, removeKeys, exited = false;
 function message(text, retry = false) {
@@ -59,31 +31,67 @@ async function share() {
   if (!exited && (document.activeElement === button || document.activeElement === document.body)) linux?.focus();
 }
 
+// Keep author text inert. A pair of backticks only changes the typeface.
+function writeText(element, text) {
+  element.replaceChildren();
+  text.split("`").forEach((value, i) => {
+    if (i % 2 === 0) element.append(value);
+    else {
+      const code = document.createElement("code");
+      code.textContent = value;
+      element.append(code);
+    }
+  });
+}
+
 function lesson(task) {
   el("tutorial").hidden = false;
-  el("guideLink").href = "/learn/" + session.id;
+  el("guideLink").href = "/learn/" + task.slug;
+  const section = { linux: "Linux", extra: "More practice", community: "Community" }[task.track];
+  const count = lessons.filter(l => l.track === task.track).length;
+  el("lessonNumber").textContent = task.order
+    ? `${section} · ${task.order}/${count} · ${task.minutes} min`
+    : `${section} · ${task.minutes} min`;
   el("task").textContent = task.title;
+  writeText(el("goal"), task.goal);
   for (const step of task.steps) {
     const li = document.createElement("li");
-    step.split("`").forEach((value, i) => {
-      if (i % 2 === 0) li.append(value);
-      else { const code = document.createElement("code"); code.textContent = value; li.append(code); }
-    });
+    writeText(li, step);
     el("steps").append(li);
+  }
+  writeText(el("hint"), task.hint);
+  if (task.solution) {
+    el("solution").hidden = false;
+    for (const command of task.solution) {
+      const li = document.createElement("li");
+      const code = document.createElement("code");
+      code.textContent = command;
+      li.append(code);
+      el("commands").append(li);
+    }
   }
   el("check").onclick = async () => {
     el("check").disabled = true;
     try {
-      // Only a local exit status leaves this check. Input stays in the guest.
-      const result = await linux.vm.exec("/usr/bin/bash", ["-c", task.verify], { signal: AbortSignal.timeout(6000) });
-      if (result.exitCode !== 0) { el("answer").textContent = task.retry; return; }
-      el("answer").textContent = task.success;
+      const retry = await verifyTask(linux.vm, task);
+      if (retry) {
+        el("answer").textContent = retry;
+        return;
+      }
+      el("answer").textContent = "✓ Lesson complete";
+      if (!markComplete(task.slug)) el("answer").append(". This browser couldn’t save your progress.");
       el("answer").classList.add("verified");
+      el("instructions").hidden = true;
+      el("followUp").hidden = false;
+      writeText(el("result"), task.result);
+      writeText(el("variation"), task.variation);
+      el("lessonBody").scrollTop = 0;
       el("check").hidden = true;
-      el("continue").href = "/play/" + task.next;
-      el("continue").textContent = "Next lesson →";
+      const next = nextLesson(task.slug);
+      el("continue").href = next ? "/play/" + next.slug : "/learn";
+      el("continue").textContent = !next ? "All lessons →" : task.track === "linux" && next.track === "extra" ? "Try a bonus lab →" : "Next lesson →";
       el("continue").hidden = false;
-      track("lesson_complete", { lesson: session.id, seconds: performance.now() / 1000 });
+      track("lesson_complete", { lesson: task.slug, seconds: performance.now() / 1000 });
     } catch { el("answer").textContent = "Couldn’t check your work. Try again when the prompt is ready."; }
     finally { el("check").disabled = false; if (!exited) linux.focus(); }
   };
@@ -99,6 +107,7 @@ async function start() {
   el("share").onclick = share;
   el("help").href = exercise ? "/app/" + input : "/play/" + (input === "terminal" ? "linux" : input);
   if (exercise) { el("help").textContent = "Just " + label; lesson(exercise); }
+  track("$pageview");
   track("app_start");
   if (!window.crossOriginIsolated || typeof SharedArrayBuffer !== "function" || !globalThis.WebAssembly?.Suspending) {
     track("start_failed");

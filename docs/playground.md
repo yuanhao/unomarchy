@@ -19,9 +19,14 @@ for arrows.
 | `/themes` and `/themes/gruvbox` | Inspect previews from the matching Omarchy packages. |
 | `/try/gruvbox` | Apply Gruvbox with Omarchy's own command and open a terminal. Switch to workspace 2 to inspect the wallpaper. |
 | `/learn` and `/learn/vim` | Read the steps, expected result and a variation before starting. |
-| `/play/omarchy`, `/play/hyprland`, `/play/themes` | Practice opening terminals, tiling, focusing windows, changing workspaces and applying a theme. The page draws the fast shell. `/index.html` runs the separate Hyprland and Quickshell desktop. |
-| `/play/linux`, `/play/vim`, `/play/python`, `/play/git` | Work in one real Linux program. The local guest checks the directory, saved file, calculation or Git repository on request. |
+| Eight Omarchy exercises from `/play/omarchy` to `/play/arrange` | Tile, focus, move and close windows. Change workspace, full screen, floating mode and theme. The page draws the fast shell. `/index.html` runs the separate Hyprland and Quickshell desktop. |
+| Twelve shell exercises from `/play/linux` to `/play/project` | Use a real terminal and check files, contents, directories and permissions. Finish with a filtered log report. |
+| `/play/vim`, `/play/python`, `/play/git` | Bonus exercises check a saved file, numeric answer or local repository. |
+| `/create-lesson` | Draft one terminal activity, try it and export its JSON for [review](contributing-guides.md). |
+| `/embed/learn/<slug>` and `/embed/app/<slug>` | [Preview cards](embedding.md) open a fresh session in another tab or run an app inline on compatible sites. |
 | `/app/terminal`, `/app/vim`, `/app/python` | Open just Bash, Vim with `notes.md` or Python. These launch Foot and its child directly on the same Arch image. |
+
+A local completion mark remembers which lessons passed in this browser. The Learn page can reset just those marks. Draft text, Linux files and submitted answers stay outside the progress store.
 
 Every `/try`, `/play` and `/app` visit uses a temporary filesystem. Reloading,
 closing or following another link discards the session. These links skip the
@@ -47,6 +52,11 @@ profiles. If changing the image, rebuild packs for that exact image.
 
 ```sh
 node --test test/{discovery,guides,compact-pack,telemetry,stream-pack,scroll-option}.test.mjs
+npm run learn:check
+node test/learn-browser.test.mjs
+IMG=arch.erofs node test/create-lesson.test.mjs
+IMG=arch.erofs node test/linux-labs.test.mjs
+IMG=arch.erofs node test/embed-browser.test.mjs
 node test/startup.test.mjs
 IMG=arch.erofs node test/solo.test.mjs
 IMG=arch.erofs node test/touch-keys.test.mjs
@@ -80,7 +90,7 @@ Checking which element has focus in a desktop browser misses this failure.
 
 ## What the usage events mean
 
-The tracker runs on unomarchy.com only. Global Privacy Control and `?track=0`
+See the [course measurement guide](learn-analytics.md) for PostHog paths, funnel definitions and embed privacy. The main tracker runs on unomarchy.com. The educational homepage at learn.unomarchy.com counts its own visits and course links separately. Global Privacy Control and `?track=0`
 disable it. The [event filter](../site/metrics.mjs) limits fields to known paths,
 a broad channel, a known action, elapsed time, storage mode, a lesson ID or a
 known share target as appropriate. The browser holds a random ID, a first

@@ -154,7 +154,7 @@ program on its own or take you through one task. Each visit to these links start
 | Open locally | What to try |
 |---|---|
 | [Vim](http://localhost:8790/app/vim) · [Terminal](http://localhost:8790/app/terminal) · [Python](http://localhost:8790/app/python) | Edit `notes.md`, try Bash or use the Python prompt. |
-| [Learn](http://localhost:8790/learn) · [First steps](http://localhost:8790/play/omarchy) | Follow seven lessons with checks inside the browser. |
+| [Learn](http://localhost:8790/learn) · [First steps](http://localhost:8790/play/omarchy) | Practice eight Omarchy and twelve Linux lessons, plus Vim, Python and Git. |
 | [Themes](http://localhost:8790/themes) · [Gruvbox](http://localhost:8790/try/gruvbox) | Preview a theme, then open it in a temporary desktop. |
 
 These links use the Arch image. They leave the saved desktop alone, skip the guest internet relay and
@@ -162,9 +162,22 @@ discard changes on reload or close. Sharing sends a route only. For a persistent
 `/desktop` and check the storage indicator. See [playground behavior and tests](docs/playground.md),
 [optional smaller downloads](docs/compact-packs.md) and [contributing a guide](docs/contributing-guides.md).
 
+## Teach a Linux skill
+
+[Unomarchy Learn](https://learn.unomarchy.com/) has a quick practice quiz and a directory of published exercises. It opens each guide on the main site, keeping all Linux sessions and course progress in one place. See [the homepage guide](docs/learn-home.md) for short links, local verification and the separate deployment.
+
+The [course](http://localhost:8790/learn) starts with window tiling and ends with a [shell project](http://localhost:8790/learn/project).
+Each exercise checks a result locally. This browser can remember which lessons you completed, while lab files disappear when the session ends.
+
+- [Create a lesson](http://localhost:8790/create-lesson) in a browser, test it in a temporary terminal and export the JSON for [community review](docs/contributing-guides.md).
+- [Draft with an agent](docs/contributing-guides.md#draft-with-an-agent) using [SKILL.md](site/skills/unomarchy-lesson/SKILL.md). Paste the JSON into the editor and inspect it before testing.
+- [Embed a lesson or app](docs/embedding.md) in a blog, course or portfolio. Readers can use a separate tab on ordinary sites. Compatible isolated pages also support inline Linux apps.
+- [Check the course build](docs/contributing-guides.md) with `npm run learn:check`. The course generator uses Node and the included theme list.
+
 ## Where things are
 
 ```
+lessons/   reviewed exercise sources, one JSON file per lesson
 site/      what a visitor's browser is served, at the same paths
 image/     how the system image is built
 relay/     the relay a visitor runs on their own computer
@@ -212,7 +225,12 @@ Built files (`*.erofs`, `*.pack`, `addon*.txz`) land at the top of the repositor
     node test/startup.test.mjs           # opt-out and startup recovery without an image
     node test/touch-keys.test.mjs        # touch shortcuts and keyboard focus
     node test/solo.test.mjs              # three Linux apps and four exercises
-    node test/playground.test.mjs        # three desktop lessons and one theme
+    node test/playground.test.mjs        # eight desktop lessons and one theme
+    npm run learn:check                 # course content and generated pages
+    node test/learn-browser.test.mjs     # sharing, progress and local event capture
+    node test/linux-labs.test.mjs        # 12 terminal exercises on Linux
+    IMG=arch.erofs node test/create-lesson.test.mjs
+    IMG=arch.erofs node test/embed-browser.test.mjs
     node test/fast.test.mjs              # the machine's page end to end
     node test/desktop.test.mjs           # the Hyprland page end to end (about 4 minutes)
     node test/return.test.mjs            # return visits download next to nothing
@@ -234,6 +252,9 @@ On unomarchy.com, `track.mjs` sends PostHog a random browser ID, a known page pa
 category and usage events. These include startup times, storage mode, verified lesson completions,
 repeat completions and copies of known links. It omits arbitrary URL parameters, typed input and file
 contents. Analytics are off locally, with Global Privacy Control or when you open a page with `?track=0`.
+
+For embeds, the initial card view sends no analytics. An explicit launch uses a separate in-memory ID.
+See [course measurements](docs/learn-analytics.md) for what the counters mean.
 
 ## The internet goes through your computer
 

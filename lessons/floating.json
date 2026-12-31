@@ -1,0 +1,17 @@
+{
+  "slug": "floating",
+  "track": "omarchy",
+  "order": 6,
+  "title": "Float a terminal over a tile",
+  "goal": "Temporarily lift a window out of the tiled layout, then put it back.",
+  "minutes": 3,
+  "steps": [
+    "Press `Alt + Enter` to open a terminal on workspace 1.",
+    "Press `Alt + Enter` once more to split the space.",
+    "Use `Alt + T` to float the active terminal. Notice how the other tile expands behind it.",
+    "Keep the floating window focused and press `Alt + T` again to tile it."
+  ],
+  "result": "A floating window can overlap another. Tiling it again makes space for both windows.",
+  "variation": "With a mouse, float the window again. Hold Alt while dragging inside it to move it. Tile it again and compare the two layouts.",
+  "hint": "The shortcut acts on the focused window. If two windows float, click one and press Alt + T, then repeat with the other."
+}

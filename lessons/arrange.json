@@ -1,0 +1,23 @@
+{
+  "slug": "arrange",
+  "track": "omarchy",
+  "order": 8,
+  "title": "Challenge · Clear a busy workspace",
+  "goal": "Separate two terminals, close the spare and return to your original task.",
+  "minutes": 4,
+  "steps": [
+    "On workspace 1, open two tiled terminals. Imagine one holds your notes and the other a quick calculation.",
+    "Move one of those terminals to workspace 2 and follow it. Leave the other on workspace 1.",
+    "Close the terminal on workspace 2. Use `Alt + W` to close the focused window.",
+    "Return to workspace 1 and find the remaining terminal."
+  ],
+  "result": "The original workspace has one terminal and the second is empty. You moved a running window and chose which task to finish.",
+  "variation": "Repeat the task with three terminals. Leave two on workspace 1 and one on workspace 2. Can you make the pair trade focus?",
+  "hint": "Shift moves the active window with you when you change workspaces. Check the workspace number and the highlighted border before closing anything. Reset to retry with a clean desktop.",
+  "solution": [
+    "Press `Alt + Enter` twice, waiting for each terminal to open.",
+    "Press `Alt + Shift + 2` to move one window and follow it.",
+    "Press `Alt + W` to close the terminal on workspace 2.",
+    "Press `Alt + 1` to return to your other terminal."
+  ]
+}
