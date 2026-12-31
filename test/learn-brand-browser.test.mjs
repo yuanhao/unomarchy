@@ -3,13 +3,15 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { launchBrowser } from "./browser.mjs";
-import worker from "../deploy/learn/build/worker.mjs";
+const release = process.argv[2] === "--live";
+const dir = new URL(release ? "../deploy/learn/build/release/" : "../deploy/learn/build/preview/",import.meta.url);
+const {default:worker} = await import(new URL("worker.mjs",dir));
 const origin = "https://learn.unomarchy.com", main = "https://unomarchy.com";
 const hits = [], errors = [], links = [];
 const types = {js:"text/javascript",svg:"image/svg+xml",css:"text/css",woff2:"font/woff2"};
 const env = {ASSETS: { async fetch(r) {
   const path = new URL(r.url).pathname;
-  const bytes = await readFile(new URL("../deploy/learn/build/public"+path,import.meta.url));
+  const bytes = await readFile(new URL("public"+path,dir));
   return new Response(bytes,{headers:{"content-type":types[path.split(".").pop()]}});
 }}};
 const browser=await launchBrowser();

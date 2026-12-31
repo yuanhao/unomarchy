@@ -55,10 +55,17 @@ and the issue templates ask for it.
        bash scripts/release.sh --publish   # the same checks, then deploy, live check, tag, GitHub Release
 
 The checks: the three places agree on the number; the tag does not exist yet; nothing is uncommitted
-and `main` matches GitHub; no key, token or private path in the tracked files; the relay's tests and
+and `main` matches GitHub; no key, token or private path in the tracked files; the course checks, the relay's tests and
 the machine's end-to-end test pass. `IMAGE_FILE=other.erofs` picks the image to test and deploy
 (default `arch.erofs`). The image itself is uploaded only with `WITH_IMAGE=1`.
 
 `--publish` then deploys, starts one machine on the live site (`tools/live-check.mjs`) and checks the
 site reports the new version, and only then tags and publishes the notes. If the live check fails
 there is no tag: fix and run it again.
+
+## Releasing new lessons
+
+The main release publishes the guides, editor and exercise runtime. Check the public course,
+a desktop and shell exercise, the editor, and an embedded card before updating the separate
+[Learn homepage](learn-home.md#publish-the-homepage-independently). Follow its release checks
+from the same commit, then check the new catalog, redirects and analytics opt-out over HTTPS.

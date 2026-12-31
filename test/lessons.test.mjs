@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
+import { releasedCourse } from "../deploy/learn/catalog.mjs";
 import { lessons, lessonFor, nextLesson } from "../site/lessons.mjs";
 import { readLessons, validateLesson, catalog } from "../tools/lesson-data.mjs";
 import { pageFor } from "../site/routes.mjs";
@@ -77,6 +78,10 @@ test("scaffolding, preview, credit, catalog and sitemap work in a clean checkout
   for (const name of ["lesson-schema","theme-list","desktop-lessons","lab-checks"])copy("site/"+name+".mjs");
   copy("site/sitemap.xml");
   const run = (...args) => spawnSync(process.execPath,["tools/build-lessons.mjs",...args],{cwd:dir,encoding:"utf8"});
+  for (const slug of ["learn", "create-lesson"]) {
+    assert.match(run("--new",slug).stderr,/reserved/);
+    assert(!readdirSync(join(dir,"lessons")).includes(slug + ".json"));
+  }
   const created = run("--new",sample.slug);
   assert.equal(created.status,0,created.stderr);
   assert.notEqual(run("--new",sample.slug).status,0);
@@ -91,6 +96,11 @@ test("scaffolding, preview, credit, catalog and sitemap work in a clean checkout
   assert.match(guide,/@author-1/);
   assert.match(guide,/\/play\/write-note/);
   assert.match(readFileSync(join(dir,"site/sitemap.xml"),"utf8"),/\/learn\/write-note/);
+  const expanded = releasedCourse(readFileSync(join(dir,"site/learn.html"),"utf8"));
+  assert.equal(expanded.lessons.find(l => l.id === sample.slug).section,"community");
+  const lastBonus = lessons.filter(l => l.track === "extra").at(-1);
+  const lastGuide = readFileSync(join(dir,"site/learn/"+lastBonus.slug+".html"),"utf8");
+  assert.doesNotMatch(lastGuide, /class="next"[^\n]*href="\/learn\//);
   rmSync(source);
   assert.equal(run().status,0);
   assert(!readdirSync(join(dir,"site/learn")).includes(sample.slug+".html"));

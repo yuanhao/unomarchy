@@ -91,7 +91,7 @@ export function coursePages(themeData, version) {
   const lessons = readLessons(), pages = new Map();
   const add = (path, data) => pages.set(path, page(path, data));
   add("/learn", overview(lessons));
-  lessons.forEach((l,i) => add("/learn/" + l.slug, guide(l, lessons[i+1])));
+  lessons.forEach((l,i) => add("/learn/" + l.slug, guide(l, lessons[i+1]?.track === "community" ? null : lessons[i+1])));
   gallery(add, lessons, themeData, version);
   return { lessons, pages };
 }

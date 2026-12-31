@@ -9,7 +9,7 @@
     "start": "node serve.mjs",
     "learn:new": "node tools/build-lessons.mjs --new",
     "learn:build": "node tools/build-lessons.mjs",
-    "learn:check": "node tools/build-lessons.mjs --check && node --test test/guides.test.mjs test/lessons.test.mjs test/discovery.test.mjs test/learn-brand.test.mjs",
+    "learn:check": "node tools/build-lessons.mjs --check && node --test test/guides.test.mjs test/lessons.test.mjs test/discovery.test.mjs test/learn-brand.test.mjs test/embed.test.mjs test/telemetry.test.mjs",
     "learn:home": "node deploy/learn/build.mjs --local",
     "learn:preview": "node tools/build-lessons.mjs && node serve.mjs"
   },

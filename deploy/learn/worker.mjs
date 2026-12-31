@@ -8,6 +8,7 @@ const paths = [
   ["desktop","Omarchy desktop","Manage windows and workspaces with the keyboard."],
   ["shell","Linux terminal","Work with files and folders from a shell prompt."],
   ["tools","Developer tools","Try a text editor, a Python prompt and a Git repository."],
+  ["community","Community exercises","Try terminal tasks contributed by other learners."],
 ];
 const policy = [
   "default-src 'none'", "script-src 'self'", "style-src 'self'", "img-src 'self'", "font-src 'self'",
@@ -16,6 +17,7 @@ const policy = [
 function page({lessons,editor}, link) {
   const section = ([id,name,goal]) => {
     const group = lessons.filter(l=>l.section === id);
+    if (!group.length) return "";
     return `<article id="${id}">
 <h3>${name}</h3>
 <p>${goal}</p>
@@ -99,7 +101,7 @@ export function makeLearn(config) {
       const match = /^\/(?:learn\/|play\/)?([a-z0-9-]+)\/?$/.exec(path);
       let destination;
       if (path === "/learn" || path === "/learn/") destination = "/learn";
-      else if (config.editor && path === "/create-lesson") destination = path;
+      else if (config.editor && (path === "/create-lesson" || path === "/create-lesson/")) destination = "/create-lesson";
       else if (match && slugs.has(match[1])) destination = (path.startsWith("/play/") ? "/play/" : "/learn/") + match[1];
       if (destination) return new Response(null,{status:302,headers:{...headers,location:link(destination)}});
       return respond('<!doctype html><meta charset="utf-8"><title>Lesson unavailable</title><p>That lesson is unavailable. <a href="/'+(off?"?track=0":"")+'">Browse Unomarchy Learn</a></p>',"text/html",404);

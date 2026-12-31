@@ -38,6 +38,7 @@ LEAK=$(git grep -n -I -E '(sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|gith
 [ -z "$LEAK" ] || { echo "$LEAK" | cut -c1-160 >&2; stop "the lines above look like a key, a token or a private path"; }
 ok "no key, token or private path in the tracked files"
 
+npm run learn:check || stop "the course or generated Learn pages failed validation"
 node --test test/relay.test.mjs >/dev/null 2>&1 || stop "test/relay.test.mjs fails"
 ok "the relay's tests pass"
 if [ -f "$IMAGE_FILE" ]; then
