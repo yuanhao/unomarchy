@@ -1,3 +1,4 @@
+import { legacyTarget } from "../site/legacy.mjs";
 import { pageFor, previousAddress } from "../site/routes.mjs";
 // unomarchy in public: the page (static assets), the system image (R2, by byte range, cached at the
 // edge). The machine's internet does not pass through here: a visitor runs the relay on their own
@@ -80,6 +81,8 @@ export default {
     if (path === "/geo") { const cf = request.cf || {}; return json({ name: cf.city || "", latitude: parseFloat(cf.latitude), longitude: parseFloat(cf.longitude), country: cf.country || "", timezone: cf.timezone || "" }); }
 
 
+    const legacy = legacyTarget(url,env.LEGACY_COURSE_ORIGIN);
+    if (legacy) return new Response(null,{status:302,headers:{location:legacy,"cache-control":"no-store","referrer-policy":"no-referrer","cross-origin-resource-policy":"cross-origin"}});
     const previous = previousAddress(url);
     if (previous) return Response.redirect(new URL(previous + url.search, url).href, path === "/" ? 302 : 301);
     const page = pageFor(path);
@@ -93,7 +96,6 @@ export default {
     for (const [k, v] of Object.entries(ISOLATE)) out.headers.set(k, v);
     out.headers.set("x-content-type-options", "nosniff"); out.headers.set("referrer-policy", "no-referrer");
     // The machine's pages are an app, not a page to find: search results should land on the homepage.
-    if (path === "/skills/unomarchy-lesson/SKILL.md") out.headers.set("content-type","text/markdown; charset=utf-8");
     if (page === "/embed.html") out.headers.set("cross-origin-resource-policy", "cross-origin");
     if (NOINDEX.has(page || path)) out.headers.set("x-robots-tag", "noindex");
     return out;

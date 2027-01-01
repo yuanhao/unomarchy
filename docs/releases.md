@@ -67,7 +67,10 @@ there is no tag: fix and run it again.
 
 ## Releasing new lessons
 
-The main release publishes the guides, editor and exercise runtime. Check the public course,
-a desktop and shell exercise, the editor, and an embedded card before updating the separate
-[Learn homepage](learn-home.md#publish-the-homepage-independently). Follow its release checks
-from the same commit, then check the new catalog, redirects and analytics opt-out over HTTPS.
+The main course contains eight Omarchy desktop lessons. Before releasing the change from v0.4.0, set `LEGACY_COURSE_ORIGIN` on the main Worker to the separate, verified HTTPS origin serving the earlier general course. Use a bare origin without a trailing slash, path or query. Keep this binding in the configuration used for later releases.
+
+Verify the [legacy route map](../site/legacy.mjs) with `node --test test/legacy.test.mjs`. Check that the actual destination serves each former guide, exercise and embedded card at the same path. Test the previous authoring address too. Confirm that only the opt-out `?track=0` survives and that an ordinary blog can still open the exercise from an embed. For local checks, the preview server also accepts a loopback HTTP origin via the same environment variable.
+
+Without the binding, old activity links fall back to a standalone app or app card and the old authoring link opens the course index. Those fallbacks do not preserve the exact exercises. Verify the destination before switching the public routes.
+
+Check the course index, first and last desktop activities, standalone apps and an embedded card before updating the separate [Learn homepage](learn-home.md#publish-the-homepage-independently). Follow its release checks from the same commit, then check the new catalog, redirects and analytics opt-out over HTTPS.

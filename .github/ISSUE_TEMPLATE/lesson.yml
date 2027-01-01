@@ -1,5 +1,5 @@
 name: Propose a lesson
-description: Share a runnable exercise, a teaching idea or a correction.
+description: Suggest an Omarchy desktop activity or correction.
 title: "[Learn] "
 body:
   - type: markdown
@@ -7,7 +7,7 @@ body:
       value: |
         This issue is public. Use original examples or material you have permission to publish.
         Keep student details, personal files, passwords, private screenshots and access tokens out of the issue.
-        You can try the [lesson editor](https://unomarchy.com/create-lesson) and paste its exported JSON below.
+        Start with the [Omarchy lessons](https://unomarchy.com/learn) to check existing coverage.
   - type: textarea
     id: outcome
     attributes:
@@ -18,8 +18,8 @@ body:
   - type: textarea
     id: lesson
     attributes:
-      label: Lesson JSON or written steps
-      description: Paste your exported file or describe the actions, expected result, hint and a variation.
+      label: Omarchy steps
+      description: Describe the shortcuts or actions, expected result, hint and a variation.
       render: text
     validations:
       required: true

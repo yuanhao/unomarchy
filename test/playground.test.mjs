@@ -70,8 +70,12 @@ try {
   async function complete(id) {
     await wait(() => document.querySelector('#field-guide [data-complete="true"]'));
     assert.equal(await page.evaluate(async slug => (await import("/progress.mjs")).completedLessons().has(slug), id), true);
-    const target = new URL(await page.locator('#field-guide a[href*="/play/"]').getAttribute("href"), base);
-    assert.equal(target.href, base + "/play/" + nextLesson(id).slug + "?track=0");
+    const next = nextLesson(id);
+    const target = next ? "/play/" + next.slug : "/learn";
+    const links = page.locator('#field-guide a[href*="/play/"]');
+    assert.equal(await links.count(), next ? 1 : 0);
+    const link = next ? links : page.locator('#field-guide a[href*="/learn"]');
+    assert.equal(new URL(await link.getAttribute("href"), base).href, base + target + "?track=0");
     const variation = page.locator("#field-guide details");
     assert.equal(await variation.count(), 1);
     await variation.locator("summary").click();

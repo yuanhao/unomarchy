@@ -63,7 +63,6 @@ h1 { font-size: clamp(21px, 4.6vw, 30px); line-height: 1.18; letter-spacing: -.0
 code { color: #bb9af7; font: inherit; white-space: pre-wrap }
 footer { margin-top: auto; padding: 8px var(--gutter) 18px }
 #message { color: var(--dim); font-size: 12px; margin-bottom: 8px }
-#message.success { color: var(--green) }
 button, a {
   cursor: pointer;
   font: 600 13px/1.4 JetBrains, ui-monospace, monospace;
@@ -78,13 +77,13 @@ a:hover, button:hover, button[aria-pressed=true] { color: white; text-decoration
 button:disabled { color: #7a82a5; cursor: default; text-decoration: none }
 #previous, #next { min-width: 34px; padding: 4px; font-size: 18px; border: 1px solid var(--line); border-radius: 5px }
 #hint { padding: 5px 2px }
-#start, #check, #open { border-radius: 5px }
-#start, #check, body:not(.running) #start[hidden] ~ #open {
+#start, #open { border-radius: 5px }
+#start, body:not(.running) #start[hidden] ~ #open {
   padding: 10px 15px;
   color: #121728;
   background: var(--blue);
 }
-#start:hover, #check:hover, body:not(.running) #start[hidden] ~ #open:hover { background: var(--ink) }
+#start:hover, body:not(.running) #start[hidden] ~ #open:hover { background: var(--ink) }
 #close { padding: 3px 0 }
 #bench { position: relative; flex: 1; min-height: 134px; overflow: hidden }
 #bench #surface { position: absolute; inset: 0; overflow: hidden }
@@ -105,5 +104,5 @@ button:disabled { color: #7a82a5; cursor: default; text-decoration: none }
   .row { gap: 6px }
   footer { padding: 4px var(--gutter) 12px }
   button, a { font-size: 12px }
-  #start, #check { padding-inline: 8px }
+  #start { padding-inline: 8px }
 }

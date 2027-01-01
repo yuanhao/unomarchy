@@ -39,10 +39,10 @@
   <li>AI agents are set up inside the desktop, by you. Any key you enter stays in the machine in this tab.</li>
   <li>The standard desktop can request forecasts for an approximate location and look up cities through Open-Meteo. Use <code>?net=0</code> to disable both. Shared theme and lesson sessions already have these lookups disabled.</li>
   <li>No account.</li>
-  <li>Learn stores completed lesson IDs in this browser. Reset progress on <a href="/learn">Learn</a> to clear the marks. Creator drafts stay in the tab unless you copy or download them. Only submit material you want to make public.</li>
-  <li>Embedded cards send no PostHog event on display. A launch, inline start or verified inline result can send the reviewed activity path and launch mode with a random ID that lasts only for that card. We exclude the host page address and share no grades with the host.</li>
+  <li>Learn stores completed lesson IDs in this browser. Reset progress on <a href="/learn">Learn</a> to clear the marks.</li>
+  <li>Embedded cards send no PostHog event on display. An explicit launch or inline app start can send the activity path and launch mode with a random ID that lasts only for that card. We exclude the host page address and keep lesson progress in the browser.</li>
   <li>We use PostHog to count page views, starts, readiness times, errors, film sound, relay connections, theme launches, link and embed copies and completed exercises. We count a return when the same browser completes another exercise on days 2–7. This uses a random browser ID, a first completion day and a return flag in local storage. We send known page names and broad referral categories. We exclude commands, file contents, query strings, screenshots and clipboard contents. Add <code>?track=0</code> to opt out when browsing, or use Global Privacy Control. Blocking storage also disables the main site’s counts.</li>
-  <li>The <a href="https://learn.unomarchy.com/" rel="noreferrer">Learn homepage</a> counts visits and clicks into the course separately. It uses its own browser ID and never sends quiz answers. Lessons and Linux sessions open here on unomarchy.com.</li>
+  <li>The <a href="https://learn.unomarchy.com/" rel="noreferrer">Learn homepage</a> counts visits and clicks into the course separately. It uses its own browser ID. Lessons and Linux sessions open here on unomarchy.com.</li>
 </ul>
 
 <h2>Limits of the internet from inside</h2>

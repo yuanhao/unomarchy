@@ -347,7 +347,7 @@ for (const [path, html] of pages) {
 }
 // Everything a search engine should find: the homepage, about, the pages above, and the start options
 // and internet pages.
-const urls = ["/", "/about", "/create-lesson", "/options.html", "/internet.html", ...pages.keys()];
+const urls = ["/", "/about", "/options.html", "/internet.html", ...pages.keys()];
 writeFileSync(join(SITE, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc></url>`).join("\n")}
@@ -359,7 +359,7 @@ writeFileSync(join(SITE, "llms.txt"), `# unomarchy
 
 - Start it: ${ORIGIN}/desktop
 - Curated apps, lessons and temporary theme previews: ${ORIGIN}/explore
-- Hands-on lessons in shortcuts, tiling, themes, Vim, Linux, Python and Git: ${ORIGIN}/learn
+- Hands-on Omarchy lessons in shortcuts, tiling, workspaces and themes: ${ORIGIN}/learn
 - Try one app in a temporary session: ${ORIGIN}/app/vim, ${ORIGIN}/app/terminal or ${ORIGIN}/app/python
 - How window management works: ${ORIGIN}/omarchy-vs-traditional-desktop
 - Ways to try Omarchy without installing it, compared (browser tab, Try Omarchy app for Mac and Windows, tryomarchy.dev, a VM): ${ORIGIN}/try-omarchy

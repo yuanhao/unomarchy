@@ -4,27 +4,11 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { coursePages, writeCatalog } from "./course-pages.mjs";
 import { omarchyVersion, themes } from "../site/theme-list.mjs";
 import { ORIGIN } from "./guide-layout.mjs";
-import { validateLesson } from "./lesson-data.mjs";
 
 const root = new URL("../", import.meta.url);
 const file = path => new URL("site/" + path, root);
 const check = process.argv[2] === "--check";
-if (process.argv[2] === "--new") {
-  const slug = process.argv[3];
-  const sample = {
-    slug, track:"community", title:"Make a reading list", minutes:3,
-    goal:"Create a folder and save your first book title.",
-    steps:["Run `mkdir reading` to create a folder.","Run `echo Frankenstein > reading/list.txt` and inspect the file with `cat reading/list.txt`."],
-    result:"The list in `reading` contains one title.",
-    hint:"Use `pwd` to make sure you are in your home directory.",
-    variation:"Append a second book using `>>`. What happens if you use `>` instead?",
-    checks:[{ kind:"file", path:"reading/list.txt", content:"Frankenstein\n" }]
-  };
-  if (!slug) throw Error("Provide a slug, e.g. npm run learn:new -- reading-list");
-  validateLesson(sample,slug+".json");
-  writeFileSync(new URL("lessons/"+slug+".json",root), JSON.stringify(sample,null,2)+"\n", {flag:"wx"});
-  console.log(`Edit lessons/${slug}.json and run npm run learn:build after edits. Preview /learn/${slug} and /play/${slug}.`);
-}
+if (process.argv.length > (check ? 3 : 2)) throw Error("Use npm run learn:build or npm run learn:check.");
 function emit(name, content) {
   if (!check) return writeFileSync(file(name),content);
   if (!existsSync(file(name)) || readFileSync(file(name),"utf8") !== content)

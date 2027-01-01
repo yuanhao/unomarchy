@@ -7,7 +7,7 @@ export const listSchema = (items) => ({
 
 export function embed(path) {
   return `<details data-embed="${esc(path)}" hidden><summary>Embed on your site</summary>
-<p>Readers can explore steps here and open a temporary session in a new tab. Compatible sites can run terminal apps inline.</p>
+<p>${path.startsWith("/app/") ? "Compatible sites can run this app inline. A new tab also works." : "Readers can preview the steps here and open a temporary Omarchy desktop in a new tab."}</p>
 <label>HTML for your page<textarea readonly rows="5" spellcheck="false"></textarea></label>
 <div class="actions"><button type="button" data-snippet>Copy HTML</button><button type="button" data-preview>Preview</button><small role="status"></small></div>
 </details>`;
@@ -22,9 +22,9 @@ const apps = [
   ["vim", "Vim", "Write a note in Vim. Press i to type, then Esc and :w to save it during this visit.", "students teachers developers"],
   ["python", "Python", "Experiment with a live Python prompt. Try sum(range(11)) and change the limit.", "students teachers developers"],
 ].map(([slug, title, goal, audience]) => ({ title, goal, audience, path: "/app/" + slug }));
-const activities = lessons.map(({slug, title, goal, track}) => ({
-  title, goal, audience: track === "omarchy" ? "new students teachers" + (slug === "themes" ? " themes" : "") : "students teachers developers",
-  path: "/learn/" + slug, more: !["omarchy", "linux", "project"].includes(slug)
+const activities = lessons.map(({slug, title, goal}) => ({
+  title, goal, audience: "new students teachers" + (slug === "themes" ? " themes" : ""),
+  path: "/learn/" + slug, more: !["omarchy", "hyprland", "themes"].includes(slug)
 }));
 const picks = ["gruvbox", "tokyo-night", "catppuccin-latte"];
 const previews = [...themeData.filter(d => picks.includes(d.t)), ...themeData.filter(d => !picks.includes(d.t))]
@@ -47,15 +47,15 @@ ${item.path.startsWith("/app/") ? embed(item.path) : ""}
 }
 add("/explore", {
   title: "Explore Omarchy themes, Linux apps and interactive lessons · unomarchy",
-  description: "Try a themed Omarchy desktop, run Vim or Python, or share a Linux exercise with a class. A curated collection of temporary browser sessions.",
+  description: "Try a themed Omarchy desktop, run Vim or Python, or share an Omarchy exercise with a class. A curated collection of temporary browser sessions.",
   h1: "Explore Omarchy", wide: true,
   body: `<p class="lead">Try a theme, open a Linux app or share a lesson. Every example gives the next person a fresh start. Your files stay with you.</p>
 <div class="filters" role="group" aria-label="Find examples" hidden>${filters.map(([id, label]) => `<button type="button" data-audience="${id}">${label}</button>`).join("")}<span role="status"></span></div>
 ${collection("Try a theme", previews, `<a href="/themes">All ${themeData.length} palettes →</a>`, "Try theme")}
 ${collection("Open one Linux app", apps, '<a href="/desktop">Open the desktop →</a>', "Open app")}
-${collection("Practice a skill", activities, '<a href="/learn">Learning guide →</a>', "View lesson")}
+${collection("Practice Omarchy", activities, '<a href="/learn">Learning guide →</a>', "View lesson")}
 <h2 id="contribute">Teach the next person</h2>
-<p><a href="/create-lesson">Build and test a terminal lesson</a> in your browser. Have a shortcut or setup you want to share? <a href="https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml">Propose an example on GitHub</a>. Include the steps, the expected result and the credit you want displayed. Read the <a href="https://github.com/yuanhao/unomarchy/blob/main/docs/contributing-guides.md">contribution guide</a> for the review steps.</p>
+<p>Have an Omarchy shortcut or setup you want to share? <a href="https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml">Propose an example on GitHub</a>. Include the steps, the expected result and the credit you want displayed. Read the <a href="https://github.com/yuanhao/unomarchy/blob/main/docs/contributing-guides.md">contribution guide</a> for the review steps.</p>
 <p class="dim">This starter collection comes from Unomarchy. Theme previews come from the Omarchy ${esc(VERSION)} package and belong to their creators. <a href="/themes">Browse the original palettes</a>.</p>`,
   jsonld: [listSchema([...previews.filter(p => !p.more), ...apps, ...activities])],
 });

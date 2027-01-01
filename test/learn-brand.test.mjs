@@ -7,37 +7,45 @@ import { lessons } from "../site/lessons.mjs";
 
 const origin = "https://learn.unomarchy.com";
 const current = readFileSync(new URL("../site/learn.html",import.meta.url),"utf8");
-const intro = ["omarchy","hyprland","themes","linux","vim","python","git"];
-const snapshot = entries => '<script type="application/ld+json">' + JSON.stringify({
-  "@type":"ItemList",itemListElement:entries.map(id=>({url:"https://unomarchy.com/learn/"+id,name:id}))
-}) + '</script>';
-const prior = releasedCourse(snapshot(intro));
 const updated = releasedCourse(current);
 const visit = (catalog, path, init) => makeLearn(catalog).fetch(new Request(origin+path,init),{});
 
-test("landing follows released metadata and never invents an exercise",async()=>{
-  for (const [catalog, ids] of [[prior,intro],[updated,lessons.map(l=>l.slug)]]) {
-    const response = await visit(catalog,"/?text=private#hidden");
-    const html = await response.text();
-    assert.equal(response.status,200);
-    assert.equal(response.headers.get("referrer-policy"),"no-referrer");
-    assert.equal(response.headers.get("cache-control"),"no-store");
-    assert.match(html,/rel="canonical" href="https:\/\/learn\.unomarchy\.com\/"/);
-    assert.doesNotMatch(html,/private|hidden-fragment/);
-    const links = [...html.matchAll(/<li><a href="https:\/\/unomarchy.com\/learn\/([a-z0-9-]+)\?utm_source=learn"/g)];
-    assert.deepEqual(links.map(m=>m[1]).sort(),[...ids].sort());
-    assert.equal(html.includes("/create-lesson"),catalog === updated);
-    assert.equal((await visit(catalog,"/project")).status,catalog===updated?302:404);
-    assert.equal((await visit(catalog,"/create-lesson")).status,catalog===updated?302:404);
-    assert.equal((await visit(catalog,"/create-lesson/")).status,catalog===updated?302:404);
-    for(const id of ids) {
-      for(const path of ["/"+id+"/","/learn/"+id,"/play/"+id]){
-        const r = await visit(catalog,path+"?image=private&wipe=1&relay=secret");
+test("landing presents exactly the eight desktop guides in course order",async()=>{
+  const response = await visit(updated,"/?text=private#hidden");
+  const html = await response.text();
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get("referrer-policy"),"no-referrer");
+  assert.equal(response.headers.get("cache-control"),"no-store");
+  assert.match(html,/rel="canonical" href="https:\/\/learn\.unomarchy\.com\/"/);
+  assert.doesNotMatch(html,/private|hidden-fragment|quiz|create-lesson|learn\/linux|iframe|\/labs/);
+  const links = [...html.matchAll(/<li><a href="https:\/\/unomarchy.com\/learn\/([a-z0-9-]+)\?utm_source=learn"/g)];
+  assert.equal(links.length,8);
+  assert.deepEqual(links.map(m=>m[1]),lessons.map(l=>l.slug));
+  assert.deepEqual(updated.lessons,lessons.map(l=>({id:l.slug,name:l.title,minutes:l.minutes})));
+  for(const {id} of updated.lessons) {
+    for(const path of ["/"+id+"/","/learn/"+id,"/play/"+id]){
+      const r = await visit(updated,path+"?image=private&wipe=1&relay=secret");
+      assert.equal(r.status,302);
+      assert.equal(r.headers.get("location"),"https://unomarchy.com/"+(path.startsWith("/play/")?"play/":"learn/")+id+"?utm_source=learn");
+    }
+  }
+});
+
+test("former short links reach the primary site without appearing in the course",async()=>{
+  const previous = ["linux","paths","files","redirect","copy","move","append","search","pipes","permissions","challenge","project","vim","python","git"];
+  const html=await (await visit(updated,"/")).text();
+  for (const id of previous) {
+    assert(!html.includes("/learn/"+id+"?"));
+    for (const path of ["/"+id,"/learn/"+id+"/","/play/"+id]) {
+      const expected="https://unomarchy.com/"+(path.startsWith("/play/")?"play/":"learn/")+id;
+      for(const [suffix,query] of [["?command=private",""],["?token=private&track=0","?track=0"]]){
+        const r=await visit(updated,path+suffix);
         assert.equal(r.status,302);
-        assert.equal(r.headers.get("location"),"https://unomarchy.com/"+(path.startsWith("/play/")?"play/":"learn/")+id+"?utm_source=learn");
+        assert.equal(r.headers.get("location"),expected+query);
       }
     }
   }
+  assert.equal((await visit(updated,"/create-lesson/?draft=private")).headers.get("location"),"https://unomarchy.com/learn");
 });
 
 test("opt-out survives branded links and short routes without transferring identifiers",async()=>{
@@ -47,44 +55,44 @@ test("opt-out survives branded links and short routes without transferring ident
       assert.equal(new URL(url).origin,"https://unomarchy.com");
       assert.equal(new URL(url).search,"?track=0");
     }
-    const r=await visit(updated,"/linux"+suffix,{headers});
-    assert.equal(r.headers.get("location"),"https://unomarchy.com/learn/linux?track=0");
+    for (const slug of ["omarchy","linux"]) {
+      const r=await visit(updated,"/"+slug+suffix,{headers});
+      assert.equal(r.headers.get("location"),"https://unomarchy.com/learn/"+slug+"?track=0");
+    }
   }
   assert.equal((await visit(updated,"/",{method:"POST"})).status,405);
   assert.equal(await (await visit(updated,"/",{method:"HEAD"})).text(),"");
-  for (const path of ["/unknown_id","/config.js","/lesson/missing","/play/__proto__","/learn/unknown_id","//other.test","/secret.txt"])
+  for (const path of ["/unknown_id","/config.js","/lesson/missing","/play/__proto__","/learn/unknown_id","//other.test","/secret.txt","/labs","/private.jpg"])
     assert.equal((await visit(updated,path)).status,404);
 });
 
-test("catalog rejects bad links and duplicate entries and escapes author text",async()=>{
-  for (const name of ["linux","learn","create-lesson","../../host","foo?command=x","x/y","file.txt","a#foo","-a","a--b"]) {
-    assert.throws(()=>releasedCourse(snapshot([...intro,name])),/Invalid or duplicate/);
+test("catalog rejects mismatches, old courses and duplicates and escapes titles",async()=>{
+  const url = "https://unomarchy.com/learn/hyprland";
+  for (const name of ["linux","omarchy","learn","create-lesson","../../host","foo?command=x","x/y","file.txt","a#foo","-a","a--b"]) {
+    assert.throws(()=>releasedCourse(current.replace(url,"https://unomarchy.com/learn/"+name)),/Invalid/);
   }
   assert.throws(()=>releasedCourse(current.replaceAll("https://unomarchy.com/learn/","https://other.invalid/")));
-  const catalog=releasedCourse(snapshot(intro).replace('"name":"linux"','"name":"<img src=x>"'));
+  assert.throws(()=>releasedCourse(current.replace('data-lesson="omarchy"','data-lesson="mistyped"')));
+  assert.throws(()=>releasedCourse(current.replace('id="omarchy"','id="linux"')));
+  assert.throws(()=>releasedCourse(current+'<a data-lesson="linux" href="/learn/linux">Old course</a>'));
+  const catalog=releasedCourse(current.replace('"name":"'+updated.lessons[0].name+'"','"name":"<img src=x>"'));
   const html=await (await visit(catalog,"/")).text();
   assert.match(html,/&lt;img src=x&gt;/);
   assert.doesNotMatch(html,/<img src=x>/);
 });
 
-test("the release check verifies every guide, runtime and editor against this checkout",async()=>{
+test("the release check verifies every guide, runtime and card against this checkout",async()=>{
   const { pageFor } = await import("../site/routes.mjs");
   const fetchPage = path => readFileSync(new URL("../site"+pageFor(path),import.meta.url),"utf8");
   assert.deepEqual(await verifyPublishedCourse(fetchPage,updated),updated);
-  await assert.rejects(verifyPublishedCourse(()=>snapshot(intro),updated),/differs/);
-  for (const broken of ["/learn/linux","/play/linux","/play/omarchy","/create-lesson","/embed/learn/project"]) {
+  const old = current.replace('"itemListElement":[{"@type":"ListItem","position":1,"name":"'+updated.lessons[0].name+'"',
+    '"itemListElement":[{"@type":"ListItem","position":9,"name":"Moved"},{"@type":"ListItem","position":1,"name":"'+updated.lessons[0].name+'"');
+  await assert.rejects(verifyPublishedCourse(()=>old,null),/eight Omarchy/);
+  await assert.rejects(verifyPublishedCourse(fetchPage,{lessons:[]}),/differs/);
+  for (const broken of ["/learn/arrange","/play/omarchy","/embed/learn/themes"]) {
     await assert.rejects(verifyPublishedCourse(path=>path===broken?current:fetchPage(path),updated),
       err=>err.message==="Unexpected page at "+broken);
   }
-  const wrongExercise = path => fetchPage(path).replace('href="/play/linux"','href="/play/vim"');
-  await assert.rejects(verifyPublishedCourse(wrongExercise,updated),/Unexpected page at \/learn\/linux/);
-});
-
-test("community lessons stay separate on the branded homepage",async()=>{
-  const course = {...updated,lessons:[...updated.lessons,{section:"community",name:"Sample",id:"demo-example"}]};
-  const html = await (await visit(course,"/")).text();
-  const group = html.match(/<article id="community">([\s\S]*?)<\/article>/);
-  assert.match(group[1], /\/learn\/demo-example\?/);
-  assert.doesNotMatch(group[1], /\/learn\/linux\?/);
-  assert.throws(()=>releasedCourse(current.replace('data-lesson="linux"','data-lesson="mistyped"')),/Missing chapter/);
+  const wrongExercise = path => fetchPage(path).replace('href="/play/omarchy"','href="/play/hyprland"');
+  await assert.rejects(verifyPublishedCourse(wrongExercise,updated),/Unexpected page at \/learn\/omarchy/);
 });

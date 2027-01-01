@@ -34,10 +34,11 @@ function render(node, text) {
 function preview({ kind, id }) {
   const lesson = kind === "learn" ? lessonFor(id) : null;
   const task = lesson || apps[id];
-  const app = lesson ? lesson.app : id;
+  const app = kind === "app" ? id : null;
   document.title = task.title + " · Unomarchy";
   el("kind").textContent = lesson ? lesson.minutes + " min lesson" : "Linux app";
   el("title").textContent = task.title;
+  el("title").hidden = false;
   render(el("goal"), task.goal);
   el("message").textContent = "Each session starts fresh. Close it to discard your work.";
   el("open").textContent = "Open in new tab ↗";
@@ -72,13 +73,12 @@ function preview({ kind, id }) {
   el("start").onclick = event => {
     if (!event.isTrusted) return;
     track("embed_launch", { mode: "inline" });
-    run(app, lesson);
+    run(app);
   };
 }
 
-async function run(app, lesson) {
+async function run(app) {
   let linux, removeKeys, exited = false, ended = false;
-  const check = el("check");
   const style = document.createElement("link");
   el("start").hidden = el("preview").hidden = true;
   el("kind").textContent = "Temporary session";
@@ -95,7 +95,7 @@ async function run(app, lesson) {
   el("close").onclick = () => {
     ended = true;
     removeKeys?.();
-    if (linux && (lesson || !exited)) void linux.vm.stop().catch(() => {});
+    if (linux && !exited) void linux.vm.stop().catch(() => {});
     el("card").replaceWith(blankCard.cloneNode(true));
     document.body.classList.remove("running", "ready");
     style.remove();
@@ -109,19 +109,17 @@ async function run(app, lesson) {
     style.rel = "stylesheet";
     style.href = "/playground.css";
     document.head.append(style);
-    const [{ startSolo }, { softKeys }, { verifyTask }] = await Promise.all([
-      import("./solo.mjs"), import("./touch-keys.mjs"), import("./lab-checks.mjs"), import("/config.js")
+    const [{ startSolo }, { softKeys }] = await Promise.all([
+      import("./solo.mjs"), import("./touch-keys.mjs"), import("/config.js")
     ]);
     if (ended) return;
     linux = await startSolo({
-      container: el("surface"), app, exercise: !!lesson, clipboard: false, onStatus: stage,
+      container: el("surface"), app, clipboard: false, onStatus: stage,
       onExit() {
         if (ended) return;
         exited = true;
         removeKeys?.();
-        stage(lesson && !check.hidden
-          ? "The app closed. You can still check your work before ending this session."
-          : "The app closed. End this session to start fresh.");
+        stage("The app closed. End this session to start fresh.");
       }
     });
     if (ended) { await linux.vm.stop(); return; }
@@ -134,29 +132,6 @@ async function run(app, lesson) {
         if (!exited && event.detail && event.target.matches("button")) linux.focus();
       });
     }
-    if (!lesson) return;
-    check.hidden = false;
-    check.onclick = async () => {
-      check.disabled = true;
-      try {
-        const retry = await verifyTask(linux.vm, lesson);
-        if (ended) return;
-        if (retry) {
-          el("message").textContent = retry;
-          return;
-        }
-        check.hidden = true;
-        if (exited) stage("The app closed. End this session to start fresh.");
-        track("embed_complete", { mode: "inline" });
-        el("message").classList.add("success");
-        render(el("message"), "✓ " + lesson.result);
-      } catch {
-        if (!ended) el("message").textContent = "Couldn’t check your work. Try again.";
-      } finally {
-        check.disabled = false;
-        if (!ended && !exited) linux.focus();
-      }
-    };
   } catch {
     stage("Linux couldn’t start here. Try a new tab in a current desktop browser.");
   }

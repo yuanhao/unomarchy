@@ -154,7 +154,7 @@ program on its own or take you through one task. Each visit to these links start
 | Open locally | What to try |
 |---|---|
 | [Vim](http://localhost:8790/app/vim) · [Terminal](http://localhost:8790/app/terminal) · [Python](http://localhost:8790/app/python) | Edit `notes.md`, try Bash or use the Python prompt. |
-| [Learn](http://localhost:8790/learn) · [First steps](http://localhost:8790/play/omarchy) | Practice eight Omarchy and twelve Linux lessons, plus Vim, Python and Git. |
+| [Learn](http://localhost:8790/learn) · [First steps](http://localhost:8790/play/omarchy) | Practice Omarchy shortcuts, workspaces, tiling and themes in eight lessons. |
 | [Themes](http://localhost:8790/themes) · [Gruvbox](http://localhost:8790/try/gruvbox) | Preview a theme, then open it in a temporary desktop. |
 
 These links use the Arch image. They leave the saved desktop alone, skip the guest internet relay and
@@ -164,13 +164,10 @@ discard changes on reload or close. Sharing sends a route only. For a persistent
 
 ## Unomarchy Learn · Public beta
 
-[Start with the three-question quiz](https://learn.unomarchy.com/) or jump into [20 guided lessons and three bonus labs](https://unomarchy.com/learn). The course is free and requires no account. The guides open on unomarchy.com so your Linux downloads and course progress stay in one place. See [the homepage guide](docs/learn-home.md) for short links, local verification and the separate deployment.
+[Unomarchy Learn](https://learn.unomarchy.com/) teaches the Omarchy desktop in [eight guided lessons](https://unomarchy.com/learn). The course is free and requires no account. Start by [opening two terminals](https://unomarchy.com/learn/omarchy), then learn to focus, move and arrange windows. The [final challenge](https://unomarchy.com/learn/arrange) asks you to clear a busy workspace while keeping the original terminal open.
 
-The [course](http://localhost:8790/learn) starts with window tiling and ends with a [shell project](http://localhost:8790/learn/project).
-Each exercise checks a result locally. This browser can remember which lessons you completed, while lab files disappear when the session ends.
+Each exercise starts a temporary desktop. The browser checks the window, workspace or theme state locally and remembers completed lessons. To preview both sites on your machine, run `npm run learn:local`. See [the homepage guide](docs/learn-home.md) for addresses and local verification.
 
-- [Create a lesson](http://localhost:8790/create-lesson) in a browser, test it in a temporary terminal and export the JSON for [community review](docs/contributing-guides.md).
-- [Draft with an agent](docs/contributing-guides.md#draft-with-an-agent) using [SKILL.md](site/skills/unomarchy-lesson/SKILL.md). Paste the JSON into the editor and inspect it before testing.
 - [Embed a lesson or app](docs/embedding.md) in a blog, course or portfolio. Readers can use a separate tab on ordinary sites. Compatible isolated pages also support inline Linux apps.
 - [Suggest a lesson or correction](https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml). Include the lesson link and the step you tried.
 - [Check the course build](docs/contributing-guides.md) with `npm run learn:check`. The course generator uses Node and the included theme list.
@@ -225,18 +222,19 @@ Built files (`*.erofs`, `*.pack`, `addon*.txz`) land at the top of the repositor
     node --test test/{discovery,guides,compact-pack,telemetry}.test.mjs
     node test/startup.test.mjs           # opt-out and startup recovery without an image
     node test/touch-keys.test.mjs        # touch shortcuts and keyboard focus
-    node test/solo.test.mjs              # three Linux apps and four exercises
+    node test/solo.test.mjs              # three standalone Linux apps
     node test/playground.test.mjs        # eight desktop lessons and one theme
     npm run learn:check                 # course content and generated pages
     node test/learn-browser.test.mjs     # sharing, progress and local event capture
-    node test/linux-labs.test.mjs        # 12 terminal exercises on Linux
-    IMG=arch.erofs node test/create-lesson.test.mjs
+    node --test test/legacy.test.mjs     # previous course addresses
     IMG=arch.erofs node test/embed-browser.test.mjs
     node test/fast.test.mjs              # the machine's page end to end
     node test/desktop.test.mjs           # the Hyprland page end to end (about 4 minutes)
     node test/return.test.mjs            # return visits download next to nothing
 
 ## Deploy (Cloudflare)
+
+Before a release, [configure and verify legacy course links](docs/releases.md#releasing-new-lessons).
 
     npx wrangler login
     bash deploy/deploy.sh

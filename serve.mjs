@@ -1,3 +1,4 @@
+import { legacyTarget } from "./site/legacy.mjs";
 import { pageFor, previousAddress } from "./site/routes.mjs";
 // The local server: the page, unkernel, the image (by byte range) and a relay for tests, on this
 // computer only. The public deployment is the Worker in deploy/; this is for development and tests.
@@ -10,7 +11,7 @@ const HERE = new URL(".", import.meta.url).pathname, SITE = join(HERE, "site"), 
 const PORT = +process.env.PORT || 8790, HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]), ORIGINS = new Set([...HOSTS].map((h) => `http://${h}`));
 const TYPES = { ".md": "text/markdown; charset=utf-8", ".xml": "application/xml", ".txt": "text/plain", ".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".sh": "text/plain; charset=utf-8", ".erofs": "application/octet-stream", ".pack": "application/octet-stream", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".txz": "application/octet-stream" };
 // Only what the page needs is served: no dotfiles, no node_modules, no sources of the build.
-const PUBLIC = /^\/(skills\/unomarchy-lesson\/SKILL\.md|(?:lessons|lesson-schema|create-lesson|lab-checks|progress|desktop-lessons|embed|embed-code|learn)\.mjs|(?:learn|embed|create-lesson)\.css|touch-keys\.mjs|solo(?:-ui)?\.mjs|solo\.html|playground\.css|playground\.mjs|routes\.mjs|guide\.(?:css|mjs)|theme-list\.mjs|assets\/themes\/[\w-]+\.jpg|robots\.txt|sitemap\.xml|llms\.txt|boot-pack\.mjs|metrics\.mjs|index\.html|about\.html|home\.html|options\.html|posthog\.mjs|track\.mjs|version\.mjs|assets\/[\w.-]+|internet\.html|relay\.sh|relay\.mjs|app\.mjs|guest-start\.sh|fast\.html|fast(?:-filters|-runtime|-wm|-menu|-apps|-picker|-bt|-extra|-panels|-unavailable|-lock)?\.mjs|guest-fast\.sh|addon(?:-[a-z0-9]+)?\.txz(?:\.\d)?|packages\.txt|sw\.js|config\.js|[\w.-]+\.pack|[\w.-]+\.erofs|vendor\/unkernel\/[\w./-]+|vendor\/wland\/[\w./-]+)$/;
+const PUBLIC = /^\/((?:lessons|linux-session|progress|desktop-lessons|embed|embed-code|learn)\.mjs|(?:learn|embed)\.css|touch-keys\.mjs|solo(?:-ui)?\.mjs|solo\.html|playground\.css|playground\.mjs|routes\.mjs|guide\.(?:css|mjs)|theme-list\.mjs|assets\/themes\/[\w-]+\.jpg|robots\.txt|sitemap\.xml|llms\.txt|boot-pack\.mjs|metrics\.mjs|index\.html|about\.html|home\.html|options\.html|posthog\.mjs|track\.mjs|version\.mjs|assets\/[\w.-]+|internet\.html|relay\.sh|relay\.mjs|app\.mjs|guest-start\.sh|fast\.html|fast(?:-filters|-runtime|-wm|-menu|-apps|-picker|-bt|-extra|-panels|-unavailable|-lock)?\.mjs|guest-fast\.sh|addon(?:-[a-z0-9]+)?\.txz(?:\.\d)?|packages\.txt|sw\.js|config\.js|[\w.-]+\.pack|[\w.-]+\.erofs|vendor\/unkernel\/[\w./-]+|vendor\/wland\/[\w./-]+)$/;
 // The headers the machine needs: threads and shared memory want a cross-origin isolated page.
 const ISOLATE = { "cross-origin-opener-policy": "same-origin", "cross-origin-embedder-policy": "require-corp", "cross-origin-resource-policy": "same-origin" };
 // Bytes sent per file, at /stats: the image is read by range, so this is the real download of a run.
@@ -27,6 +28,8 @@ const server = createServer((req, res) => {
   if (u.pathname === "/stats" && u.searchParams.has("order")) { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(order)); }
   if (u.pathname === "/stats") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(sent)); }
   let p; try { p = normalize(decodeURIComponent(u.pathname)); } catch { res.writeHead(400).end("bad path"); return; }
+  const legacy = legacyTarget(new URL(req.url,"http://"+req.headers.host),process.env.LEGACY_COURSE_ORIGIN,true);
+  if (legacy) return res.writeHead(302,{location:legacy,"cache-control":"no-store","referrer-policy":"no-referrer","cross-origin-resource-policy":"cross-origin"}).end();
   const previous = previousAddress(u);
   if (previous) { res.writeHead(p === "/" ? 302 : 301, {location: previous + u.search}).end(); return; }
   const page = pageFor(u.pathname);

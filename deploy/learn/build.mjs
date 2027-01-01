@@ -4,6 +4,7 @@ import { build } from "esbuild";
 import { readFile, mkdir, writeFile, copyFile, readdir, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { releasedCourse, verifyPublishedCourse } from "./catalog.mjs";
+import { previews } from "./worker.mjs";
 const file = path => new URL(path, import.meta.url);
 const mode = process.argv[2] || "--local";
 if (!["--local", "--live", "--published"].includes(mode) || process.argv.length > 3)
@@ -21,11 +22,13 @@ const expected = mode === "--published" ? null : releasedCourse(await readFile(f
 const settings = live ? await verifyPublishedCourse(get,expected) : expected;
 const out = new URL("public/",dir);
 await mkdir(out, { recursive:true });
-const assets = ["learn.css","brand.svg","mono.woff2","practice.js"];
+const assets = ["learn.css","brand.svg","mono.woff2","practice.js",...previews.map(([slug])=>slug+".jpg")];
 if ((await readdir(out)).some(name=>!assets.includes(name))) throw Error("Unexpected file in Learn's public folder");
 await copyFile(file("learn.css"),new URL("learn.css",out));
 await copyFile(file("brand.svg"),new URL("brand.svg",out));
 await copyFile(file("../../site/assets/jetbrains-mono-latin.woff2"),new URL("mono.woff2",out));
+for(const [slug] of previews)
+  await copyFile(file("../../site/assets/themes/"+slug+".jpg"),new URL(slug+".jpg",out));
 await build({ entryPoints:[fileURLToPath(file("practice.mjs"))], bundle:true, format:"esm",
   outfile:fileURLToPath(new URL("practice.js",out)), target:"es2022", minify:true });
 if (!live) {
@@ -36,4 +39,4 @@ if (!live) {
   },null,2));
 }
 await writeFile(entry,`import { makeLearn } from "../../worker.mjs";\nexport default makeLearn(${JSON.stringify(settings)});\n`);
-console.log("Prepared", settings.lessons.length, live ? "published" : "local", "lessons. Editor linked:", settings.editor);
+console.log("Prepared", settings.lessons.length, live ? "published" : "local", "Omarchy lessons.");

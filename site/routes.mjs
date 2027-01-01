@@ -28,7 +28,7 @@ export function experience(path) {
 }
 
 export function isGuide(path) {
-  if (/^\/(about|create-lesson|how-it-works|keybindings|themes|try-omarchy|try-omarchy-on-(mac|linux|windows|chromebook)|explore|learn|omarchy-vs-traditional-desktop)$/.test(path)) return true;
+  if (/^\/(about|how-it-works|keybindings|themes|try-omarchy|try-omarchy-on-(mac|linux|windows|chromebook)|explore|learn|omarchy-vs-traditional-desktop)$/.test(path)) return true;
   return path.startsWith("/learn/") && !!lessonFor(path.slice(7)) ||
     path.startsWith("/themes/") && themes.some(t => t.slug === path.slice(8));
 }

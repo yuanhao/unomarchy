@@ -39,7 +39,7 @@ test("Worker resolves every guide, theme, app and exercise, with isolation and c
     assert.equal(pageFor(path),null);
     assert.equal((await visit(path)).status,404);
   }
-  assert.equal((await visit("/learn/vim.html?track=0")).headers.get("location"),"https://unomarchy.com/learn/vim?track=0");
+  assert.equal((await visit("/learn/themes.html?track=0")).headers.get("location"),"https://unomarchy.com/learn/themes?track=0");
   assert.equal((await visit("/?app=foot")).headers.get("location"),"https://unomarchy.com/desktop?app=foot");
   assert.equal(desktopOptions(null,"?app=foot").get("app"),"foot");
 });
@@ -49,7 +49,7 @@ test("only known paths, task IDs and aggregates can reach analytics", () => {
   assert.equal(telemetry("unknown","/desktop"),null);
   assert.equal(telemetry("app_ready","/app/private"),null);
   assert.equal(telemetry("lesson_complete","/play/linux",{lesson:"vim"}),null);
-  assert.deepEqual(telemetry("lesson_complete","/play/vim",{lesson:"vim",file:"secret",seconds:3.214}),{lesson:"vim",section:"extra",surface:"exercise",seconds:3.2});
+  assert.deepEqual(telemetry("lesson_complete","/play/themes",{lesson:"themes",file:"secret",seconds:3.214}),{lesson:"themes",section:"omarchy",surface:"exercise",seconds:3.2});
   assert.deepEqual(telemetry("link_copy","/explore",{path:"/app/vim?secret=1"}),{});
   assert.deepEqual(telemetry("link_copy","/explore",{path:"/app/vim"}),{target:"/app/vim"});
 });
@@ -65,23 +65,20 @@ test("same-day repeats and days outside 2–7 are excluded, one return per brows
   }
 });
 
-test("the public skill is served as Markdown and the editor example validates",async()=>{
-  const path = "/skills/unomarchy-lesson/SKILL.md";
-  const res = await visit(path);
-  assert.equal(res.status,200);
-  assert.match(res.headers.get("content-type"),/^text\/markdown/);
-  const skill = readFileSync(new URL("../site" + path, import.meta.url),"utf8");
-  const example = JSON.parse(skill.split("```json")[1].split("```")[0]);
-  const {validateLesson} = await import("../site/lesson-schema.mjs");
-  const lesson = validateLesson(example,example.slug+".json");
-  assert.equal(lesson.track,"community");
-  assert.equal(lesson.checks.length,1);
-  const snippet = skill.split("```html")[1].split("```")[0];
-  const urls = Array.from(snippet.matchAll(/(?:src|href)="([^"]+)"/g),m=>new URL(m[1]));
-  assert.deepEqual(urls.map(url=>url.pathname),["/embed/learn/linux","/learn/linux"]);
-  for(const url of urls) {
-    assert.equal(url.origin,"https://unomarchy.com");
-    assert.equal(url.search,"?track=0");
-    assert.equal((await visit(url.pathname)).status,200);
+test("the public app ships only Omarchy activities and standalone apps",()=>{
+  const sitemap = readFileSync(new URL("../site/sitemap.xml", import.meta.url),"utf8");
+  const retired = ["linux","paths","files","redirect","copy","move","append","search","pipes","permissions","challenge","project","vim","python","git"];
+  for (const id of retired) {
+    for(const prefix of ["/learn/","/play/","/embed/learn/"])assert.equal(pageFor(prefix+id),null);
+    assert(!sitemap.includes("/learn/"+id+"</loc>"));
+    assert(!existsSync(new URL("../site/learn/"+id+".html",import.meta.url)));
+  }
+  assert(!sitemap.includes("/create-lesson"));
+  for (const name of ["create-lesson.html","create-lesson.mjs","create-lesson.css","lab-checks.mjs","skills/unomarchy-lesson/SKILL.md"]) {
+    assert(!existsSync(new URL("../site/"+name,import.meta.url)));
+  }
+  for(const name of ["learn","explore","home"]) {
+    const html = readFileSync(new URL("../site/"+name+".html",import.meta.url),"utf8");
+    assert.doesNotMatch(html,/create-lesson|learn\/(linux|git|vim|python|project)"/);
   }
 });

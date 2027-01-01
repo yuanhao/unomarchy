@@ -59,7 +59,7 @@ try {
     if (process.env.LEARN_SCREENSHOTS) await page.screenshot({path:process.env.LEARN_SCREENSHOTS+"/"+file+".png"});
   };
   const learnHome = "https://learn.unomarchy.com/";
-  for (const path of ["/", "/learn", "/learn/linux", "/create-lesson"]) {
+  for (const path of ["/", "/learn", "/learn/omarchy"]) {
     await page.goto(origin+path+"?track=0&text=PRIVATE_PAYLOAD#HIDDEN_FRAGMENT");
     const brand = page.locator('a[href="' + learnHome + '"]');
     assert.equal(await brand.count(),1,path);
@@ -74,11 +74,11 @@ try {
     assert.equal(dest,learnHome+"?track=0");
     assert.equal(await page.evaluate(()=>window.requests.length),0);
   }
-  await page.goto(origin+"/learn/linux?utm_source=learn&text=PRIVATE_PAYLOAD");
+  await page.goto(origin+"/learn/omarchy?utm_source=learn&text=PRIVATE_PAYLOAD");
   const entry = await page.evaluate(()=>window.requests);
   assert.equal(entry.length,1);
   assert.equal(entry[0].properties.channel,"learn");
-  assert.equal(entry[0].properties.$current_url,origin+"/learn/linux");
+  assert.equal(entry[0].properties.$current_url,origin+"/learn/omarchy");
   assert.doesNotMatch(JSON.stringify(entry), /PRIVATE_PAYLOAD|utm_source/);
   console.log("ok  Learn home links, private opt-out handoff and aggregate course attribution");
   assert.equal((await visit("/learn")).surface,"course");
@@ -97,7 +97,7 @@ try {
     assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.event==="embed_copy").length),1);
     assert.equal(await page.locator("iframe").count(),0);
     await narrow(390);
-    if (l.slug === "project") {
+    if (l.slug === "arrange") {
       await page.click("[data-preview]");
       const frame = page.frameLocator("[data-embed] iframe");
       await frame.locator("h1").waitFor();
@@ -106,7 +106,7 @@ try {
       assert.equal(await page.locator("iframe").count(),0);
       await page.click("[data-embed] summary");
       await narrow(1080);
-      await screenshot("project");
+      await screenshot("arrange");
     }
     const lab = await visit("/play/"+l.slug);
     assert.deepEqual([lab.lesson,lab.section,lab.surface],[l.slug,l.track,"exercise"]);
@@ -116,10 +116,6 @@ try {
   }
   console.log("ok",lessons.length,"guide and exercise pairs, safe PostHog page views and embed copies");
   for (const app of ["terminal","vim","python"]) assert.equal((await visit("/app/"+app)).app,app);
-  await visit("/create-lesson");
-  await page.fill("#title","private lecture");
-  assert.equal(await page.evaluate(()=>window.requests.length),1);
-  assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(window.requests)), /private lecture/);
   await visit("/explore");
   assert.equal(await page.locator("[data-embed]").count(),3);
   await page.goto(origin+"/learn?track=0");
@@ -127,18 +123,21 @@ try {
   await page.evaluate(async () => {
     localStorage.setItem("other","keep");
     const { markComplete } = await import("/progress.mjs");
-    markComplete("omarchy");markComplete("vim");markComplete("/missing");
+    localStorage.setItem("unomarchy.learn.v1.vim","1");
+    markComplete("omarchy");markComplete("git");markComplete("/missing");
     window.dispatchEvent(new Event("pageshow"));
   });
-  assert.equal(await page.textContent("#score"),"1 of 20 complete");
+  assert.equal(await page.textContent("#score"),"1 of 8 complete");
   assert.match(await page.getAttribute("#resume","href"),/\/learn\/hyprland\?track=0$/);
   page.once("dialog", d=>d.dismiss());
   await page.click("#clear");
-  assert.equal(await page.locator(".lesson-link.completed").count(),2);
+  assert.equal(await page.locator(".lesson-link.completed").count(),1);
   page.once("dialog", d=>d.accept());
   await page.click("#clear");
   assert.equal(await page.locator(".lesson-link.completed").count(),0);
   assert.equal(await page.evaluate(()=>localStorage.other),"keep");
+  assert.equal(await page.evaluate(()=>localStorage.getItem("unomarchy.learn.v1.vim")),"1");
+  assert.equal(await page.evaluate(()=>localStorage.getItem("unomarchy.learn.v1.git")),null);
   await page.click("#resume");
   await page.waitForURL(origin+"/learn/omarchy?track=0");
   await page.click("[data-embed] summary");

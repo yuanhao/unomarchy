@@ -7,7 +7,7 @@ test("the tracker excludes private values and respects browser privacy choices",
   t.mock.method(globalThis, "fetch", async (host, opts) => { calls.push({host, ...opts}); });
   const globals = {
     self:globalThis, top:globalThis,
-    location: new URL("https://unomarchy.com/play/vim?utm_source=guide&relay=private&app=secret#note"),
+    location: new URL("https://unomarchy.com/play/omarchy?utm_source=guide&relay=private&app=secret#note"),
     document: Object.assign(new EventTarget(), { referrer: "https://private.example/path" }),
     navigator: { globalPrivacyControl: false },
     localStorage: {
@@ -21,7 +21,7 @@ test("the tracker excludes private values and respects browser privacy choices",
     t.after(() => prev ? Object.defineProperty(globalThis,k,prev) : delete globalThis[k]);
   }
   const enabled = await import("../site/track.mjs?prod");
-  enabled.track("lesson_complete", { lesson:"vim", seconds:21.234, file:"private" });
+  enabled.track("lesson_complete", { lesson:"omarchy", seconds:21.234, file:"private" });
   enabled.track("link_copy", { path:"/app/python", command:"private" });
   enabled.track("not_an_event", {});
   assert.equal(calls.length, 2);
@@ -30,7 +30,7 @@ test("the tracker excludes private values and respects browser privacy choices",
     assert.equal(call.credentials, "omit");
     assert.doesNotMatch(call.body, /private|secret|#note|utm_source|relay/);
     const payload = JSON.parse(call.body);
-    assert.equal(payload.properties.$current_url, "https://unomarchy.com/play/vim");
+    assert.equal(payload.properties.$current_url, "https://unomarchy.com/play/omarchy");
     assert.equal(payload.properties.channel, "guide");
     assert.equal(payload.distinct_id, values.get("unomarchy.visitor"));
   }
@@ -45,7 +45,7 @@ test("the tracker excludes private values and respects browser privacy choices",
   location.hostname = "unomarchy.com";
   writes.length = 0;
   globalThis.top = {};
-  enabled.track("lesson_complete", {lesson:"vim", seconds:21});
+  enabled.track("lesson_complete", {lesson:"omarchy", seconds:21});
   globalThis.top = globalThis;
   location.search = "?track=1&track=0&private=secret";
   const disabled = await import("../site/track.mjs?opt-out");
@@ -69,7 +69,7 @@ test("embedded interactions have one ephemeral ID and never include the host or 
   let storageAccesses = 0;
   t.mock.method(globalThis, "fetch", async (host, opts) => calls.push(JSON.parse(opts.body)));
   const globals = {
-    location: new URL("https://unomarchy.com/embed/learn/permissions?utm_source=class&data=private"),
+    location: new URL("https://unomarchy.com/embed/app/terminal?utm_source=class&data=private"),
     navigator: {globalPrivacyControl:false},
     document: Object.assign(new EventTarget(), {referrer:"https://school.example/students/private"}),
     localStorage: {getItem(){storageAccesses++;return "personal";},setItem(){storageAccesses++;}}
@@ -82,14 +82,14 @@ test("embedded interactions have one ephemeral ID and never include the host or 
   const card = await import("../site/track.mjs?embed-test");
   card.track("$pageview");
   assert.equal(calls.length,0);
-  for (const event of ["embed_launch","embed_ready","embed_complete"]) {
+  for (const event of ["embed_launch","embed_ready"]) {
     card.track(event,{mode:"inline",referrer:"private",response:"secret"});
   }
-  assert.equal(calls.length,3);
+  assert.equal(calls.length,2);
   assert.equal(new Set(calls.map(c=>c.distinct_id)).size,1);
   assert.doesNotMatch(JSON.stringify(calls),/private|personal|school|students|secret|class/);
   for (const {properties:p} of calls) {
-    assert.equal(p.target,"/learn/permissions");
+    assert.equal(p.target,"/app/terminal");
     assert.equal(p.channel,"embed");
     assert.equal(p.mode,"inline");
   }
@@ -98,6 +98,6 @@ test("embedded interactions have one ephemeral ID and never include the host or 
   location.search="";
   navigator.globalPrivacyControl=true;
   (await import("../site/track.mjs?embed-gpc")).track("embed_launch",{mode:"inline"});
-  assert.equal(calls.length,3);
+  assert.equal(calls.length,2);
   assert.equal(storageAccesses,0);
 });
