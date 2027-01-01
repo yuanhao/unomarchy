@@ -1,6 +1,6 @@
 {
   "name": "unomarchy",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Try Omarchy in your browser: Hyprland and Omarchy's own shell and config, running in Linux-in-WebAssembly (unkernel). Unofficial.",
   "license": "MIT",
@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node serve.mjs",
     "learn:build": "node tools/build-lessons.mjs",
-    "learn:check": "node tools/build-lessons.mjs --check && node --test test/guides.test.mjs test/lessons.test.mjs test/discovery.test.mjs test/learn-brand.test.mjs test/embed.test.mjs test/telemetry.test.mjs test/legacy.test.mjs",
+    "learn:check": "node tools/build-lessons.mjs --check && node --test test/guides.test.mjs test/lessons.test.mjs test/discovery.test.mjs test/learn-brand.test.mjs test/embed.test.mjs test/telemetry.test.mjs",
     "learn:home": "node deploy/learn/build.mjs --local",
     "learn:local": "npm run learn:home && node tools/serve-learn.mjs",
     "learn:preview": "node tools/build-lessons.mjs && node serve.mjs"

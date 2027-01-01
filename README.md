@@ -226,7 +226,6 @@ Built files (`*.erofs`, `*.pack`, `addon*.txz`) land at the top of the repositor
     node test/playground.test.mjs        # eight desktop lessons and one theme
     npm run learn:check                 # course content and generated pages
     node test/learn-browser.test.mjs     # sharing, progress and local event capture
-    node --test test/legacy.test.mjs     # previous course addresses
     IMG=arch.erofs node test/embed-browser.test.mjs
     node test/fast.test.mjs              # the machine's page end to end
     node test/desktop.test.mjs           # the Hyprland page end to end (about 4 minutes)
@@ -234,7 +233,7 @@ Built files (`*.erofs`, `*.pack`, `addon*.txz`) land at the top of the repositor
 
 ## Deploy (Cloudflare)
 
-Before a release, [configure and verify legacy course links](docs/releases.md#releasing-new-lessons).
+Before a release, [verify both sites and the active lesson links](docs/releases.md#releasing-new-lessons).
 
     npx wrangler login
     bash deploy/deploy.sh

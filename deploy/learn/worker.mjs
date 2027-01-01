@@ -4,9 +4,6 @@ export const previews = [
   ["tokyo-night","Tokyo Night"], ["gruvbox","Gruvbox"], ["catppuccin-latte","Latte"]
 ];
 const assets = new Set(["/brand.svg","/mono.woff2","/learn.css","/practice.js",...previews.map(([slug])=>"/"+slug+".jpg")]);
-// Keep existing inbound links independent of the current course. The primary
-// site handles their destinations. These never enter the catalog or analytics.
-const previous = new Set(["linux","paths","files","redirect","copy","move","append","search","pipes","permissions","challenge","project","vim","python","git"]);
 const escape = s => s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const title = "Unomarchy Learn · Learn Omarchy in your browser";
 const description = "Practice Omarchy shortcuts in eight free desktop lessons. Tile windows, switch workspaces and change themes in your browser. No installation or account required.";
@@ -88,12 +85,10 @@ export function makeLearn(config) {
       if (path === "/sitemap.xml") return respond(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${root}</loc></url></urlset>`,"application/xml");
       const redirect = location=>new Response(null,{status:302,headers:{...headers,location}});
       if (/^\/learn\/?$/.test(path)) return redirect(link("/learn"));
-      if (/^\/create-lesson\/?$/.test(path)) return redirect(main+"/learn"+(off?"?track=0":""));
       const match = /^\/(?:learn\/|play\/)?([a-z0-9-]+)\/?$/.exec(path);
       if (match) {
         const to = (path.startsWith("/play/") ? "/play/" : "/learn/") + match[1];
         if (slugs.has(match[1])) return redirect(link(to));
-        if (previous.has(match[1])) return redirect(main+to+(off?"?track=0":""));
       }
       return respond('<!doctype html><meta charset="utf-8"><title>Lesson unavailable</title><p>That lesson is unavailable. <a href="/'+(off?"?track=0":"")+'">Browse Unomarchy Learn</a></p>',"text/html",404);
     }

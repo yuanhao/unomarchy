@@ -31,21 +31,13 @@ test("landing presents exactly the eight desktop guides in course order",async()
   }
 });
 
-test("former short links reach the primary site without appearing in the course",async()=>{
-  const previous = ["linux","paths","files","redirect","copy","move","append","search","pipes","permissions","challenge","project","vim","python","git"];
-  const html=await (await visit(updated,"/")).text();
-  for (const id of previous) {
-    assert(!html.includes("/learn/"+id+"?"));
-    for (const path of ["/"+id,"/learn/"+id+"/","/play/"+id]) {
-      const expected="https://unomarchy.com/"+(path.startsWith("/play/")?"play/":"learn/")+id;
-      for(const [suffix,query] of [["?command=private",""],["?token=private&track=0","?track=0"]]){
-        const r=await visit(updated,path+suffix);
-        assert.equal(r.status,302);
-        assert.equal(r.headers.get("location"),expected+query);
-      }
-    }
+test("only current course links redirect from the Learn homepage",async()=>{
+  for (const path of ["/linux","/learn/project/","/play/vim","/create-lesson"]) {
+    const res = await visit(updated,path+"?token=private&track=0");
+    assert.equal(res.status,404,path);
+    assert.equal(res.headers.has("location"),false);
+    assert.doesNotMatch(await res.text(),/private/);
   }
-  assert.equal((await visit(updated,"/create-lesson/?draft=private")).headers.get("location"),"https://unomarchy.com/learn");
 });
 
 test("opt-out survives branded links and short routes without transferring identifiers",async()=>{
@@ -55,7 +47,7 @@ test("opt-out survives branded links and short routes without transferring ident
       assert.equal(new URL(url).origin,"https://unomarchy.com");
       assert.equal(new URL(url).search,"?track=0");
     }
-    for (const slug of ["omarchy","linux"]) {
+    for (const slug of ["omarchy","arrange"]) {
       const r=await visit(updated,"/"+slug+suffix,{headers});
       assert.equal(r.headers.get("location"),"https://unomarchy.com/learn/"+slug+"?track=0");
     }

@@ -1,4 +1,3 @@
-import { legacyTarget } from "./site/legacy.mjs";
 import { pageFor, previousAddress } from "./site/routes.mjs";
 // The local server: the page, unkernel, the image (by byte range) and a relay for tests, on this
 // computer only. The public deployment is the Worker in deploy/; this is for development and tests.
@@ -28,8 +27,6 @@ const server = createServer((req, res) => {
   if (u.pathname === "/stats" && u.searchParams.has("order")) { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(order)); }
   if (u.pathname === "/stats") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(sent)); }
   let p; try { p = normalize(decodeURIComponent(u.pathname)); } catch { res.writeHead(400).end("bad path"); return; }
-  const legacy = legacyTarget(new URL(req.url,"http://"+req.headers.host),process.env.LEGACY_COURSE_ORIGIN,true);
-  if (legacy) return res.writeHead(302,{location:legacy,"cache-control":"no-store","referrer-policy":"no-referrer","cross-origin-resource-policy":"cross-origin"}).end();
   const previous = previousAddress(u);
   if (previous) { res.writeHead(p === "/" ? 302 : 301, {location: previous + u.search}).end(); return; }
   const page = pageFor(u.pathname);

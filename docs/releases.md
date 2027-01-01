@@ -29,7 +29,7 @@ publishing. The release script reads the deployed image name from `/config.js` b
 and compares it with the local filename and content hash. If they differ, check the selected
 file. Only set `WITH_IMAGE=1` when shipping a new image.
 
-For the v0.4.0 Unomarchy Learn public beta, use the existing Omarchy 4.6.1 image and its matching packs. In a clean checkout
+For the v0.5.0 Omarchy course, use the existing Omarchy 4.6.1 image and its matching packs. In a clean checkout
 of the release branch, run the checks with the following command.
 
 ```sh
@@ -48,7 +48,7 @@ and the issue templates ask for it.
 
 1. On a release branch, update `site/version.mjs` and the project version in `package.json`
    and `package-lock.json`. Add the release entry at the top of `CHANGELOG.md` with a heading
-   such as `## v0.4.0 · 2026-12-31`. The first line below that heading introduces the GitHub
+   such as `## v0.5.0 · 2027-01-02`. The first line below that heading introduces the GitHub
    release. Include **New**, **Fixed** and **Image** as they apply. Open a pull request and merge it.
 2. From the merged commit on `main`, run the checks. Run the second command only when
    authorized to deploy, tag and publish. These examples use the current browser image.
@@ -67,10 +67,15 @@ there is no tag: fix and run it again.
 
 ## Releasing new lessons
 
-The main course contains eight Omarchy desktop lessons. Before releasing the change from v0.4.0, set `LEGACY_COURSE_ORIGIN` on the main Worker to the separate, verified HTTPS origin serving the earlier general course. Use a bare origin without a trailing slash, path or query. Keep this binding in the configuration used for later releases.
+Run the following checks on the release branch with the existing image. The browser tests intercept analytics locally. The eight Omarchy lessons are the complete catalog. Other lesson IDs and the former editor route return 404.
 
-Verify the [legacy route map](../site/legacy.mjs) with `node --test test/legacy.test.mjs`. Check that the actual destination serves each former guide, exercise and embedded card at the same path. Test the previous authoring address too. Confirm that only the opt-out `?track=0` survives and that an ordinary blog can still open the exercise from an embed. For local checks, the preview server also accepts a loopback HTTP origin via the same environment variable.
-
-Without the binding, old activity links fall back to a standalone app or app card and the old authoring link opens the course index. Those fallbacks do not preserve the exact exercises. Verify the destination before switching the public routes.
+```sh
+npm run learn:home
+node test/learn-brand-browser.test.mjs
+node test/learn-browser.test.mjs
+IMG=arch-next.erofs node test/playground.test.mjs
+IMG=arch-next.erofs node test/solo.test.mjs
+IMG=arch-next.erofs node test/embed-browser.test.mjs
+```
 
 Check the course index, first and last desktop activities, standalone apps and an embedded card before updating the separate [Learn homepage](learn-home.md#publish-the-homepage-independently). Follow its release checks from the same commit, then check the new catalog, redirects and analytics opt-out over HTTPS.

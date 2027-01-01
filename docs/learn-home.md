@@ -12,7 +12,7 @@
 | `/play/workspaces` | The exercise at `unomarchy.com/play/workspaces` |
 | `/learn` | The course and progress at `unomarchy.com/learn` |
 
-The 15 previous non-desktop lesson IDs still forward to their original primary-site addresses for compatibility. The homepage omits them from its list. Legacy redirects discard referral tags and all query values except an opt-out. The former `/create-lesson` shortcut opens the course overview. Unknown addresses return 404.
+Only the current Omarchy lessons have short links. Unknown addresses return 404.
 
 Each lesson opens a fresh desktop. Use the [embed instructions](embedding.md) to link a lesson from another page. The homepage sends its own page view and counts explicit course and guide clicks. It never records preview choices. See [Learn analytics](learn-analytics.md).
 
@@ -48,4 +48,4 @@ wrangler deploy --config deploy/learn/wrangler.jsonc
 
 For a homepage-only change, `node deploy/learn/build.mjs --published` can use the current titles and timings from the live course. It still requires all eight known Omarchy lessons and checks every destination.
 
-Verify the homepage and its assets over HTTPS. Check `/workspaces?track=0`, the exercise link, an unknown ID and a legacy redirect. Verify that direct access to the primary course still works. If necessary, roll back the Learn Worker to the last compatible deployment.
+Verify the homepage and its assets over HTTPS. Check `/workspaces?track=0`, the exercise link, the contribution links and an unknown ID. Verify that direct access to the primary course still works. If necessary, roll back the Learn Worker to the last compatible deployment.

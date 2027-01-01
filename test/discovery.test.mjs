@@ -35,7 +35,7 @@ test("Worker resolves every guide, theme, app and exercise, with isolation and c
     assert.equal(sent.at(-1), experience(path).app ? "/solo.html" : "/fast.html");
     assert.equal(desktopOptions(experience(path), "?wipe=1").toString(), "keep=0&net=0&warm=0&super=alt");
   }
-  for(const path of ["/play/_anything","/app/bash","/try/not-a-theme","/play/__proto__","/learn/constructor","/app/VIM","/app/vim/other"]) {
+  for(const path of ["/learn/linux","/play/git","/embed/learn/project","/create-lesson","/skills/unomarchy-lesson/SKILL.md","/play/_anything","/app/bash","/try/not-a-theme","/play/__proto__","/learn/constructor","/app/VIM","/app/vim/other"]) {
     assert.equal(pageFor(path),null);
     assert.equal((await visit(path)).status,404);
   }

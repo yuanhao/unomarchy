@@ -7,6 +7,28 @@ a new image.
 
 How releases are made: [`docs/releases.md`](docs/releases.md).
 
+## v0.5.0 · 2027-01-02
+
+**[Unomarchy Learn](https://learn.unomarchy.com/) now focuses on eight hands-on Omarchy desktop lessons.** Start by tiling two terminals and finish by [organizing a busy workspace](https://unomarchy.com/learn/arrange).
+
+### New
+
+- Preview Tokyo Night, Gruvbox and Catppuccin Latte on the Learn homepage before starting Linux.
+- Open any lesson from the homepage. Each exercise runs on a fresh desktop and checks your work locally. The course remembers your progress in this browser when storage is available.
+
+### Course changes
+
+- The twelve shell lessons, three bonus labs, lesson editor and agent instructions have been removed. Their old links and embedded lessons no longer work.
+- [Explore](https://unomarchy.com/explore) still offers shareable links for 24 themes, the eight desktop lessons and three standalone apps. You can still embed lessons, Terminal, Vim and Python.
+
+### Image
+
+- Browser update only. The existing Omarchy 4.6.1 image on Arch Linux ARM, built 2026-12-10, stays in place.
+
+### Known limits
+
+- Opening Chromium inside the Linux desktop can still cause the browser tab to close on an iPhone.
+
 ## v0.4.0 · 2026-12-31
 
 **[Unomarchy Learn](https://learn.unomarchy.com/) is in public beta.** Open a lesson, try it in Linux and check your work in the browser. No installation or account required.

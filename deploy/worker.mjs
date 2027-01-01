@@ -1,4 +1,3 @@
-import { legacyTarget } from "../site/legacy.mjs";
 import { pageFor, previousAddress } from "../site/routes.mjs";
 // unomarchy in public: the page (static assets), the system image (R2, by byte range, cached at the
 // edge). The machine's internet does not pass through here: a visitor runs the relay on their own
@@ -80,9 +79,6 @@ export default {
     // Where the visitor is, for the weather widget: what Cloudflare already knows of the request, handed to the visitor's own page and kept nowhere.
     if (path === "/geo") { const cf = request.cf || {}; return json({ name: cf.city || "", latitude: parseFloat(cf.latitude), longitude: parseFloat(cf.longitude), country: cf.country || "", timezone: cf.timezone || "" }); }
 
-
-    const legacy = legacyTarget(url,env.LEGACY_COURSE_ORIGIN);
-    if (legacy) return new Response(null,{status:302,headers:{location:legacy,"cache-control":"no-store","referrer-policy":"no-referrer","cross-origin-resource-policy":"cross-origin"}});
     const previous = previousAddress(url);
     if (previous) return Response.redirect(new URL(previous + url.search, url).href, path === "/" ? 302 : 301);
     const page = pageFor(path);

@@ -51,7 +51,6 @@ profiles. If changing the image, rebuild packs for that exact image.
 node --test test/{discovery,guides,compact-pack,telemetry,stream-pack,scroll-option}.test.mjs
 npm run learn:check
 node test/learn-browser.test.mjs
-node --test test/legacy.test.mjs
 IMG=arch.erofs node test/embed-browser.test.mjs
 node test/startup.test.mjs
 IMG=arch.erofs node test/solo.test.mjs
