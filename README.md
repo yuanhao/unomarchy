@@ -169,7 +169,8 @@ discard changes on reload or close. Sharing sends a route only. For a persistent
 Each exercise starts a temporary desktop. The browser checks the window, workspace or theme state locally and remembers completed lessons. To preview both sites on your machine, run `npm run learn:local`. See [the homepage guide](docs/learn-home.md) for addresses and local verification.
 
 - [Embed a lesson or app](docs/embedding.md) in a blog, course or portfolio. Readers can use a separate tab on ordinary sites. Compatible isolated pages also support inline Linux apps.
-- [Suggest a lesson or correction](https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml). Include the lesson link and the step you tried.
+- [Contribute an Omarchy lesson](https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml). Describe a workflow, include a hint and add your GitHub handle for optional credit.
+- [Share a theme or app](https://github.com/yuanhao/unomarchy/issues/new?template=showcase.yml) for review. Include the public project link and creator credit.
 - [Check the course build](docs/contributing-guides.md) with `npm run learn:check`. The course generator uses Node and the included theme list.
 
 ## Where things are

@@ -42,11 +42,10 @@ function countVisits() {
   }).catch(()=>{});
   send("$pageview");
   // Select only the links from the generated catalog before any clicks.
-  const allowed = new Set([...document.querySelectorAll("#lessons ol a")].map(a=>a.pathname));
-  allowed.add("/learn");
+  const allowed = new Map([...document.querySelectorAll("#lessons ol a, #progress")].map(a=>[a,a.pathname]));
   document.addEventListener("click", event => {
     const a = event.target.closest("a");
-    if (event.isTrusted && a?.origin === "https://unomarchy.com" && allowed.has(a.pathname))
+    if (event.isTrusted && a?.origin === "https://unomarchy.com" && allowed.get(a) === a.pathname)
       send("learn_open",{target:a.pathname});
   });
 }

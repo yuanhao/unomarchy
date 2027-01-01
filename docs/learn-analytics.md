@@ -4,7 +4,7 @@ The PostHog client counts visits to the course, Omarchy guides, desktop exercise
 
 ## Educational homepage
 
-The [Learn homepage](learn-home.md) uses the same PostHog project with an independent, origin-local random ID. Look for `$pageview` with `surface=learn_home` and `$current_url=https://learn.unomarchy.com/`. The `learn_open` event records a click on a listed guide or course link. Its `target` is the canonical path on the main site. These events exclude input, arbitrary query values and parent URLs. A direct short-link redirect renders no page and sends no event.
+The [Learn homepage](learn-home.md) uses the same PostHog project with an independent, origin-local random ID. Look for `$pageview` with `surface=learn_home` and `$current_url=https://learn.unomarchy.com/`. The `learn_open` event records a click on a listed guide or course link. Its `target` is the canonical path on the main site. The contribution links do not count as course opens, even when they point to the course page. These events exclude input, arbitrary query values and parent URLs. A direct short-link redirect renders no page and sends no event.
 
 Count clicks and visits to the homepage separately from starts and outcomes on the main site. The fixed `utm_source=learn` handoff gives the main site a coarse `channel=learn` after the course update. Unique browsers across both hosts cannot be added together or joined person by person. A click is not proof of a successful exercise start. The main site's version filter does not apply to the independently deployed homepage.
 

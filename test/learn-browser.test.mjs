@@ -82,9 +82,16 @@ try {
   assert.doesNotMatch(JSON.stringify(entry), /PRIVATE_PAYLOAD|utm_source/);
   console.log("ok  Learn home links, private opt-out handoff and aggregate course attribution");
   assert.equal((await visit("/learn")).surface,"course");
+  const forms = "https://github.com/yuanhao/unomarchy/issues/new?template=";
+  assert.equal(await page.locator("#teach .cta").getAttribute("href"),forms+"lesson.yml");
+  assert.equal(await page.locator("#teach a[href='/explore#contribute']").count(),1);
   await screenshot("course");
   await narrow(320); await screenshot("mobile");
   assert.equal(await page.locator("[data-lesson]").count(),lessons.length);
+  await page.goto(origin+"/explore?track=0#contribute");
+  await narrow(320);
+  assert.equal(await page.getByRole("link",{name:"Suggest a theme or app"}).getAttribute("href"),forms+"showcase.yml");
+  assert.equal(await page.evaluate(()=>window.requests.length),0);
   for (const l of lessons) {
     const info = await visit("/learn/"+l.slug);
     assert.deepEqual([info.lesson,info.section,info.surface],[l.slug,l.track,"guide"]);

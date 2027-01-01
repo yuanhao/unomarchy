@@ -38,9 +38,11 @@ function overview(lessons) {
 <ol class="lessons">${lessons.map((l,i) => `<li><a class="lesson-link" data-lesson="${l.slug}" href="/learn/${l.slug}">
 <span class="number">${number(i + 1)}</span><div><strong>${esc(l.title)}</strong><small>${inline(l.goal)}</small></div>
 <span class="duration">${l.minutes} min</span></a></li>`).join("\n")}</ol></section>
-<section id="teach"><h2>Share a shortcut</h2>
-<p>Copy a lesson link or embed a preview on your site. Each reader can open a fresh Omarchy desktop and follow the steps.</p>
-<p><a href="/explore#teachers">Classroom examples</a> · <a href="${proposal}">Suggest a lesson or correction</a></p></section>`,
+<section id="teach"><h2>Teach your Omarchy workflow</h2>
+<p>How do you arrange your editor and terminal when you start a project? Write down the shortcuts, the result someone should see and a hint for when they get stuck.</p>
+<div class="actions"><a class="cta" href="${proposal}" rel="noreferrer">Propose a lesson on GitHub ↗</a><a href="https://github.com/yuanhao/unomarchy/blob/main/docs/contributing-guides.md" rel="noreferrer">Writing guide ↗</a></div>
+<p class="dim">No code required. Include your GitHub handle if you’d like credit on the published lesson.</p>
+<p>Teaching a class? <a href="/explore#teachers">Find examples to share or embed</a>. Built something for Omarchy? <a href="/explore#contribute">Share a theme or app</a>.</p></section>`,
     jsonld:[listSchema(lessons.map(l=>({title:l.title,path:"/learn/"+l.slug})))]
   };
 }
@@ -65,7 +67,7 @@ ${solution ? `<details class="help"><summary>Show the expected result</summary><
 ${solution ? `<details class="help"><summary>Show one solution</summary><ol>${solution.map(s=>`<li>${inline(s)}</li>`).join("")}</ol></details>` : ""}
 <h2>Try a variation</h2><p>${inline(variation)}</p>
 ${author ? `<p>Contributed by <a href="https://github.com/${author}" rel="author noreferrer">@${author}</a></p>` : ""}
-${embed(path)}
+${embed(path)}${next ? "" : '<p>Have a challenge of your own? <a href="/learn#teach">Contribute the next Omarchy lesson →</a></p>'}
 <div class="next"><a href="/learn">← All lessons</a>${next ? `<a href="/learn/${next.slug}">${esc(next.title)} →</a>` : '<a href="/explore">Explore more →</a>'}</div>`
   };
 }

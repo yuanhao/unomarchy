@@ -59,6 +59,16 @@ try {
     if(process.env.LEARN_SCREENSHOTS && [1360,390,320].includes(width))
       await page.screenshot({path:process.env.LEARN_SCREENSHOTS+"/learn-"+count+"-"+width+".png",fullPage:true});
   }
+  // Writing a lesson goes to the same page as "My progress". Only the
+  // progress link counts as a course open. Intercept navigation locally.
+  const share = page.locator("#contribute a");
+  assert.equal(await share.count(),2);
+  assert.equal(await share.first().getAttribute("href"),main+"/learn?utm_source=learn#teach");
+  assert.equal(await share.last().getAttribute("href"),main+"/explore?utm_source=learn#contribute");
+  for (const a of await share.all()) {
+    await a.evaluate(link=>link.addEventListener("click",event=>event.preventDefault(),{once:true}));
+    await a.click();
+  }
   const gruvbox=page.getByRole("button",{name:"Gruvbox"});
   await gruvbox.focus();
   await page.keyboard.press("Enter");
@@ -87,6 +97,8 @@ try {
   await page.addInitScript(()=>Object.defineProperty(navigator,"globalPrivacyControl",{value:true}));
   await open("");
   assert.equal(await page.locator("#progress").getAttribute("href"),main+"/learn?track=0");
+  assert.equal(await share.first().getAttribute("href"),main+"/learn?track=0#teach");
+  assert.equal(await share.last().getAttribute("href"),main+"/explore?track=0#contribute");
   assert.equal(hits.length,2);
   assert.deepEqual(errors,[]);
   console.log("Verified",count,"Omarchy lessons, desktop theme previews, layout, keyboard access, PostHog isolation and opt-outs.");

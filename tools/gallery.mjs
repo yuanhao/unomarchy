@@ -54,8 +54,10 @@ add("/explore", {
 ${collection("Try a theme", previews, `<a href="/themes">All ${themeData.length} palettes →</a>`, "Try theme")}
 ${collection("Open one Linux app", apps, '<a href="/desktop">Open the desktop →</a>', "Open app")}
 ${collection("Practice Omarchy", activities, '<a href="/learn">Learning guide →</a>', "View lesson")}
-<h2 id="contribute">Teach the next person</h2>
-<p>Have an Omarchy shortcut or setup you want to share? <a href="https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml">Propose an example on GitHub</a>. Include the steps, the expected result and the credit you want displayed. Read the <a href="https://github.com/yuanhao/unomarchy/blob/main/docs/contributing-guides.md">contribution guide</a> for the review steps.</p>
+<h2 id="contribute">Share your Omarchy setup</h2>
+<p>Built a theme or an app for Omarchy? Send a public link to your project, tell us what to try and name the creator. We review suggestions before featuring them here.</p>
+<div class="actions"><a class="cta" href="https://github.com/yuanhao/unomarchy/issues/new?template=showcase.yml" rel="noreferrer">Suggest a theme or app ↗</a><a href="/learn#teach">Contribute a lesson →</a></div>
+<p>To share an example above, choose <strong>Copy link</strong>. It opens a fresh session with the selected theme, app or lesson. Your files and personal settings stay on your device.</p>
 <p class="dim">This starter collection comes from Unomarchy. Theme previews come from the Omarchy ${esc(VERSION)} package and belong to their creators. <a href="/themes">Browse the original palettes</a>.</p>`,
   jsonld: [listSchema([...previews.filter(p => !p.more), ...apps, ...activities])],
 });

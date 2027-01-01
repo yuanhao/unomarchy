@@ -8,6 +8,18 @@ The [eight lessons](https://unomarchy.com/learn) cover window focus, tiling, wor
 2. [Propose a lesson or correction](https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml). Include the existing lesson URL if applicable. Give the shortcut on a physical Omarchy desktop and its browser equivalent, such as Super + Enter on Omarchy and Alt + Enter here.
 3. Include a GitHub handle if you want public credit. Share only original or appropriately licensed material. Keep private files, credentials, screenshots and student details out of the issue. Contributions are public under this repository’s MIT license.
 
+## Propose a new lesson
+
+You can submit a lesson in plain language through the [lesson form](https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml). For example, describe how you would open two terminals, move one to a second workspace and verify the first stayed in place. Include a hint for someone who accidentally moved both. If a particular theme or app matters, include its public project link.
+
+A maintainer checks that the task works in the browser, reviews the steps and adds a desktop check before publication. A suggestion can become a new lesson or improve an existing one. For a published lesson, the optional author credit links to the contributor’s GitHub profile.
+
+## Share a theme or app
+
+[Submit a public project link](https://github.com/yuanhao/unomarchy/issues/new?template=showcase.yml) for review. Include creator credit and one thing to try in Omarchy. Maintainers check relevance, licensing and browser compatibility before featuring a project. Links in issues stay on GitHub until reviewed. Submitting a link does not run code or import settings.
+
+For a demo already available in [Explore](https://unomarchy.com/explore), use **Copy link** on its card. The link opens a fresh session with that built-in theme or app. It does not contain your own files or configuration.
+
 ## Edit a lesson
 
 Use Node 22 or newer. The course build uses the checked-in theme list and runs offline. Edit a source in [lessons/](../lessons/) and keep the slug stable so existing links and completion marks continue to work. See the [workspace challenge](../lessons/arrange.json) for a complete example.

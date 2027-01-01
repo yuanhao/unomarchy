@@ -31,6 +31,19 @@ test("landing presents exactly the eight desktop guides in course order",async()
   }
 });
 
+test("community links reach the lesson and project forms without adding them to the course",async()=>{
+  for (const [query,source] of [["?private=1","?utm_source=learn"],["?track=0&private=1","?track=0"]]) {
+    const html = await (await visit(updated,"/"+query)).text();
+    for (const [path,anchor,form] of [["learn","teach","lesson"],["explore","contribute","showcase"]]) {
+      assert(html.includes('href="https://unomarchy.com/'+path+source+'#'+anchor+'"'));
+      const page = readFileSync(new URL("../site/"+path+".html",import.meta.url),"utf8");
+      assert(page.includes('id="'+anchor+'"'));
+      assert(page.includes('href="https://github.com/yuanhao/unomarchy/issues/new?template='+form+'.yml" rel="noreferrer"'));
+      assert(readFileSync(new URL("../.github/ISSUE_TEMPLATE/"+form+".yml",import.meta.url),"utf8").includes("id: credit"));
+    }
+  }
+});
+
 test("only current course links redirect from the Learn homepage",async()=>{
   for (const path of ["/linux","/learn/project/","/play/vim","/create-lesson"]) {
     const res = await visit(updated,path+"?token=private&track=0");

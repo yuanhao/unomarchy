@@ -48,6 +48,12 @@ li span:last-child{font-size:19px}
 li small{color:var(--dim);font-size:12px}
 li a:hover span{color:inherit}
 .detail{margin-top:20px;max-width:90ch}
+#contribute{border-top:1px solid var(--line);padding:30px 0}
+#contribute h2{font-size:clamp(22px,2.2vw,28px)}
+#contribute p{color:var(--dim);margin:10px 0 14px;max-width:65ch}
+#contribute div{display:flex;flex-wrap:wrap;gap:6px 26px}
+#contribute a{font:600 14px/1.6 var(--mono);color:var(--blue);padding:6px 0}
+#contribute a:hover{color:var(--green)}
 footer{padding:26px 0 44px;border-top:1px solid var(--line);font-size:12px}
 @media(max-width:1100px){
   figcaption{justify-content:center;padding:8px}

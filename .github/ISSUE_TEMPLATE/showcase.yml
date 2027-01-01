@@ -1,0 +1,46 @@
+name: Share an Omarchy theme or app
+description: Suggest a public theme or app for Explore.
+title: "[Explore] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit a public project page or repository for review. Anyone can read this issue.
+        Leave out private files, credentials, personal settings and links with access tokens.
+        Submissions do not automatically install software or create a runnable link.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What are you sharing?
+      options:
+        - Omarchy theme
+        - App for Omarchy
+    validations:
+      required: true
+  - type: input
+    id: project
+    attributes:
+      label: Public project URL
+      description: Link to the source repository or project homepage. Please skip direct downloads.
+      placeholder: https://github.com/owner/project
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What should someone try on Omarchy?
+      description: Describe a useful task, how it fits your desktop and what someone should see.
+    validations:
+      required: true
+  - type: input
+    id: credit
+    attributes:
+      label: Creator credit
+      description: Give the creator’s public name or GitHub handle. Mention your role if you contributed.
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: License or usage terms
+      description: Link to the project’s license if you know it.

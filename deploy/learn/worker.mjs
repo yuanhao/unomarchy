@@ -62,6 +62,11 @@ ${previews.map(([slug,name],i)=>`<button type="button" aria-pressed="${i===0}" d
 <ol id="desktop">${items.join("\n")}</ol>
 <p class="detail">Each exercise opens a fresh desktop on unomarchy.com. The first launch downloads Linux. Your browser remembers completed lessons.</p>
 </section>
+<section id="contribute" aria-labelledby="share">
+<h2 id="share">What would you teach?</h2>
+<p>Show someone how you set up a workspace, or share a theme or app you built for Omarchy.</p>
+<div><a href="${link("/learn")}#teach">Contribute a lesson →</a><a href="${link("/explore")}#contribute">Share a theme or app →</a></div>
+</section>
 </main>
 <footer><span>Unomarchy Learn is an independent project. Unaffiliated with Omarchy or 37signals.</span><a href="${link("/about")}">About &amp; privacy ↗</a></footer>
 </body></html>`;

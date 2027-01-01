@@ -11,6 +11,7 @@
 | `/workspaces` or `/learn/workspaces` | The guide at `unomarchy.com/learn/workspaces` |
 | `/play/workspaces` | The exercise at `unomarchy.com/play/workspaces` |
 | `/learn` | The course and progress at `unomarchy.com/learn` |
+| `/#contribute` | Links to [lesson proposals](https://unomarchy.com/learn#teach) and [theme or app submissions](https://unomarchy.com/explore#contribute) |
 
 Only the current Omarchy lessons have short links. Unknown addresses return 404.
 
