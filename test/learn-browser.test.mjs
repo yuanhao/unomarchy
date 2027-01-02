@@ -94,6 +94,10 @@ try {
   await theme.locator("[data-copy]").click();
   assert.equal(await page.evaluate(()=>window.clip),origin+"/hyprland/gruvbox?track=0");
   assert.equal(await page.evaluate(()=>window.requests.length),0);
+  await page.goto(origin+"/themes/gruvbox?track=0");
+  assert.equal(await page.locator("main .cta").getAttribute("href"),"/hyprland/gruvbox");
+  await page.locator("[data-copy]").click();
+  assert.equal(await page.evaluate(()=>window.clip),origin+"/hyprland/gruvbox?track=0");
   await page.goto(origin+"/explore?track=0#contribute");
   await narrow(320);
   assert.equal(await page.getByRole("link",{name:"Suggest a theme or app"}).getAttribute("href"),forms+"showcase.yml");

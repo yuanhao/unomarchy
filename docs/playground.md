@@ -17,7 +17,7 @@ for arrows.
 | `/desktop` | Standard desktop with the browser's normal storage preferences. Check the indicator before relying on a saved file. Open it for shortcuts, a tour or a link to the current packaged theme. |
 | `/explore` | Browse the curated examples and choose an audience. Copy a link to a guide or a fresh session. |
 | `/themes` and `/themes/gruvbox` | Inspect previews from the matching Omarchy packages. |
-| `/hyprland/gruvbox` | Open Gruvbox with the actual Hyprland compositor and Omarchy Quickshell. This is the link shared from Explore. Press Alt + Enter for a terminal. |
+| `/hyprland/gruvbox` | Open Gruvbox with the actual Hyprland compositor and Omarchy Quickshell. Explore and the theme pages share this link. Quick previews also offer a link to Hyprland. Press Alt + Enter for a terminal. |
 | `/try/gruvbox` | Quick preview. Apply Gruvbox with Omarchy’s own command on the browser-drawn desktop. Switch to workspace 2 to inspect the wallpaper. |
 | `/learn` and `/learn/omarchy` | Read the steps, expected result and a variation before starting. |
 | Eight Omarchy exercises from `/play/omarchy` to `/play/arrange` | Tile, focus, move and close windows. Change workspace, full screen, floating mode and theme. The page draws the fast shell. `/index.html` runs the separate Hyprland and Quickshell desktop. |

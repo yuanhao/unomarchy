@@ -216,6 +216,8 @@ try {
   for (const theme of chosen) {
     await visit("/try/" + theme.slug);
     assert.equal(await page.locator("#field-guide h2").textContent(), theme.name);
+    const full = page.getByRole("link",{name:"Open in Hyprland"});
+    assert.equal(await full.getAttribute("href"),base+"/hyprland/"+theme.slug+"?track=0");
     await wait(() => window.tiler.windows().some(w => w.appId === "foot") && window.mark.wallpaper);
     assert.equal(await page.evaluate(async () => (await sh("cat ~/.local/state/omarchy/current/theme.name")).trim()), theme.slug);
     console.log("ok theme", theme.slug, "terminal and wallpaper");

@@ -59,7 +59,8 @@ test("the gallery has one copy target for every app, theme and lesson", () => {
     assert.ok(sitemap.has(path));
     const page = guide(path);
     assert.ok(page.includes(`href="/try/${slug}"`));
-    assert.ok(page.includes(`data-copy="/try/${slug}"`));
+    assert.ok(page.includes(`href="/hyprland/${slug}"`));
+    assert.ok(page.includes(`data-copy="/hyprland/${slug}"`));
   }
   for (const [, name] of html.matchAll(/data-audience="([^"]+)"/g)) {
     if (name === "all") continue;
