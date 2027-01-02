@@ -16,6 +16,13 @@ export PS1='\\[\\e]2;Ready\\a\\]\\w $ '
 mkdir -m 700 -p "$XDG_RUNTIME_DIR"
 exec /usr/lib/kw/bin/wland /usr/bin/foot -c /dev/null -f "JetBrainsMono Nerd Font:size=12" -o main.pad=14x12 -o colors-dark.foreground=c0caf5 -o colors-dark.background=1a1b26 -F "$@"`;
 
+// An observer or window cleanup may throw or return a rejected promise.
+// Keep those errors separate from the guest exit code and startup failures.
+async function cleanup(action) {
+  try { await action(); }
+  catch (error) { console.error("Linux session cleanup failed", error); }
+}
+
 export async function openLinuxSession({
   container, distro, argv, scale, prepare, hold = false, clipboard = false,
   onStatus = () => {}, onExit = () => {}
@@ -24,7 +31,7 @@ export async function openLinuxSession({
     throw TypeError("Expected a container and a program argument list.");
   const program = argv.slice();
   const started = performance.now();
-  onStatus("Starting Linux…");
+  await onStatus("Starting Linux…");
   const vm = await createKernel({
     worker: true, shm: true, memoryMiB: 512, cpus: 2,
     distro, signal: AbortSignal.timeout(90000)
@@ -32,7 +39,7 @@ export async function openLinuxSession({
   let wl, timer;
   try {
     if (prepare) await prepare(vm);
-    onStatus("Opening the window…");
+    await onStatus("Opening the window…");
     const ready = Promise.withResolvers();
     const focus = () => wl.windows()[0]?.raise();
     wl = await createWland({
@@ -60,14 +67,13 @@ export async function openLinuxSession({
     focus();
     // A trusted client may retain the file system to inspect the result.
     ended.then(code => {
-      wl.dispose();
-      onExit(code);
-      if (!hold) void vm.stop().catch(() => {});
+      void cleanup(() => wl.dispose());
+      void cleanup(() => onExit(code));
+      if (!hold) void cleanup(() => vm.stop());
     });
     return { vm, focus, ended, readyMs: Math.round(performance.now()-started) };
   } catch (error) {
-    wl?.dispose();
-    await vm.stop();
+    await Promise.all([cleanup(() => wl?.dispose()), cleanup(() => vm.stop())]);
     throw error;
   } finally {
     clearTimeout(timer);
