@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { releasedCourse, verifyPublishedCourse } from "../deploy/learn/catalog.mjs";
+import { verifyHomepage } from "../deploy/learn/check-home.mjs";
 import { makeLearn } from "../deploy/learn/worker.mjs";
 import { lessons } from "../site/lessons.mjs";
 
@@ -98,6 +99,26 @@ test("the release check verifies every guide, runtime and card against this chec
     await assert.rejects(verifyPublishedCourse(path=>path===broken?current:fetchPage(path),updated),
       err=>err.message==="Unexpected page at "+broken);
   }
+  for (const [page,marker] of [["/learn",'id="teach"'],["/learn","lesson.yml"],
+    ["/explore",'id="contribute"'],["/explore","showcase.yml"],["/hyprland/gruvbox","/app.mjs"]]) {
+    const stale = path => path === page ? fetchPage(path).replace(marker,"stale") : fetchPage(path);
+    await assert.rejects(verifyPublishedCourse(stale,updated),err=>err.message==="Unexpected page at "+page);
+  }
   const wrongExercise = path => fetchPage(path).replace('href="/play/omarchy"','href="/play/hyprland"');
   await assert.rejects(verifyPublishedCourse(wrongExercise,updated),/Unexpected page at \/learn\/omarchy/);
+});
+
+test("the public release gate refuses a stale homepage, bad handoff or missing assets",async()=>{
+  const mock = async path => path === "/learn.css" || path === "/practice.js"
+    ? new Response("asset",{headers:{"content-type":path.endsWith("css")?"text/css":"application/javascript"}})
+    : visit(updated,path);
+  await verifyHomepage(mock,updated);
+  for (const [broken,replacement] of [
+    ["/?track=0",new Response("<html>Previous course</html>")],
+    ["/workspaces?track=0",new Response(null,{status:302,headers:{location:"https://unomarchy.com/learn/workspaces"}})],
+    ["/practice.js",new Response("<html>fallback</html>",{headers:{"content-type":"text/html"}})],
+    ["/learn.css",new Response(null,{status:404})]
+  ]) {
+    await assert.rejects(verifyHomepage(path=>path===broken?replacement:mock(path),updated));
+  }
 });

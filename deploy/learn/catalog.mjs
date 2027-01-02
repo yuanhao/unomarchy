@@ -28,13 +28,18 @@ export function releasedCourse(html) {
 
 // Check the actual content as well as status. A fallback can return HTTP 200.
 export async function verifyPublishedCourse(get, expected) {
-  const course = releasedCourse(await get("/learn"));
+  const index = await get("/learn");
+  const course = releasedCourse(index);
   if (expected && JSON.stringify(course) !== JSON.stringify(expected))
     throw Error("The published course differs from this checkout. Publish the matching primary course first.");
   const check = async (path,...markers) => {
-    const html = await get(path);
+    const html = path === "/learn" ? index : await get(path);
     if (!markers.every(marker => html.includes(marker))) throw Error("Unexpected page at " + path);
   };
+  const form = "https://github.com/yuanhao/unomarchy/issues/new?template=";
+  await check("/learn",'id="teach"',`href="${form}lesson.yml"`);
+  await check("/explore",'id="contribute"',`href="${form}showcase.yml"`, 'href="/hyprland/gruvbox"');
+  await check("/hyprland/gruvbox",'src="/app.mjs"');
   for (const {id} of course.lessons) {
     await Promise.all([
       check("/learn/"+id,`rel="canonical" href="${base}${id}"`,`href="/play/${id}"`),
