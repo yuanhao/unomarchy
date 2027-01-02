@@ -19,6 +19,7 @@ if (theme) {
   document.querySelector("#loading .sub").textContent = theme.name + " · Hyprland and Quickshell · Temporary desktop";
   $("settings").hidden = true;
   $("hudBtn").title = "Fullscreen and theme information";
+  $("quick").textContent = "Quick preview of " + theme.name;
   $("quick").href = localLink("/try/" + theme.slug);
   $("back").hidden = false;
   $("back").href = localLink("/explore#themes");
@@ -137,7 +138,14 @@ async function main() {
     const start = await vm.exec("sh", ["-c", `echo ${btoa(unescape(encodeURIComponent(script)))} | base64 -d > /tmp/start.sh; UNOMARCHY_NET=${relay ? 1 : 0} UNOMARCHY_KEEP=${keep ? 1 : 0} UNOMARCHY_SCALE=${SCALE} UNOMARCHY_TEXT=${textPx} UNOMARCHY_FX=${fx ? 1 : 0} bash /tmp/start.sh "$1"`,
       "start", theme?.slug || ""], {signal: AbortSignal.timeout(240000)});
     if (start.exitCode !== 0) throw Error(theme ? "Could not start " + theme.name : "Desktop startup failed");
-    await waitFor(async () => (await sh(". ~/.desktop-env 2>/dev/null; hyprctl -j layers 2>/dev/null | grep -c omarchy-bar || true")).trim() !== "0", 120000);   // the bar is drawn
+    await waitFor(async () => (await sh(". ~/.desktop-env; hyprctl -j layers 2>/dev/null | grep -q omarchy-bar && echo present")).trim() === "present", 120000);
+    // A mapped layer can still be covered by a black startup screen.
+    // Older, user-selected images may lack this Quickshell method.
+    if (theme || (await sh(". ~/.desktop-env; grep -q 'function desktopReady(' \"$OMARCHY_PATH/shell/shell.qml\" && echo supported")).trim() === "supported") {
+      clearInterval(watch);
+      stage(theme ? "Opening " + theme.name + "…" : "Opening Omarchy…", "Waiting for the bar and wallpaper");
+      await waitFor(async () => (await sh(". ~/.desktop-env; OMARCHY_SHELL_IPC_TIMEOUT=5s omarchy-shell shell desktopReady")).trim() === "true", 120000);
+    }
   } catch (e) {
     clearInterval(watch);
     fail("Omarchy did not start", String(e?.message || e));

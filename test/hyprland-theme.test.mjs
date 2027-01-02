@@ -34,7 +34,7 @@ try {
     const disk=await (await navigator.storage.getDirectory()).getDirectoryHandle("kwdisk",{create:true});
     await disk.getFileHandle("preserve",{create:true});
   });
-  const selected = process.env.ALL_THEMES==="1" ? themes : themes.filter(t=>t.slug==="gruvbox");
+  const selected = process.env.ALL_THEMES==="1" ? themes : themes.filter(t=>["gruvbox","vantablack","white"].includes(t.slug));
   assert(selected.length);
   for (const {slug,name} of selected) {
     const link = "/hyprland/"+slug;
@@ -50,11 +50,15 @@ try {
     assert.equal(await sh('test -s ~/.local/state/omarchy/current/theme/colors.toml && test -s ~/.local/state/omarchy/current/background && echo ready'),"ready");
     assert.equal(await page.getAttribute("#quick","href"),base+"/try/"+slug+"?track=0");
     assert.equal(await page.getAttribute("#back","href"),base+"/explore?track=0#themes");
-    // A shell layer can exist briefly before the compositor paints it.
+    assert.equal(await sh("omarchy-shell shell desktopReady"),"true");
+    assert.equal(await sh("omarchy-menu ping"),"ok");
+    // Monochrome wallpapers such as Vantablack can have a solid top edge.
     await page.waitForFunction(()=>{
       const canvas=document.getElementById("screen");
-      const pixels=canvas.getContext("2d").getImageData(0,0,canvas.width,32);
-      return new Set(new Uint32Array(pixels.data.buffer)).size > 32;
+      return [0,canvas.height/2,canvas.height-32].some(y=>{
+        const pixels=canvas.getContext("2d").getImageData(0,y,canvas.width,32);
+        return new Set(new Uint32Array(pixels.data.buffer)).size > 32;
+      });
     },null,{timeout:30000,polling:300});
     if(process.env.LEARN_SCREENSHOTS) await page.screenshot({path:process.env.LEARN_SCREENSHOTS+"/wallpaper-"+slug+".png"});
     await page.click("#hudBtn");
@@ -69,7 +73,13 @@ try {
       if(localStorage.getItem("unomarchy.keep")!=="1")throw Error("storage setting changed");
     });
     if(process.env.LEARN_SCREENSHOTS) await page.screenshot({path:process.env.LEARN_SCREENSHOTS+"/hyprland-"+slug+".png"});
-    console.log("ok",slug,"Hyprland, Quickshell, wallpaper, terminal and saved desktop isolation",ready+" ms");
+    if (slug === "gruvbox") {
+      // Exercise the real plugin client on images without socat.
+      assert.equal(await sh("omarchy-menu summon"),"ok");
+      assert.equal(await sh('for i in $(seq 40); do hyprctl layers | grep -q omarchy-menu && { echo drawn;break; };sleep .2; done'),"drawn");
+      await sh("omarchy-menu close");
+    }
+    console.log("ok",slug,"Hyprland, Quickshell, menu, wallpaper, terminal and saved desktop isolation",ready+" ms");
   }
   assert.deepEqual(errors,[]);
 } finally { await browser?.close(); server.kill(); }

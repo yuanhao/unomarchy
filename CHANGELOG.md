@@ -18,6 +18,11 @@ How releases are made: [`docs/releases.md`](docs/releases.md).
 - [Propose an Omarchy lesson](https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml) in your own words, or [suggest a theme or app](https://github.com/yuanhao/unomarchy/issues/new?template=showcase.yml) with a public project link and creator credit.
 - [Try Gruvbox on Hyprland](https://unomarchy.com/hyprland/gruvbox). Explore and the theme pages share real Omarchy theme sessions running Hyprland and Quickshell in a temporary browser VM. Quick previews and guided lessons still use the faster browser interface.
 
+### Fixed
+
+- Hyprland waits for Omarchy’s bar and wallpaper before showing the desktop. The Omarchy menu can use Quickshell’s built-in interface when the Linux image lacks `socat`.
+- Standalone and embedded apps release their Linux machine even if a cleanup callback fails.
+
 ### Course changes
 
 - The twelve shell lessons, three bonus labs, lesson editor and agent instructions have been removed. Their old links and embedded lessons no longer work.
