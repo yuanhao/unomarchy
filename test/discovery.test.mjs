@@ -24,7 +24,7 @@ test("Worker resolves every guide, theme, app and exercise, with isolation and c
   }
   assert.equal(new Set(themes.map(t => t.slug)).size, 24);
   for (const path of [
-    ...themes.map(t=>"/try/"+t.slug), "/app/vim", "/app/python","/app/terminal",
+    ...themes.flatMap(t=>["/try/"+t.slug,"/hyprland/"+t.slug]), "/app/vim", "/app/python","/app/terminal",
     ...lessons.map(l=>"/play/"+l.slug)
   ]) {
     const r = await visit(path + "?keep=1&image=fake&relay=1&wipe=1");
@@ -32,10 +32,10 @@ test("Worker resolves every guide, theme, app and exercise, with isolation and c
     assert.equal(r.headers.get("cross-origin-embedder-policy"),"require-corp");
     assert.equal(r.headers.get("cross-origin-opener-policy"),"same-origin");
     assert.equal(r.headers.get("x-robots-tag"),"noindex");
-    assert.equal(sent.at(-1), experience(path).app ? "/solo.html" : "/fast.html");
+    assert.equal(sent.at(-1), path.startsWith("/hyprland/") ? "/index.html" : experience(path).app ? "/solo.html" : "/fast.html");
     assert.equal(desktopOptions(experience(path), "?wipe=1").toString(), "keep=0&net=0&warm=0&super=alt");
   }
-  for(const path of ["/learn/linux","/play/git","/embed/learn/project","/create-lesson","/skills/unomarchy-lesson/SKILL.md","/play/_anything","/app/bash","/try/not-a-theme","/play/__proto__","/learn/constructor","/app/VIM","/app/vim/other"]) {
+  for(const path of ["/learn/linux","/play/git","/embed/learn/project","/create-lesson","/skills/unomarchy-lesson/SKILL.md","/play/_anything","/app/bash","/try/not-a-theme","/hyprland/unknown","/hyprland/gruvbox/extra","/hyprland/__proto__","/play/__proto__","/learn/constructor","/app/VIM","/app/vim/other"]) {
     assert.equal(pageFor(path),null);
     assert.equal((await visit(path)).status,404);
   }

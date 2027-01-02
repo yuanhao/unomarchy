@@ -88,6 +88,12 @@ try {
   await screenshot("course");
   await narrow(320); await screenshot("mobile");
   assert.equal(await page.locator("[data-lesson]").count(),lessons.length);
+  await page.goto(origin+"/explore?track=0#themes");
+  const theme = page.locator("article").filter({has:page.locator('a[href="/hyprland/gruvbox"]')});
+  assert.equal(await theme.locator('a[href="/try/gruvbox"]').count(),1);
+  await theme.locator("[data-copy]").click();
+  assert.equal(await page.evaluate(()=>window.clip),origin+"/hyprland/gruvbox?track=0");
+  assert.equal(await page.evaluate(()=>window.requests.length),0);
   await page.goto(origin+"/explore?track=0#contribute");
   await narrow(320);
   assert.equal(await page.getByRole("link",{name:"Suggest a theme or app"}).getAttribute("href"),forms+"showcase.yml");
@@ -122,6 +128,10 @@ try {
     assert.equal(starts[0].event,l.app ? "app_start" : "desktop_start");
   }
   console.log("ok",lessons.length,"guide and exercise pairs, safe PostHog page views and embed copies");
+  const themed = await visit("/hyprland/gruvbox");
+  assert.equal(themed.$current_url,origin+"/hyprland/gruvbox");
+  assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.event==="desktop_start").length),1);
+  assert(await page.locator("#settings").isHidden());
   for (const app of ["terminal","vim","python"]) assert.equal((await visit("/app/"+app)).app,app);
   await visit("/explore");
   assert.equal(await page.locator("[data-embed]").count(),3);

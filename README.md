@@ -155,7 +155,7 @@ program on its own or take you through one task. Each visit to these links start
 |---|---|
 | [Vim](http://localhost:8790/app/vim) · [Terminal](http://localhost:8790/app/terminal) · [Python](http://localhost:8790/app/python) | Edit `notes.md`, try Bash or use the Python prompt. |
 | [Learn](http://localhost:8790/learn) · [First steps](http://localhost:8790/play/omarchy) | Practice Omarchy shortcuts, workspaces, tiling and themes in eight lessons. |
-| [Themes](http://localhost:8790/themes) · [Gruvbox](http://localhost:8790/try/gruvbox) | Preview a theme, then open it in a temporary desktop. |
+| [Themes](http://localhost:8790/themes) · [Gruvbox in Hyprland](http://localhost:8790/hyprland/gruvbox) · [Quick preview](http://localhost:8790/try/gruvbox) | Try the theme with Omarchy’s own Quickshell, or use the faster browser interface. |
 
 These links use the Arch image. They leave the saved desktop alone, skip the guest internet relay and
 discard changes on reload or close. Sharing sends a route only. For a persistent workspace open
@@ -224,6 +224,7 @@ Built files (`*.erofs`, `*.pack`, `addon*.txz`) land at the top of the repositor
     node test/startup.test.mjs           # opt-out and startup recovery without an image
     node test/touch-keys.test.mjs        # touch shortcuts and keyboard focus
     node test/solo.test.mjs              # three standalone Linux apps
+    node test/hyprland-theme.test.mjs    # Omarchy theme on Hyprland and Quickshell
     node test/playground.test.mjs        # eight desktop lessons and one theme
     npm run learn:check                 # course content and generated pages
     node test/learn-browser.test.mjs     # sharing, progress and local event capture

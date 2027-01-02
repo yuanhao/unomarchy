@@ -13,7 +13,7 @@ body:
     attributes:
       label: What are you sharing?
       options:
-        - Omarchy theme
+        - Omarchy theme for Hyprland and Quickshell
         - App for Omarchy
     validations:
       required: true
@@ -29,7 +29,7 @@ body:
     id: experience
     attributes:
       label: What should someone try on Omarchy?
-      description: Describe a useful task, how it fits your desktop and what someone should see.
+      description: For themes, include the Omarchy version, how to apply the theme and what to check on the bar, wallpaper and terminal. For apps, describe a useful task and the expected result.
     validations:
       required: true
   - type: input

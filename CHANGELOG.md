@@ -16,6 +16,7 @@ How releases are made: [`docs/releases.md`](docs/releases.md).
 - Preview Tokyo Night, Gruvbox and Catppuccin Latte on the Learn homepage before starting Linux.
 - Open any lesson from the homepage. Each exercise runs on a fresh desktop and checks your work locally. The course remembers your progress in this browser when storage is available.
 - [Propose an Omarchy lesson](https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml) in your own words, or [suggest a theme or app](https://github.com/yuanhao/unomarchy/issues/new?template=showcase.yml) with a public project link and creator credit.
+- [Try Gruvbox on Hyprland](https://unomarchy.com/hyprland/gruvbox). Explore shares real Omarchy theme sessions running Hyprland and Quickshell in a temporary browser VM. Quick previews and guided lessons still use the faster browser interface.
 
 ### Course changes
 

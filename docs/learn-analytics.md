@@ -10,6 +10,8 @@ Count clicks and visits to the homepage separately from starts and outcomes on t
 
 The homepage honors Global Privacy Control and `?track=0`. Opted-out links and redirects carry only `?track=0`. The updated course pages also preserve the opt-out when opening the Learn homepage. Test the handoff with `npm run learn:home` and `node test/learn-brand-browser.test.mjs`.
 
+Theme cards on Explore share `/hyprland/<slug>`. Their quick previews use `/try/<slug>`. Compare `desktop_start`, `desktop_ready` and `theme_ready` by path. Both paths use the packaged theme list. A theme preview does not qualify as a completed lesson.
+
 ## Suggested reports
 
 | Question | Events and breakdown | Interpretation |

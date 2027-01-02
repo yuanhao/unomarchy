@@ -18,6 +18,8 @@ A maintainer checks that the task works in the browser, reviews the steps and ad
 
 [Submit a public project link](https://github.com/yuanhao/unomarchy/issues/new?template=showcase.yml) for review. Include creator credit and one thing to try in Omarchy. Maintainers check relevance, licensing and browser compatibility before featuring a project. Links in issues stay on GitHub until reviewed. Submitting a link does not run code or import settings.
 
+Submit a theme that works with Omarchy’s own theme tools. Include the Omarchy version and steps for applying it. Reviewers check the theme on the real Hyprland and Quickshell desktop, including the bar, wallpaper and a new terminal. Browser CSS alone cannot supply an Omarchy theme. Only packaged themes with a reviewed identifier can open from an Unomarchy link.
+
 For a demo already available in [Explore](https://unomarchy.com/explore), use **Copy link** on its card. The link opens a fresh session with that built-in theme or app. It does not contain your own files or configuration.
 
 ## Edit a lesson

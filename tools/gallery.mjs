@@ -29,7 +29,7 @@ const activities = lessons.map(({slug, title, goal}) => ({
 const picks = ["gruvbox", "tokyo-night", "catppuccin-latte"];
 const previews = [...themeData.filter(d => picks.includes(d.t)), ...themeData.filter(d => !picks.includes(d.t))]
   .map(({ t, name, img, mode }) => ({
-    title: name, img, mode, path: "/try/" + t, detail: "/themes/" + t,
+    title: name, img, mode, path: "/hyprland/" + t, quick: "/try/" + t, detail: "/themes/" + t,
     audience: picks.includes(t) ? "new themes" : "themes", more: !picks.includes(t),
   }));
 const filters = [["all", "Featured"], ["new", "New to Omarchy"], ["students", "Students"], ["developers", "Developers"], ["teachers", "Teachers"], ["themes", "Theme fans"]];
@@ -40,6 +40,7 @@ function collection(title, items, more, action) {
 ${item.img ? `<a class="preview" href="${item.detail}"><img width="1280" height="720" loading="lazy" src="${item.img}" alt="Preview the ${esc(item.title)} palette"></a>` : ""}
 <span class="credit">${item.mode ? `Omarchy / ${item.mode}` : item.path.startsWith("/app/") ? "Unomarchy / Linux app" : "Unomarchy / Lesson"}</span>
 <h3><a href="${item.detail || item.path}">${esc(item.title)}</a></h3>
+${item.quick ? `<p><a href="${item.quick}" aria-label="Quick preview · ${esc(item.title)}">Quick preview</a></p>` : ""}
 ${item.goal ? `<p>${esc(item.goal)}</p>` : ""}
 <div class="actions"><a href="${item.path}" aria-label="${action} · ${esc(item.title)}">${action} ❯</a>${copy(item.path)}</div>
 ${item.path.startsWith("/app/") ? embed(item.path) : ""}
@@ -50,14 +51,15 @@ add("/explore", {
   description: "Try a themed Omarchy desktop, run Vim or Python, or share an Omarchy exercise with a class. A curated collection of temporary browser sessions.",
   h1: "Explore Omarchy", wide: true,
   body: `<p class="lead">Try a theme, open a Linux app or share a lesson. Every example gives the next person a fresh start. Your files stay with you.</p>
+<p class="dim">Open a theme in Omarchy’s own Hyprland and Quickshell desktop. Quick preview uses a faster browser interface. Both run Omarchy’s theme command in Linux.</p>
 <div class="filters" role="group" aria-label="Find examples" hidden>${filters.map(([id, label]) => `<button type="button" data-audience="${id}">${label}</button>`).join("")}<span role="status"></span></div>
-${collection("Try a theme", previews, `<a href="/themes">All ${themeData.length} palettes →</a>`, "Try theme")}
+${collection("Try a theme", previews, `<a href="/themes">All ${themeData.length} palettes →</a>`, "Open in Hyprland")}
 ${collection("Open one Linux app", apps, '<a href="/desktop">Open the desktop →</a>', "Open app")}
 ${collection("Practice Omarchy", activities, '<a href="/learn">Learning guide →</a>', "View lesson")}
 <h2 id="contribute">Share your Omarchy setup</h2>
-<p>Built a theme or an app for Omarchy? Send a public link to your project, tell us what to try and name the creator. We review suggestions before featuring them here.</p>
+<p>Built a theme or app for Omarchy? Share a public project link and credit the creator. We review themes on Omarchy’s own Hyprland and Quickshell desktop. Include a setup someone else can try.</p>
 <div class="actions"><a class="cta" href="https://github.com/yuanhao/unomarchy/issues/new?template=showcase.yml" rel="noreferrer">Suggest a theme or app ↗</a><a href="/learn#teach">Contribute a lesson →</a></div>
-<p>To share an example above, choose <strong>Copy link</strong>. It opens a fresh session with the selected theme, app or lesson. Your files and personal settings stay on your device.</p>
+<p>To share an example above, choose <strong>Copy link</strong>. Theme links open Hyprland. App links start a fresh session. Lesson links open the guide. Your files and personal settings stay on your device.</p>
 <p class="dim">This starter collection comes from Unomarchy. Theme previews come from the Omarchy ${esc(VERSION)} package and belong to their creators. <a href="/themes">Browse the original palettes</a>.</p>`,
   jsonld: [listSchema([...previews.filter(p => !p.more), ...apps, ...activities])],
 });
