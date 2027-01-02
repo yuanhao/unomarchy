@@ -174,8 +174,8 @@ themeData.forEach((d, i) => {
     image: d.img || undefined,
     body: `${d.img ? `<img class="shot" src="${d.img}" width="1280" height="720" alt="The Omarchy desktop in the ${esc(d.name)} theme">` : ""}
 <p>${esc(d.name)} is one of the ${THEMES.length} themes that ship with Omarchy ${esc(VERSION)}. It is a ${d.mode} theme.</p>
-<div class="actions"><a class="cta" href="/try/${d.t}">Try ${esc(d.name)} in this tab ❯</a>${copy(`/try/${d.t}`, "Copy theme link")}</div>
-<p class="dim">This link starts a temporary desktop. Your saved setup stays separate.</p>
+<div class="actions"><a class="cta" href="/hyprland/${d.t}">Open ${esc(d.name)} in Hyprland ❯</a>${copy(`/hyprland/${d.t}`, "Copy theme link")}<a href="/try/${d.t}">Quick preview</a></div>
+<p class="dim">Open Omarchy’s own Hyprland and Quickshell desktop or use the faster browser interface for a quick preview. Both start fresh and leave your saved setup alone.</p>
 <h2>Colours</h2>
 <table>${SWATCHES.filter((k) => d.colors[k]).map((k) => `<tr><td><span class="sw" style="background:${esc(d.colors[k])}"></span>${k}</td><td><code>${esc(d.colors[k])}</code></td></tr>`).join("")}</table>
 <h2>Switch to ${esc(d.name)}</h2>${HOWTO}
@@ -347,7 +347,7 @@ for (const [path, html] of pages) {
 }
 // Everything a search engine should find: the homepage, about, the pages above, and the start options
 // and internet pages.
-const urls = ["/", "/about", "/create-lesson", "/options.html", "/internet.html", ...pages.keys()];
+const urls = ["/", "/about", "/options.html", "/internet.html", ...pages.keys()];
 writeFileSync(join(SITE, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${ORIGIN}${u}</loc></url>`).join("\n")}
@@ -359,7 +359,7 @@ writeFileSync(join(SITE, "llms.txt"), `# unomarchy
 
 - Start it: ${ORIGIN}/desktop
 - Curated apps, lessons and temporary theme previews: ${ORIGIN}/explore
-- Hands-on lessons in shortcuts, tiling, themes, Vim, Linux, Python and Git: ${ORIGIN}/learn
+- Hands-on Omarchy lessons in shortcuts, tiling, workspaces and themes: ${ORIGIN}/learn
 - Try one app in a temporary session: ${ORIGIN}/app/vim, ${ORIGIN}/app/terminal or ${ORIGIN}/app/python
 - How window management works: ${ORIGIN}/omarchy-vs-traditional-desktop
 - Ways to try Omarchy without installing it, compared (browser tab, Try Omarchy app for Mac and Windows, tryomarchy.dev, a VM): ${ORIGIN}/try-omarchy

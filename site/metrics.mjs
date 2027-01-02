@@ -4,7 +4,7 @@ import { lessonFor } from "./lessons.mjs";
 import { experience, isGuide, embedTarget } from "./routes.mjs";
 const events = new Set(["$pageview", "film_sound", "relay_connected", "start_click", "desktop_start",
   "desktop_ready", "app_start", "app_ready", "app_exit", "start_failed", "link_copy", "lesson_complete", "theme_ready"]);
-const cards = new Set(["embed_launch", "embed_ready", "embed_complete"]);
+const cards = new Set(["embed_launch", "embed_ready"]);
 const pages = new Set(["/", "/desktop", "/index.html", "/fast.html", "/about.html", "/options.html", "/internet.html"]);
 export function safePath(path) {
   return typeof path === "string" && (pages.has(path) || isGuide(path) || experience(path)) ? path : null;
@@ -16,7 +16,7 @@ export function telemetry(event, path, props = {}) {
     const target = embedTarget(path);
     if (!target || !["inline", "tab"].includes(props.mode)) return null;
     if (event !== "embed_launch" && props.mode !== "inline") return null;
-    if (event === "embed_complete" && target.kind !== "learn") return null;
+    if (target.kind === "learn" && props.mode !== "tab") return null;
     return { mode: props.mode, target: "/" + target.kind + "/" + target.id };
   }
   if (event === "embed_copy") {

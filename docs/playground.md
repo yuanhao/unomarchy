@@ -17,18 +17,16 @@ for arrows.
 | `/desktop` | Standard desktop with the browser's normal storage preferences. Check the indicator before relying on a saved file. Open it for shortcuts, a tour or a link to the current packaged theme. |
 | `/explore` | Browse the curated examples and choose an audience. Copy a link to a guide or a fresh session. |
 | `/themes` and `/themes/gruvbox` | Inspect previews from the matching Omarchy packages. |
-| `/try/gruvbox` | Apply Gruvbox with Omarchy's own command and open a terminal. Switch to workspace 2 to inspect the wallpaper. |
-| `/learn` and `/learn/vim` | Read the steps, expected result and a variation before starting. |
+| `/hyprland/gruvbox` | Open Gruvbox with the actual Hyprland compositor and Omarchy Quickshell. Explore and the theme pages share this link. Quick previews also offer a link to Hyprland. Press Alt + Enter for a terminal. |
+| `/try/gruvbox` | Quick preview. Apply Gruvbox with Omarchy’s own command on the browser-drawn desktop. Switch to workspace 2 to inspect the wallpaper. |
+| `/learn` and `/learn/omarchy` | Read the steps, expected result and a variation before starting. |
 | Eight Omarchy exercises from `/play/omarchy` to `/play/arrange` | Tile, focus, move and close windows. Change workspace, full screen, floating mode and theme. The page draws the fast shell. `/index.html` runs the separate Hyprland and Quickshell desktop. |
-| Twelve shell exercises from `/play/linux` to `/play/project` | Use a real terminal and check files, contents, directories and permissions. Finish with a filtered log report. |
-| `/play/vim`, `/play/python`, `/play/git` | Bonus exercises check a saved file, numeric answer or local repository. |
-| `/create-lesson` | Draft one terminal activity, try it and export its JSON for [review](contributing-guides.md). |
 | `/embed/learn/<slug>` and `/embed/app/<slug>` | [Preview cards](embedding.md) open a fresh session in another tab or run an app inline on compatible sites. |
 | `/app/terminal`, `/app/vim`, `/app/python` | Open just Bash, Vim with `notes.md` or Python. These launch Foot and its child directly on the same Arch image. |
 
-A local completion mark remembers which lessons passed in this browser. The Learn page can reset just those marks. Draft text, Linux files and submitted answers stay outside the progress store.
+A local completion mark remembers which lessons passed in this browser. The Learn page can reset just those marks. Resetting progress affects only the eight current Omarchy lessons. It leaves the saved desktop and earlier activity marks alone.
 
-Every `/try`, `/play` and `/app` visit uses a temporary filesystem. Reloading,
+Every `/hyprland/<theme>`, `/try`, `/play` and `/app` visit uses a temporary filesystem. Reloading,
 closing or following another link discards the session. These links skip the
 guest network relay and do not read a saved desktop. The browser may cache
 read-only system files. Internet access is needed to download the runtime and
@@ -54,13 +52,12 @@ profiles. If changing the image, rebuild packs for that exact image.
 node --test test/{discovery,guides,compact-pack,telemetry,stream-pack,scroll-option}.test.mjs
 npm run learn:check
 node test/learn-browser.test.mjs
-IMG=arch.erofs node test/create-lesson.test.mjs
-IMG=arch.erofs node test/linux-labs.test.mjs
 IMG=arch.erofs node test/embed-browser.test.mjs
 node test/startup.test.mjs
 IMG=arch.erofs node test/solo.test.mjs
 IMG=arch.erofs node test/touch-keys.test.mjs
 IMG=arch.erofs ALL_THEMES=1 node test/playground.test.mjs
+IMG=arch.erofs ALL_THEMES=1 node test/hyprland-theme.test.mjs
 IMG=arch.erofs node test/fast.test.mjs
 IMG=arch.erofs node test/fast-pack.test.mjs
 ```
@@ -100,10 +97,9 @@ output, commands, query strings, clipboard content, screenshots or a session rep
 - Compare `desktop_start` with `desktop_ready` and `app_start` with `app_ready`
   by route and version. Include starts without readiness, and count explicit
   `start_failed` events separately. A slow or abandoned launch may send no error.
-- Compare `lesson_complete` with starts for the same `/play` path. For desktop
-  lessons, the page observes window, workspace and theme state. For app lessons,
-  only a passing local check triggers completion. A result can be reproduced
-  in different ways. It measures the observed outcome.
+- Compare `lesson_complete` with starts for the same `/play` path. The page
+  observes Omarchy window, workspace and theme state. Standalone app
+  sessions leave completion marks unchanged.
 - `theme_ready` means the requested name and palette were read in the guest.
   `link_copy` records successful clipboard writes. Neither establishes that
   someone else opened the link or completed a task.

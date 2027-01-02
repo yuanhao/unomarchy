@@ -7,6 +7,35 @@ a new image.
 
 How releases are made: [`docs/releases.md`](docs/releases.md).
 
+## v0.5.0 · 2027-01-02
+
+**[Unomarchy Learn](https://learn.unomarchy.com/) now focuses on eight hands-on Omarchy desktop lessons.** Start by tiling two terminals and finish by [organizing a busy workspace](https://unomarchy.com/learn/arrange).
+
+### New
+
+- Preview Tokyo Night, Gruvbox and Catppuccin Latte on the Learn homepage before starting Linux.
+- Open any lesson from the homepage. Each exercise runs on a fresh desktop and checks your work locally. The course remembers your progress in this browser when storage is available.
+- [Propose an Omarchy lesson](https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml) in your own words, or [suggest a theme or app](https://github.com/yuanhao/unomarchy/issues/new?template=showcase.yml) with a public project link and creator credit.
+- [Try Gruvbox on Hyprland](https://unomarchy.com/hyprland/gruvbox). Explore and the theme pages share real Omarchy theme sessions running Hyprland and Quickshell in a temporary browser VM. Quick previews and guided lessons still use the faster browser interface.
+
+### Fixed
+
+- Hyprland waits for Omarchy’s bar and wallpaper before showing the desktop. The Omarchy menu can use Quickshell’s built-in interface when the Linux image lacks `socat`.
+- Standalone and embedded apps release their Linux machine even if a cleanup callback fails.
+
+### Course changes
+
+- The twelve shell lessons, three bonus labs, lesson editor and agent instructions have been removed. Their old links and embedded lessons no longer work.
+- [Explore](https://unomarchy.com/explore) still offers shareable links for 24 themes, the eight desktop lessons and three standalone apps. You can still embed lessons, Terminal, Vim and Python.
+
+### Image
+
+- Browser update only. The existing Omarchy 4.6.1 image on Arch Linux ARM, built 2026-12-10, stays in place.
+
+### Known limits
+
+- Opening Chromium inside the Linux desktop can still cause the browser tab to close on an iPhone.
+
 ## v0.4.0 · 2026-12-31
 
 **[Unomarchy Learn](https://learn.unomarchy.com/) is in public beta.** Open a lesson, try it in Linux and check your work in the browser. No installation or account required.

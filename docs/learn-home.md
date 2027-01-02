@@ -1,41 +1,46 @@
 # Unomarchy Learn
 
-[learn.unomarchy.com](https://learn.unomarchy.com/) is the educational homepage. Its three-question quiz works without starting a Linux session. The guide links open the existing course on [unomarchy.com/learn](https://unomarchy.com/learn). The Linux guest, download cache, exercises, editor and course progress all stay on the original site.
+[learn.unomarchy.com](https://learn.unomarchy.com/) introduces eight hands-on Omarchy desktop lessons. Pick a lesson to open its guide. Choosing a theme under the desktop screenshot loads a different preview. It leaves the desktop settings alone. The homepage never starts Linux. The guest, its download cache and course progress stay on [unomarchy.com](https://unomarchy.com/learn).
 
 ## Addresses
 
 | Learn address | Destination |
 | --- | --- |
-| `/` | Branded homepage, practice quiz and published lesson list |
-| `/#lessons` or `/#teach` | Lesson library or teaching resources |
-| `/linux` or `/learn/linux` | The guide at `unomarchy.com/learn/linux` |
-| `/play/linux` | The exercise at `unomarchy.com/play/linux` |
+| `/` | Omarchy overview and theme previews |
+| `/#lessons` or `/#desktop` | Eight desktop lessons in course order |
+| `/workspaces` or `/learn/workspaces` | The guide at `unomarchy.com/learn/workspaces` |
+| `/play/workspaces` | The exercise at `unomarchy.com/play/workspaces` |
 | `/learn` | The course and progress at `unomarchy.com/learn` |
-| `/create-lesson` | The editor, once it appears in the published course |
+| `/#contribute` | Links to [lesson proposals](https://unomarchy.com/learn#teach) and [theme or app submissions](https://unomarchy.com/explore#contribute) |
 
-The Worker returns temporary redirects only for catalog entries. Unknown lesson IDs return 404. The education homepage has its own canonical URL and sitemap. Existing guide, embed and exercise URLs retain their original host. Use the existing [embed instructions](embedding.md) for a blog or course.
+Only the current Omarchy lessons have short links. Unknown addresses return 404.
 
-The snapshot uses the ordered lesson list in the course page’s structured data and its chapter headings. The seven original lessons remain available. Contributions appear in their own section. Only the local preview uses the checkout's unpublished catalog. A course update requires a new snapshot after the corresponding guides are live.
+Each lesson opens a fresh desktop. Use the [embed instructions](embedding.md) to link a lesson from another page. The homepage sends its own page view and counts explicit course and guide clicks. It never records preview choices. See [Learn analytics](learn-analytics.md).
 
 ## Preview and test
 
-Use Node 22 or newer and install repository dependencies. From the project root, run the following commands. The browser test requires Chromium available to Playwright.
+Use Node 22 or newer and install repository dependencies. The browser test requires Chromium available to Playwright. From the project root, run the following commands.
 
 ```sh
 npm run learn:check
 npm run learn:home
 node test/learn-brand-browser.test.mjs
-wrangler dev --config deploy/learn/build/preview/wrangler.json --local
+node --test test/learn-preview.test.mjs
+IMAGE=arch-next.erofs npm run learn:local
 ```
 
-The local Worker previews the branded page. Its generated configuration has no public routes. The production configuration reads only from `build/release/`. Its links point at the public course, so a new lesson may not yet be accessible at its destination. Use `npm run learn:preview` to test new lesson content on the local site. Automated tests intercept cross-site traffic and PostHog.
+Substitute the name of the existing local image if necessary. The paired preview serves the [Learn homepage](http://localhost:29631/) and [course](http://127.0.0.1:29630/learn) on separate loopback ports. Set `LEARN_PORT` and `PORT` to change those ports. Guide links on the homepage and return links on the local site stay on these two ports with analytics disabled. The public canonical URLs remain unchanged. The browser check intercepts both production origins and analytics in memory.
+
+For a Worker-only preview, run `wrangler dev --config deploy/learn/build/preview/wrangler.json --local` after `npm run learn:home`. Its links point at the public site. The preview has no public routes. Production reads only from `build/release/`.
+
+For a coordinated release, follow the [two-site release procedure](releases.md#making-one). It verifies both sites before creating a tag.
 
 ## Publish the homepage independently
 
-The homepage uses the `unomarchy-learn` Worker and the single custom domain specified in [its configuration](../deploy/learn/wrangler.jsonc). The only binding contains the four static assets. The main site’s deployment and image storage have a separate lifecycle.
+The homepage uses the `unomarchy-learn` Worker and the single custom domain specified in [its configuration](../deploy/learn/wrangler.jsonc). The only binding contains the static assets. The main site’s deployment and image storage have a separate lifecycle.
 
-1. After an approved course release, use the corresponding checkout. Confirm that `unomarchy.com/learn` lists the expected lessons. Run the commands below in sequence and stop if any check fails.
-2. Build with `--live`. The catalog, chapter assignments and editor status must match the checkout. The build verifies each canonical guide, its link to the matching exercise, the exercise entry module and, for the expanded course, the editor and each embed card. It fetches HTML only. A failed check removes the generated release entry point, so a stale build cannot ship.
+1. Publish the primary course first. Confirm that `unomarchy.com/learn` has exactly the eight expected Omarchy guides. The previous mixed catalog will fail the build.
+2. Build with `--live`. The ordered catalog, guide links and durations must match the checkout. The build checks both contribution sections, the Gruvbox Hyprland route, each canonical guide, the link to its matching exercise, the desktop entry module and the embed card. It fetches HTML only. A failed check removes the generated release entry point.
 3. Review the browser check and dry run. Verify that only `unomarchy-learn` and `learn.unomarchy.com` are configured. Run the final deployment command only with approval for this site.
 
 ```sh
@@ -43,10 +48,9 @@ node deploy/learn/build.mjs --live
 node test/learn-brand-browser.test.mjs --live
 wrangler deploy --config deploy/learn/wrangler.jsonc --dry-run
 wrangler deploy --config deploy/learn/wrangler.jsonc
+node deploy/learn/check-home.mjs
 ```
 
-For a homepage-only change while the primary site runs an older release, replace the build command with `node deploy/learn/build.mjs --published`. This intentionally uses the existing public catalog and still checks all its destinations. Keep the browser command and dry run above.
+For a homepage-only change, `node deploy/learn/build.mjs --published` can use the current titles and timings from the live course. It still requires all eight known Omarchy lessons and checks every destination.
 
-Verify the home page and its assets over HTTPS. Check `/linux?track=0`, the exercise link, an unknown ID and a fresh quiz. Verify that direct access to the primary course still works. If necessary, roll back only the Learn Worker to the last known working deployment. If the main catalog changes during rollback, rebuild the homepage against that public version.
-
-See [Learn analytics](learn-analytics.md) for the separation between homepage visits and in-course outcomes.
+Verify the homepage and its assets over HTTPS. Check `/workspaces?track=0`, the exercise link, the contribution links and an unknown ID. Verify that direct access to the primary course still works. If necessary, roll back the Learn Worker to the last compatible deployment.

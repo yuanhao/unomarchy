@@ -2,7 +2,6 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://unomarchy.com/</loc></url>
   <url><loc>https://unomarchy.com/about</loc></url>
-  <url><loc>https://unomarchy.com/create-lesson</loc></url>
   <url><loc>https://unomarchy.com/options.html</loc></url>
   <url><loc>https://unomarchy.com/internet.html</loc></url>
   <url><loc>https://unomarchy.com/keybindings</loc></url>
@@ -40,21 +39,6 @@
   <url><loc>https://unomarchy.com/learn/floating</loc></url>
   <url><loc>https://unomarchy.com/learn/themes</loc></url>
   <url><loc>https://unomarchy.com/learn/arrange</loc></url>
-  <url><loc>https://unomarchy.com/learn/linux</loc></url>
-  <url><loc>https://unomarchy.com/learn/paths</loc></url>
-  <url><loc>https://unomarchy.com/learn/files</loc></url>
-  <url><loc>https://unomarchy.com/learn/redirect</loc></url>
-  <url><loc>https://unomarchy.com/learn/copy</loc></url>
-  <url><loc>https://unomarchy.com/learn/move</loc></url>
-  <url><loc>https://unomarchy.com/learn/append</loc></url>
-  <url><loc>https://unomarchy.com/learn/search</loc></url>
-  <url><loc>https://unomarchy.com/learn/pipes</loc></url>
-  <url><loc>https://unomarchy.com/learn/permissions</loc></url>
-  <url><loc>https://unomarchy.com/learn/challenge</loc></url>
-  <url><loc>https://unomarchy.com/learn/project</loc></url>
-  <url><loc>https://unomarchy.com/learn/vim</loc></url>
-  <url><loc>https://unomarchy.com/learn/python</loc></url>
-  <url><loc>https://unomarchy.com/learn/git</loc></url>
   <url><loc>https://unomarchy.com/explore</loc></url>
   <url><loc>https://unomarchy.com/omarchy-vs-traditional-desktop</loc></url>
   <url><loc>https://unomarchy.com/try-omarchy</loc></url>

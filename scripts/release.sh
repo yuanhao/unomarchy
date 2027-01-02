@@ -8,6 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 PUBLISH=""; [ "${1:-}" = "--publish" ] && PUBLISH=1
 SITE="${SITE:-https://unomarchy.com}"
+WITH_LEARN="${WITH_LEARN:-0}"  # 1 explicitly includes the separate Learn Worker
 IMAGE_FILE="${IMAGE_FILE:-arch.erofs}"
 stop() { echo "release: $*" >&2; exit 1; }
 ok() { echo "  ok  $*"; }
@@ -39,6 +40,16 @@ LEAK=$(git grep -n -I -E '(sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|gith
 ok "no key, token or private path in the tracked files"
 
 npm run learn:check || stop "the course or generated Learn pages failed validation"
+if [ "$WITH_LEARN" = 1 ]; then
+  [ "${SITE%/}" = https://unomarchy.com ] || stop "Learn uses the production course origin"
+  npm run learn:home
+  node --test test/learn-preview.test.mjs
+  node test/learn-brand-browser.test.mjs
+  node test/learn-browser.test.mjs
+elif [ -n "$PUBLISH" ] && [ "${SITE%/}" = https://unomarchy.com ]; then
+  # A primary-only publish must leave the live homepage usable.
+  node deploy/learn/check-home.mjs || stop "Verify Learn first. Use WITH_LEARN=1 for an approved two-site release."
+fi
 node --test test/relay.test.mjs >/dev/null 2>&1 || stop "test/relay.test.mjs fails"
 ok "the relay's tests pass"
 if [ -f "$IMAGE_FILE" ]; then
@@ -49,7 +60,7 @@ else
   echo "  !!  no image at $IMAGE_FILE: the machine's test did not run (--publish would stop here)"
 fi
 
-if [ -z "$PUBLISH" ]; then echo "Checks done. Nothing was changed. To release: bash scripts/release.sh --publish"; exit 0; fi
+if [ -z "$PUBLISH" ]; then echo "Checks done. No deployment, tag or release."; exit 0; fi
 
 echo "Deploying..."
 if [ "${WITH_IMAGE:-0}" = 1 ]; then
@@ -62,6 +73,16 @@ else
   EXPECTED_IMAGE="$current" SKIP_IMAGE=1 IMAGE_FILE="../$IMAGE_FILE" bash deploy/deploy.sh
 fi
 node tools/live-check.mjs "$SITE" "$V" || stop "deployed, but the live check failed: no tag was made"
+
+# Publish the homepage only after its primary targets are live, and before
+# announcing a release. Failures here leave the new version untagged.
+if [ "$WITH_LEARN" = 1 ]; then
+  node deploy/learn/build.mjs --live
+  node test/learn-brand-browser.test.mjs --live
+  npx --yes wrangler deploy --config deploy/learn/wrangler.jsonc --dry-run
+  npx --yes wrangler deploy --config deploy/learn/wrangler.jsonc
+  node deploy/learn/check-home.mjs
+fi
 
 # The notes: this version's entry in CHANGELOG.md, without its heading.
 NOTES=$(awk -v h="## v$V " 'index($0, h) == 1 { on = 1; next } on && /^## v/ { exit } on' CHANGELOG.md)

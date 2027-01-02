@@ -53,6 +53,22 @@ mkdir -p ~/.local/state/unomarchy && touch ~/.local/state/unomarchy/home-ready
 fi
 [ -n "${UNOMARCHY_PREPARE:-}" ] && exit 0
 # ---- Part 2: every start.
+# Omarchy 4.6 can use qs ipc directly, but tries the socket even on
+# images without socat. Gate that path in a per-boot copy of its client.
+# Leave the installed package and any persistent home untouched.
+if ! command -v socat >/dev/null && [ -f /usr/bin/omarchy-shell ]; then
+  client_dir="$XDG_RUNTIME_DIR/unomarchy-bin"
+  mkdir -p "$client_dir" &&
+    sed 's|^if \[\[ -S \$socket |if command -v socat >/dev/null \&\& [[ -S $socket |' /usr/bin/omarchy-shell > "$client_dir/omarchy-shell" &&
+    chmod 755 "$client_dir/omarchy-shell" &&
+    export PATH="$client_dir:$PATH"
+fi
+# The packaged home already has a theme. Apply the requested one before
+# Hyprland, Quickshell and the Foot server first read their configurations.
+if [ -n "${1:-}" ] && [ "$(cat ~/.local/state/omarchy/current/theme.name)" != "$1" ]; then
+  OMARCHY_THEME_HEADLESS=1 omarchy-theme-set "$1" >/tmp/theme.log 2>&1 || exit 1
+  [ "$(cat ~/.local/state/omarchy/current/theme.name)" = "$1" ] || exit 1
+fi
 # Omarchy starts some programs (the browser among them) with `systemd-run --user ... command`. There is
 # no systemd session here, so a stand-in runs the command directly, detached.
 cat > ~/.unomarchy-bin/systemd-run <<'EOX'

@@ -1,11 +1,29 @@
 // unomarchy: the page. It boots a Linux machine in this tab (unkernel), starts Omarchy in it, draws the
 // machine's screen on a canvas and sends it the keyboard and pointer. Nothing here knows about AI
 // models or keys: agents are set up inside the desktop, over the machine's own network.
+import { desktopOptions, experience } from "/routes.mjs";
+import { track, localLink } from "/track.mjs";
 import { bootWorker } from "/boot-pack.mjs";
 import { createKernel, domCodeToLinux } from "/vendor/unkernel/web.mjs";
 
 const $ = (id) => document.getElementById(id);
-const q = new URLSearchParams(location.search);
+// Shared theme previews always start an offline, disposable guest. Only
+// reviewed themes in the installed Omarchy package can reach the guest.
+const session = experience(location.pathname);
+const theme = session?.kind === "hyprland" ? session.theme : null;
+const q = desktopOptions(session, location.search);
+if (theme) {
+  track("$pageview");
+  track("desktop_start");
+  document.title = theme.name + " · Omarchy on Hyprland";
+  document.querySelector("#loading .sub").textContent = theme.name + " · Hyprland and Quickshell · Temporary desktop";
+  $("settings").hidden = true;
+  $("hudBtn").title = "Fullscreen and theme information";
+  $("quick").textContent = "Quick preview of " + theme.name;
+  $("quick").href = localLink("/try/" + theme.slug);
+  $("back").hidden = false;
+  $("back").href = localLink("/explore#themes");
+}
 const cv = $("screen"), ctx = cv.getContext("2d");
 const t0 = performance.now();
 const even = (n) => Math.max(480, Math.floor(n / 2) * 2);
@@ -13,7 +31,16 @@ const b64of = (text) => { const u = new TextEncoder().encode(text); let s = ""; 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
 // ---- settings, kept in this browser ----
-const store = { get: (k, d) => { try { return localStorage.getItem("unomarchy." + k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem("unomarchy." + k, v); } catch {} } };
+const store = {
+  get(k, fallback) {
+    if (theme) return fallback;
+    try { return localStorage.getItem("unomarchy." + k) ?? fallback; } catch { return fallback; }
+  },
+  set(k, value) {
+    if (theme) return;
+    try { localStorage.setItem("unomarchy." + k, value); } catch {}
+  }
+};
 const keep = q.has("keep") ? q.get("keep") === "1" : store.get("keep", "0") === "1";   // the machine's disk survives a reload
 // The screen: "sharp" draws one machine pixel per screen pixel (four times the pixels on a high-density
 // screen, with the desktop scaled 2x so everything keeps its size); "fast" draws one per CSS pixel.
@@ -27,7 +54,7 @@ let superKey = store.get("super", "alt");                                       
 const stage = (t, d = "") => { $("stage").textContent = t; $("detail").textContent = d; };
 const progress = (f) => { $("bar").firstElementChild.style.width = Math.round(Math.max(0, Math.min(1, f)) * 100) + "%"; };
 const toast = (t, ms = 3500) => { const el = $("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (el.style.display = "none"), ms); };
-function fail(title, detail) { window.bootErr = `${title}: ${detail}`; document.body.classList.remove("ready"); $("loading").classList.add("failed"); stage(title, detail); console.error(title, detail); }
+function fail(title, detail) { if (theme) track("start_failed"); window.bootErr = `${title}: ${detail}`; document.body.classList.remove("ready"); $("loading").classList.add("failed"); stage(title, detail); console.error(title, detail); }
 $("retry").onclick = () => location.reload();
 function showKeys() {
   const s = superKey === "alt" ? (isMac ? "Option" : "Alt") : isMac ? "Cmd" : "Win", a = superKey === "alt" ? (isMac ? "Cmd" : "Win") : isMac ? "Option" : "Alt";
@@ -104,13 +131,36 @@ async function main() {
       else if (sw?.state === "stored") { progress(Math.min(1, b / EXPECT)); $("detail").textContent = "the system is on this computer; starting it"; }
       else { progress(b / EXPECT); $("detail").textContent = `${(b / 1048576).toFixed(0)} MB of the system read so far`; } } catch {} }, 400);
   try {
-    const script = await (await fetch("/guest-start.sh")).text();
-    await sh(`echo ${btoa(unescape(encodeURIComponent(script)))} | base64 -d > /tmp/start.sh; UNOMARCHY_NET=${relay ? 1 : 0} UNOMARCHY_KEEP=${keep ? 1 : 0} UNOMARCHY_SCALE=${SCALE} UNOMARCHY_TEXT=${textPx} UNOMARCHY_FX=${fx ? 1 : 0} bash /tmp/start.sh`, 240000);
-    await waitFor(async () => (await sh(". ~/.desktop-env 2>/dev/null; hyprctl -j layers 2>/dev/null | grep -c omarchy-bar || true")).trim() !== "0", 120000);   // the bar is drawn
-  } catch (e) { clearInterval(watch); return fail("Omarchy did not start", String(e?.message || e)); }
+    const response = await fetch("/guest-start.sh");
+    if (!response.ok) throw Error("Could not load the desktop startup script.");
+    const script = await response.text();
+    // Pass the slug as a positional argument, never as shell source.
+    const start = await vm.exec("sh", ["-c", `echo ${btoa(unescape(encodeURIComponent(script)))} | base64 -d > /tmp/start.sh; UNOMARCHY_NET=${relay ? 1 : 0} UNOMARCHY_KEEP=${keep ? 1 : 0} UNOMARCHY_SCALE=${SCALE} UNOMARCHY_TEXT=${textPx} UNOMARCHY_FX=${fx ? 1 : 0} bash /tmp/start.sh "$1"`,
+      "start", theme?.slug || ""], {signal: AbortSignal.timeout(240000)});
+    if (start.exitCode !== 0) throw Error(theme ? "Could not start " + theme.name : "Desktop startup failed");
+    await waitFor(async () => (await sh(". ~/.desktop-env; hyprctl -j layers 2>/dev/null | grep -q omarchy-bar && echo present")).trim() === "present", 120000);
+    // A mapped layer can still be covered by a black startup screen.
+    // Older, user-selected images may lack this Quickshell method.
+    if (theme || (await sh(". ~/.desktop-env; grep -q 'function desktopReady(' \"$OMARCHY_PATH/shell/shell.qml\" && echo supported")).trim() === "supported") {
+      clearInterval(watch);
+      stage(theme ? "Opening " + theme.name + "…" : "Opening Omarchy…", "Waiting for the bar and wallpaper");
+      await waitFor(async () => (await sh(". ~/.desktop-env; OMARCHY_SHELL_IPC_TIMEOUT=5s omarchy-shell shell desktopReady")).trim() === "true", 120000);
+    }
+  } catch (e) {
+    clearInterval(watch);
+    fail("Omarchy did not start", String(e?.message || e));
+    window.leaving = true;
+    await vm.stop().catch(() => {});
+    return;
+  }
   clearInterval(watch); progress(1);
   window.readyMs = Math.round(performance.now() - t0);
   document.body.classList.add("ready"); cv.focus();
+  if (theme) {
+    const seconds = window.readyMs / 1000;
+    track("desktop_ready", { seconds, kept: 0 });
+    track("theme_ready", { seconds });
+  }
   navigator.serviceWorker?.controller?.postMessage({ type: "more", image });   // the browser's part of the system, in the background
   $("info").textContent = `Ready in ${(window.readyMs / 1000).toFixed(1)} s · ${vm.stats().cpus} processors · ${relay ? "internet on" : "no internet"} · ${keep ? "kept between visits" : "fresh each visit"}`;
 
@@ -184,6 +234,10 @@ async function main() {
     if (document.fullscreenElement) return document.exitFullscreen();
     try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); await navigator.keyboard?.lock?.(); } catch (e) { toast(`No fullscreen here: ${e.message}`); } cv.focus(); };
   document.addEventListener("fullscreenchange", () => { $("fs").textContent = document.fullscreenElement ? "Leave" : "Enter"; if (!document.fullscreenElement) navigator.keyboard?.unlock?.(); fit(); cv.focus(); });
+  if (theme) {
+    $("info").textContent = theme.name + " · Temporary desktop · " + $("info").textContent;
+    return;
+  }
   $("superKey").onchange = () => { superKey = $("superKey").value; store.set("super", superKey); releaseAll(); showKeys(); cv.focus(); };
   $("sharp").textContent = sharp ? "Sharp" : "Fast";
   $("sharpNote").textContent = (window.devicePixelRatio || 1) < 1.5 ? "This screen has one pixel per point, so both settings look the same." : sharp ? `Drawn at this screen's full resolution (${cv.width} x ${cv.height}). Four times the pixels to draw, so the desktop responds slower. Fast is the default.` : `Drawn at half this screen's resolution (${cv.width} x ${cv.height}): the fast setting. Sharp uses every pixel and responds slower.`;

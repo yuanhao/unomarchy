@@ -13,7 +13,7 @@ the easiest to take.
 
 ## Share a lesson or theme example
 
-[Create a terminal lesson](https://unomarchy.com/create-lesson) in a browser and [propose it for review](https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml). For a single lesson, you can also submit a pull request directly. [Contribute a runnable example](docs/contributing-guides.md) explains the JSON format, offline build and checks. No Docker setup is needed to edit lesson text.
+[Explore the Omarchy lessons](https://unomarchy.com/learn) and [suggest a desktop exercise or correction](https://github.com/yuanhao/unomarchy/issues/new?template=lesson.yml). You can also send a pull request directly. [The contribution guide](docs/contributing-guides.md) explains the offline build and checks. To edit an existing lesson, change its copy in `lessons/` and run `npm run learn:build` and `npm run learn:check`. Each new interactive exercise needs a desktop check in `site/desktop-lessons.mjs`.
 
 ## Run it
 

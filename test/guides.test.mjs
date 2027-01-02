@@ -48,16 +48,19 @@ test("the gallery has one copy target for every app, theme and lesson", () => {
   const targets = [...html.matchAll(/data-copy="([^"]+)"/g)].map(m => m[1]);
   const expected = [
     ...apps.map(id => "/app/" + id),
-    ...themes.map(t => "/try/" + t.slug),
+    ...themes.map(t => "/hyprland/" + t.slug),
     ...lessons.map(id => "/learn/" + id),
   ];
   assert.deepEqual(targets.sort(), expected.sort());
   for (const { slug } of themes) {
+    assert.ok(html.includes(`href="/try/${slug}"`));
+    assert.ok(html.includes(`href="/hyprland/${slug}"`));
     const path = "/themes/" + slug;
     assert.ok(sitemap.has(path));
     const page = guide(path);
     assert.ok(page.includes(`href="/try/${slug}"`));
-    assert.ok(page.includes(`data-copy="/try/${slug}"`));
+    assert.ok(page.includes(`href="/hyprland/${slug}"`));
+    assert.ok(page.includes(`data-copy="/hyprland/${slug}"`));
   }
   for (const [, name] of html.matchAll(/data-audience="([^"]+)"/g)) {
     if (name === "all") continue;

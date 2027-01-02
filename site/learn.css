@@ -6,13 +6,13 @@
 .course-head .actions,.course-head .cta { margin-bottom:0 }
 .course-head aside { min-width:0 }
 .monitor { background:#151621; border:1px solid var(--line); border-radius:12px; overflow:hidden; font-size:clamp(12px,1.13vw,14px); margin-bottom:22px; box-shadow:0 12px 28px #08091024 }
-.titlebar { background:var(--paper); color:#f7768e; padding:8px 16px; font-size:11px; position:relative }
-.titlebar b { color:var(--gold) }
-.titlebar i { font-style:normal; color:var(--green) }
-.titlebar span { color:var(--dim); position:absolute; left:50%; transform:translateX(-50%); font-size:12px }
-.prompt { padding:18px 20px; color:var(--text); line-height:1.85 }
-.prompt span { color:var(--green) }
-.prompt b { color:var(--accent) }
+.titlebar { background:var(--paper); color:var(--accent); padding:7px 16px; font-size:12px; position:relative }
+.titlebar b { color:var(--dim); font-weight:400 }
+.titlebar span { color:var(--dim); position:absolute; left:50%; transform:translateX(-50%) }
+.tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:10px }
+.tiles div { color:var(--dim); border:2px solid var(--line); padding:14px; border-radius:4px; min-height:110px }
+.tiles div:first-child { border-color:var(--accent); color:var(--text) }
+.tiles span { color:var(--green) }
 .progress-label { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px; font-size:14px }
 #clear { padding:2px 0; border:0; color:var(--dim); text-decoration:underline; text-underline-offset:3px; font-size:12px }
 #clear:hover { color:var(--text) }
@@ -20,20 +20,12 @@
 #marks i { background:var(--line); border-radius:2px; height:7px; flex:1 }
 #marks .completed { background:var(--green) }
 #storage { font-size:12px; display:block; line-height:1.55 }
-.chapters { gap:8px 24px; padding:14px 0; border-block:1px solid var(--line) }
-.chapters a:first-child { margin:0; color:var(--accent); font:inherit; letter-spacing:0 }
-.chapters a { color:var(--accent) }
-.chapters a:last-child { margin-left:auto }
-.chapters a:hover { color:var(--text); text-decoration:underline }
-.course-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 42px; align-items:start }
 .chapter { scroll-margin-top:14px }
 .chapter header { display:flex; flex-wrap:wrap; gap:4px 12px; justify-content:space-between; align-items:baseline; margin:34px 0 15px }
 .chapter h2 { margin:0; font-size:20px }
 .chapter header span { font-size:12px; color:var(--dim) }
-#linux { grid-column:2; grid-row:1 / span 2 }
-#extra { grid-row:2; grid-column:1 }
-.lessons { margin:0 }
-.lesson-link { font-size:14px; padding:16px 3px; gap:8px }
+.lessons { margin:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:42px }
+.lesson-link { font-size:14px; padding:16px 3px; gap:8px; height:100% }
 .lesson-link .duration { font-size:12px; color:var(--dim) }
 .lesson-link strong { font-size:15px; line-height:1.32 }
 .lesson-link small { line-height:1.55 }
@@ -56,13 +48,12 @@ details[open] { padding-bottom:12px }
 .shelf:has(details[open]) { align-items:start }
 .shelf article:has(details[open]) { grid-column:1 / -1 }
 @media (max-width:900px) {
-  .course-grid { display:block }
+  .lessons { display:block }
   .course-head { gap:22px }
   .course-head .lead { font-size:14px }
   .course-head h1 { font-size:clamp(34px,5vw,41px) }
   .course-head .actions { font-size:13px; gap:10px }
   .course-head .cta { margin:0 }
-  .prompt { padding:14px 12px }
 }
 @media (max-width:720px) {
   .course-head { display:block; padding:28px 0 22px }
@@ -70,9 +61,6 @@ details[open] { padding-bottom:12px }
   .course-head aside { margin-top:24px }
   .course-head .cta { padding:11px 14px }
   .monitor { display:none }
-  .chapters { gap:8px 16px }
-  .chapters a:first-child { flex-basis:auto }
-  .chapters a:last-child { margin:0 }
   .lesson-link { gap:5px; grid-template-columns:2.6ch minmax(0,1fr) auto }
   .lesson-link .duration { font-size:11px }
   .lesson-link strong { font-size:14px }

@@ -4,7 +4,7 @@
 
 - Start it: https://unomarchy.com/desktop
 - Curated apps, lessons and temporary theme previews: https://unomarchy.com/explore
-- Hands-on lessons in shortcuts, tiling, themes, Vim, Linux, Python and Git: https://unomarchy.com/learn
+- Hands-on Omarchy lessons in shortcuts, tiling, workspaces and themes: https://unomarchy.com/learn
 - Try one app in a temporary session: https://unomarchy.com/app/vim, https://unomarchy.com/app/terminal or https://unomarchy.com/app/python
 - How window management works: https://unomarchy.com/omarchy-vs-traditional-desktop
 - Ways to try Omarchy without installing it, compared (browser tab, Try Omarchy app for Mac and Windows, tryomarchy.dev, a VM): https://unomarchy.com/try-omarchy

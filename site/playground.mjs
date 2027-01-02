@@ -101,6 +101,7 @@ export function desktopGuide({ session, tiler, storage, getTheme, modifier: mod,
     text.textContent = themeApplied ? `Use ${mod} + 2 to see the wallpaper and ${mod} + 1 to return to the terminal. This link starts fresh with ${recipe.name}.` :
       "This image could not load " + recipe.name + ". Choose another theme or retry.";
     shareControls("/try/" + recipe.slug);
+    controls.append(link("Open in Hyprland", "/hyprland/" + recipe.slug));
     controls.append(link("All themes", "/themes"));
     return;
   }

@@ -1,10 +1,9 @@
-import { lessons } from "./lessons.mjs";
+import { lessons as course } from "./lessons.mjs";
 import { completedLessons, clearProgress } from "./progress.mjs";
 import { track, localLink } from "./track.mjs";
 import { embedCode } from "./embed-code.mjs";
 
 const el = id => document.getElementById(id);
-const course = lessons.filter(l => ["linux","omarchy"].includes(l.track));
 
 function refresh() {
   const saved = completedLessons();
@@ -26,12 +25,12 @@ function refresh() {
     ? (course.length - remaining.length) + " of " + course.length + " complete"
     : "All " + course.length + " lessons complete";
   el("storage").textContent = saved
-    ? "This browser remembers completed lessons. Lab files disappear when you leave."
+    ? "This browser remembers completed lessons. Practice desktops start fresh each time."
     : "Storage is blocked. You can still practice, but progress won’t be saved.";
-  const next = remaining[0] || lessons.find(l=>l.track === "extra" && !done.has(l.slug));
+  const next = remaining[0];
   const cta = el("resume");
   cta.href = localLink(next ? "/learn/" + next.slug : "/explore");
-  cta.textContent = !next ? "Explore more →" : !remaining.length ? "Try a bonus lab →" :
+  cta.textContent = !next ? "Explore more →" :
     remaining.length === course.length ? "Start the course →" : "Continue learning →";
 }
 el("clear")?.addEventListener("click", () => {

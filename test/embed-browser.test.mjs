@@ -54,9 +54,9 @@ try {
     await card.locator("#steps").waitFor();
     assert.equal(await (await current()).evaluate(() => document.referrer), "");
   }
-  await visit("/learn/linux");
+  await visit("/app/terminal");
   assert(await card.locator("#start").isHidden());
-  assert.equal(await card.locator("#open").getAttribute("href"), origin + "/play/linux?track=0");
+  assert.equal(await card.locator("#open").getAttribute("href"), origin + "/app/terminal?track=0");
   assert.equal(await card.locator("#open").getAttribute("target"), "_blank");
   const initial = await card.locator("#step").textContent();
   await card.locator("#next").click();
@@ -67,11 +67,11 @@ try {
   await card.locator("#hint").click();
   assert.equal(await card.locator("#step").textContent(), initial);
   const copied = await (await current()).evaluate(async () =>
-    (await import("/embed-code.mjs")).embedCode("/learn/linux"));
-  assert.ok(copied.includes("/embed/learn/linux?track=0"));
+    (await import("/embed-code.mjs")).embedCode("/app/terminal"));
+  assert.ok(copied.includes("/embed/app/terminal?track=0"));
   assert(!copied.includes("wipe="));
   // Test the fallback and window boundary even when there is no image.
-  const fallback = origin + "/play/linux?track=0";
+  const fallback = origin + "/app/terminal?track=0";
   await context.route(fallback, route => route.fulfill({ contentType: "text/html", body: "<p>exercise</p>" }));
   const [tab] = await Promise.all([context.waitForEvent("page"), card.locator("#open").click()]);
   await tab.waitForLoadState();
@@ -89,7 +89,7 @@ try {
     assert(await frame.evaluate(() => document.querySelector("#card").scrollWidth <= innerWidth));
   }
   await page.setViewportSize({ width: 680, height: 600 });
-  await page.goto(parent + "/learn/linux?isolated&deny");
+  await page.goto(parent + "/app/terminal?isolated&deny");
   await card.locator("#steps").waitFor();
   assert(await page.evaluate(() => crossOriginIsolated));
   assert(!(await (await current()).evaluate(() => crossOriginIsolated)));
@@ -101,7 +101,7 @@ try {
   await visit("/app/python", true);
   assert.equal(await card.locator("#open").getAttribute("href"), origin + "/app/python?track=0");
   assert(await card.locator("#start").isVisible());
-  await visit("/learn/linux", true);
+  await visit("/app/terminal", true);
   assert(await (await current()).evaluate(() => crossOriginIsolated));
   assert.deepEqual(downloads, []);
   assert.deepEqual(failures, []);
@@ -114,10 +114,10 @@ try {
   assert(await card.locator("#open").isVisible());
   assert.equal(await card.locator("#open").getAttribute("href"), fallback);
   await context.unroute(config);
-  console.log("ok  unavailable runtime leaves the standalone exercise accessible");
+  console.log("ok  unavailable runtime leaves the standalone app accessible");
 
-  // Open the card directly (no iframe clipboard restriction) with a slow
-  // check. Keep teardown observable even if the server stops returning HTML.
+  // Open the card directly (no iframe clipboard restriction) with a stub
+  // guest. Keep teardown observable even if the server stops returning HTML.
   const kernel = origin + "/vendor/unkernel/web.mjs", wland = origin + "/vendor/wland/client.mjs";
   const script = body => route => route.fulfill({ contentType: "text/javascript", body });
   await page.route(kernel, script(`
@@ -127,8 +127,8 @@ try {
       return {
         vsock: { listen() {} },
         exec(_, args) {
-          if (args[2] === "solo") return shell.promise;
-          return new Promise(resolve => { window.finishCheck = () => resolve({exitCode: 0}); });
+          if (args[2] !== "solo") throw Error("Unexpected command");
+          return shell.promise;
         },
         async stop() { window.stopped = true; shell.resolve({exitCode: 0}); }
       };
@@ -142,50 +142,33 @@ try {
       return { windows: () => [{ title: "Ready", raise() {} }], dispose() {} };
     }
   `));
-  const direct = origin + "/embed/learn/linux?track=0";
+  const direct = origin + "/embed/app/terminal?track=0";
   await page.goto(direct);
   await page.route(direct, route => route.fulfill({ status: 204 }));
   await page.locator("#start").evaluate(button => button.click());
   assert(await page.locator("#bench").isHidden());
   await page.click("#start");
-  await page.click("#check");
+  await page.locator("#stage").waitFor({state:"hidden"});
   assert.equal(await page.evaluate(() => window.bridge), false);
   await page.click("#close");
   assert.equal(await page.evaluate(() => window.stopped), true);
   await page.click("#start");
-  await page.locator("#check").waitFor();
-  await page.evaluate(() => window.finishCheck());
-  assert(await page.locator("#check:enabled").isVisible());
+  await page.locator("#stage").waitFor({state:"hidden"});
   assert.equal(await page.locator("#message").textContent(), "");
   assert.equal(await page.locator("#open").getAttribute("href"), fallback);
   await page.evaluate(() => window.quit());
-  await page.getByText("You can still check your work", { exact: false }).waitFor();
-  await page.click("#check");
-  await page.evaluate(() => window.finishCheck());
-  await page.locator("#message.success").waitFor();
+  await page.getByText("The app closed.", { exact: false }).waitFor();
   await page.click("#close");
   for (const route of [kernel, wland, direct]) await page.unroute(route);
   assert.deepEqual(failures, []);
-  console.log("ok  direct cards disable clipboard, end locally and ignore an old result after restart");
+  console.log("ok  direct cards disable clipboard, end locally and restart cleanly");
   if (process.env.IMG) {
-    await visit("/learn/linux", true);
+    await visit("/app/terminal", true);
     await card.locator("#start").click();
-    await card.locator("#check").waitFor({ timeout: 95000 });
-    await card.locator("#check").click();
-    await card.locator("#message:not(:empty)").waitFor();
-    assert.match(await card.locator("#message").textContent(), /practice/);
-    assert(await card.locator("#check").isVisible());
-    await card.locator("#next").click();
+    await card.locator("#surface canvas").first().waitFor({ timeout: 95000 });
+    await card.locator("#stage").waitFor({ state: "hidden" });
     await page.keyboard.type("mkdir practice");
     await page.keyboard.press("Enter");
-    // Slow machines can finish mkdir just after the first verification.
-    for (let attempt = 0; attempt < 8; attempt++) {
-      await card.locator("#check").click();
-      await card.locator("#check:enabled").waitFor({ state: "attached" });
-      if (await card.locator("#message.success").isVisible()) break;
-      await page.waitForTimeout(300);
-    }
-    assert(await card.locator("#message.success").isVisible());
     assert(downloads.includes("/" + process.env.IMG));
     assert(!downloads.includes("/none.erofs"));
     assert.deepEqual(await (await current()).evaluate(() => Object.keys(localStorage)), []);
@@ -193,14 +176,13 @@ try {
     await card.locator("#start").waitFor();
     assert(await card.locator("#bench").isHidden());
     assert.deepEqual(failures, []);
-    assert.equal(page.url(), parent + "/learn/linux?isolated");
-    console.log("ok  opt-in inline Linux, verified a real folder, ended without changing host page");
+    assert.equal(page.url(), parent + "/app/terminal?isolated");
+    console.log("ok  opt-in inline Linux, ended without changing host page");
 
-    await visit("/app/terminal", true);
     await card.locator("#start").click();
     await card.locator("#surface canvas").first().waitFor({ timeout: 95000 });
     await card.locator("#stage").waitFor({ state: "hidden" });
-    assert(await card.locator("#check").isHidden());
+    assert.equal(await card.locator("#check").count(),0);
     await page.keyboard.type("exit");
     await page.keyboard.press("Enter");
     await card.getByText("The app closed.", { exact: false }).waitFor();
